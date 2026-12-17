@@ -1,0 +1,40 @@
+PASS w03-init-race-both-succeed [0,0]
+PASS w03-init-race-single-valid-document
+PASS w03-init-race-no-owner-residue
+PASS w03-ab-seed-version
+PASS w03-ab-both-read-same-version [{"version":0,"outbox":0},{"version":0,"outbox":0}]
+PASS w03-ab-exactly-one-success [{"name":"A","ok":"true","version":"1"},{"name":"B","ok":"false","code":"STORE_BUSY","status":""}]
+PASS w03-ab-loser-explicit STORE_BUSY
+PASS w03-ab-durable-winner version=1 writer=A
+PASS w03-ab-loser-not-durable
+PASS w03-ab-single-allocation outbox=1 next=2
+PASS w03-ba-seed-version
+PASS w03-ba-both-read-same-version [{"version":0,"outbox":0},{"version":0,"outbox":0}]
+PASS w03-ba-exactly-one-success [{"name":"B","ok":"false","code":"STORE_BUSY","status":""},{"name":"A","ok":"true","version":"1"}]
+PASS w03-ba-loser-explicit STORE_BUSY
+PASS w03-ba-durable-winner version=1 writer=A
+PASS w03-ba-loser-not-durable
+PASS w03-ba-single-allocation outbox=1 next=2
+PASS w03-held-owner-owns-before-write
+PASS w03-held-contender-refused REFUSED name=contender code=STORE_BUSY owner_pid=21840
+PASS w03-held-refusal-no-write
+PASS w03-held-owner-commits DONE name=owner op=commit version=1
+PASS w03-held-retry-succeeds RETRY name=contender ok=true version=2
+PASS w03-held-both-outbox-changes-preserved
+PASS w03-held-no-duplicate-allocation
+PASS w03-held-lock-released
+PASS w03-deliver-contender-refused REFUSED name=deposit code=STORE_BUSY owner_pid=11452
+PASS w03-deliver-owner-finishes DONE name=deliver op=deliver
+PASS w03-deliver-retry-succeeds RETRY name=deposit ok=true version=2
+PASS w03-deliver-flag-durable
+PASS w03-deliver-new-entry-preserved
+PASS w03-deliver-version version=2
+PASS w03-death-lock-present
+PASS w03-death-child-terminated code=null signal=SIGTERM
+PASS w03-death-lock-survives-crash
+PASS w03-death-ownership-recovered
+PASS w03-death-lock-cleared
+PASS w03-unreadable-lock-refused StoreBusyError
+PASS w03-unreadable-lock-not-stolen
+PASS w03-manual-recovery-unblocks
+STORE_WRITER_OK init=single-document contention=explicit-refusal owner=inode-checked death=recovered markDelivered=preserved allocation=unique

@@ -1,0 +1,6 @@
+Wallet 0c2ba702319e7bc243fb93a7f182d04ce8af745b standalone store, synthetic metadata only
+PASS verified local JS package 1824326cef3686a911e21376dddf5515ebee06b8 c2917716ab6092e4cb9a2c8671e4fa23e8d0d91c876d15f24b535901b8e734c4
+B committed 1
+A committed 1
+child exits [ 0, 0 ] durable version 1 writer A
+FAIL same-version double success, one update lost

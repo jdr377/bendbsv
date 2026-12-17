@@ -1,0 +1,21 @@
+PASS bend-prune-retires-empty-stale [false,false,true]
+PASS bend-prune-keeps-funded-durable
+PASS bend-prune-funded-nondurable-discards-batch-0
+PASS bend-prune-funded-nondurable-discards-batch-1
+PASS bend-prune-unfunded-nondurable-retires
+PASS bend-prune-invalid-counts-stale-short
+PASS bend-prune-invalid-counts-stale-long
+PASS bend-prune-invalid-counts-funded-short
+PASS bend-prune-invalid-counts-funded-long
+PASS bend-prune-idempotent
+PASS bend-deep-resurrects-funded-durable [true,false]
+PASS bend-deep-funded-nondurable-stays-pruned-0
+PASS bend-deep-funded-nondurable-stays-pruned-1
+PASS bend-deep-unfunded-stays-pruned
+PASS bend-deep-active-noop
+PASS bend-deep-unknown-index-noop
+PASS bend-deep-preserves-seen
+PASS bend-unsee-removes-only-mark
+PASS bend-unsee-reactivates-entry
+PASS bend-unsee-unknown-index-noop
+BEND_RECEIVE_TRANSITIONS_OK

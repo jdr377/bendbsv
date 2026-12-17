@@ -1,0 +1,65 @@
+
+> @bendbsv/wallet-kit@0.1.0 test
+> node test/run_all.mjs && node test/test_header_store.mjs && node test/test_reconciler.mjs && node test/test_peer_adapters.mjs && node test/test_recoverable_flow.mjs && node test/test_brc100_outputs.mjs
+
+WALLET_KIT_JS_OK brc100_history_restart=ok brc46_relinquish=ok recipes=3/3 arc_http=ok negative_controls=ok
+HEADER_STORE_OK backends=3/3 mainnet_sync=ok reorg=ok persistence=ok negative_controls=ok browser_safe=ok
+RECONCILER_OK lying_broadcaster=rejected forged_bump=rejected reorg_downgrade_repromote=ok abort_guards=ok crash_recovery=ok double_spend=ok browser_safe=ok continuous_poll=ok stream_wakeups=ok
+PEER_ADAPTERS_OK stack_1sat=ok direct_arc=ok bhs_woc=ok native_spend_source=ok sse_reconnect=ok composite_pow=ok browser_safe=ok
+PASS i04-unsee-altered-returned-unchanged
+PASS i04-unsee-altered-refused invalid-format: unsee transition changed unrelated seen marks
+PASS i04-unsee-altered-no-adoption
+PASS i04-unsee-bypass-refused invalid-format: unsee transition changed unrelated seen marks
+PASS i04-unsee-bypass-no-adoption
+PASS i04-unsee-disabled-refused receiveUnsee disabled by the test seam
+PASS i04-unsee-disabled-no-adoption
+PASS i04-unsee-real-removes-mark
+PASS i04-unsee-real-balance-unchanged
+PASS i04-unsee-real-adopted
+PASS i04-unsee-unrelated-mark-preserved
+PASS i04-unsee-duplicate-noop
+PASS i04-unsee-duplicate-version
+PASS i04-unsee-redelivery-reverified
+BRC155_SPEND source=8c44642380657c966bf5b3dca3b3d2cdeb499346fcaa042b23c60b6bbc476659.0 amount=500 fee=23 change=277 changeIndex=0 balance=2277
+PASS i04-deep-funded-real-resurrects reactivated=[0]
+PASS i04-deep-funded-real-balance
+PASS i04-deep-unrelated-stays-pruned
+PASS i04-deep-mutant-real-called-first call={"mode":"mutant","index":"0","funded":true,"ingestion":2,"status":"ok","input":"524356310200000000000000020000000000000000000001004200626538383063653639333839643763353066663762626239626233643266643432643161313730343339623939323361303063333936666562363765616165302e300100000000000000000000","output":"524356310200000000000000020000000000000000000001004200626538383063653639333839643763353066663762626239626233643266643432643161313730343339623939323361303063333936666562363765616165302e300100000000000000000000","selectedActive":true}
+PASS i04-deep-mutant-fails-original-funded-assertion ["i04-deep-funded-real-resurrects"]
+PASS i04-deep-mutant-status-stays-pruned
+PASS i04-deep-mutant-unrelated-unchanged
+PASS i04-deep-bypass-input-unchanged
+PASS i04-deep-bypass-not-resurrected
+PASS i04-deep-bypass-status-stays-pruned
+PASS i04-deep-disabled-reports-error [{"address":"1PMmoJ3v1Xg8RUtWqPTvTNng3zHWaJLroy","index":0,"error":"receiveDeepResurrect disabled by the test seam"},{"address":"13pVnAfvV4WtiWfoerhg5F19mLobgCatkH","index":1,"error":"receiveDeepResurrect disabled by the test seam"}]
+PASS i04-deep-disabled-no-host-fallback
+PASS i04-deep-failed-ingestion-called call={"mode":"real","index":"0","funded":true,"ingestion":0,"status":"ok","input":"524356310200000000000000020000000000000000000000000100000000000000000000","output":"524356310200000000000000020000000000000000000000000100000000000000000000","selectedActive":false}
+PASS i04-deep-failed-ingestion-stays-pruned
+PASS i04-deep-failed-ingestion-no-credit
+PASS i04-deep-unfunded-called call={"mode":"real","index":"0","funded":false,"ingestion":2,"status":"ok","input":"524356310200000000000000020000000000000000000000000100000000000000000000","output":"524356310200000000000000020000000000000000000000000100000000000000000000","selectedActive":false}
+PASS i04-deep-unfunded-stays-pruned
+PASS i04-deep-adoption-failure-reported
+PASS i04-deep-adoption-failure-credit-survives
+PASS i04-deep-adoption-failure-not-resurrected
+PASS i04-deep-already-credited-retry-resurrects reactivated=[0]
+PASS i04-deep-already-credited-single-credit
+PASS i04-deep-already-active-not-redecided
+PASS i04-multi-address-funded-resurrects reactivated=[0]
+PASS i04-multi-address-failed-scan-isolated [{"address":"13pVnAfvV4WtiWfoerhg5F19mLobgCatkH","index":1,"error":"indexer offline for second address"}]
+PASS i04-multi-address-failed-stays-pruned
+PASS i04-multi-address-failed-no-decision
+PASS i04-mid-save-reader-status
+PASS i04-mid-save-reader-counter
+PASS i04-mid-save-reader-deep-range
+PASS i04-mid-save-final-adopted
+PASS r05-prune-ran-after-race
+PASS r05-unfunded-stale-pruned [1]
+PASS r05-funded-entry-not-retired
+PASS r05-credit-single
+PASS r05-allocation-no-collision
+PASS r05-allocated-metadata-preserved
+PASS r05-counter-preserved
+PASS r05-credit-seen-mark
+R04_DEEP_OK cases=i04-deep-funded-real
+RECOVERABLE_FLOW_OK local=ok crash_restart=ok restore_spend_change=ok gap_scan=ok brc29=ok companion_hw=ok m4_mixed_funding=ok m4_spend_reorg=ok m4_distribution=ok m4_protected=ok brc177_two_phase=ok brc177_callers=ok brc177_publication=ok brc177_batch=ok brc177_backup=ok brc177_lifecycle=ok brc177_sync=ok brc177_batch_sync=ok brc177_fence=ok brc177_reclaim_reorg=ok brc177_cross_wallet=ok brc177_mixed_roots=ok brc177_signable_child=ok brc177_signable_delivery=ok brc177_color=ok brc155_discovery=ok browser_safe=ok
+BRC100_OUTPUTS_OK history=ok labels=ok wire_order=ok tags=ok pagination=ok spent_excluded=ok boundaries=ok brc112=ok brc114=ok brc153=ok brc164=ok

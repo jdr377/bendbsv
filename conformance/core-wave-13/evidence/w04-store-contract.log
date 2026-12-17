@@ -1,0 +1,12 @@
+PASS store-read-is-copy-isolated
+PASS store-failed-save-version-unchanged
+PASS store-failed-save-status-unchanged
+PASS store-failed-save-counter-unchanged
+PASS store-failed-save-deep-range-unchanged
+PASS store-retry-prunes [0,1]
+PASS store-retry-statuses
+PASS store-restart-statuses
+PASS store-restart-counter
+PASS store-restart-deep-range
+PASS store-restart-read-is-copy-isolated
+RECEIVE_STORE_CONTRACT_OK

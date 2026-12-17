@@ -1,0 +1,101 @@
+workdir C:\Users\lyant\AppData\Local\Temp\bendbsv-w10-demo-olhn2pb6
+PASS artifact-manifest-verified 23 entries
+$ node E:\bendbsv\conformance\core-wave-8\S09\receive_spend_example.mjs E:\bendbsv\.scratch\wallet11\run.WjEcuSc6\build\js\esm C:\Users\lyant\AppData\Local\Temp\bendbsv-w10-demo-olhn2pb6\s09-store normal
+PASS s09-01-allocate 
+PASS s09-02-internalize ok
+PASS s09-02b-txid 
+PASS s09-02c-discover-vout0 ok
+PASS s09-02c-discover-vout1 ok
+PASS s09-03-adopt 
+PASS s09-03-credit want pending=7000 got=7000
+PASS s09-04-duplicate-discover-noop 
+PASS s09-04-no-double-credit replay=bad-argument pending=7000
+PASS s09-05-derive-spend-key 
+PASS s09-05-create-spend ok
+PASS s09-06-sign-spend ok fee=500
+PASS s09-06-verify-spend 
+PASS s09-07-final-balance pending=4000
+RESULT ok
+PASS s09-receive-spend exit=0 (want 0)
+PASS s09-transcript-s09-03-credit want 'pending=7000'
+PASS s09-transcript-s09-06-sign-spend want 'fee=500'
+PASS s09-transcript-s09-07-final-balance want 'pending=4000'
+$ node E:\bendbsv\conformance\core-wave-8\S09\receive_spend_example.mjs E:\bendbsv\.scratch\wallet11\run.WjEcuSc6\build\js\esm C:\Users\lyant\AppData\Local\Temp\bendbsv-w10-demo-olhn2pb6\s09-mutant mutant-balance
+PASS s09-01-allocate 
+PASS s09-02-internalize ok
+PASS s09-02b-txid 
+PASS s09-02c-discover-vout0 ok
+PASS s09-02c-discover-vout1 ok
+PASS s09-03-adopt 
+FAIL s09-03-credit want pending=8000 got=7000
+PASS s09-04-duplicate-discover-noop 
+PASS s09-04-no-double-credit replay=bad-argument pending=7000
+PASS s09-05-derive-spend-key 
+PASS s09-05-create-spend ok
+PASS s09-06-sign-spend ok fee=500
+PASS s09-06-verify-spend 
+PASS s09-07-final-balance pending=4000
+RESULT fail
+PASS s09-mutant-control exit=1 (want 1)
+PASS s09-mutant-fails-on-exact-id
+$ node E:\bendbsv\conformance\core-wave-10\receive_ext_demo.mjs E:\bendbsv\.scratch\wallet11\run.WjEcuSc6\build\js\esm C:\Users\lyant\AppData\Local\Temp\bendbsv-w10-demo-olhn2pb6\ext-store phase1
+PASS s10-ext-01-allocate 
+PASS s10-ext-02-prune-retire 
+PASS s10-ext-02b-prune-funded-kept 
+PASS s10-ext-02c-prune-flag-mismatch-unchanged 
+PASS s10-ext-02d-prune-invalid-flag-rejected 
+PASS s10-ext-03-deep-no-ingest 
+PASS s10-ext-03b-deep-resurrect 
+PASS s10-ext-04-recover-refused 
+PASS s10-ext-04b-recover-counter-mismatch-refused 
+PASS s10-ext-04c-recover-forced 
+PASS s10-ext-05-decide-accept want decision=accept got accept
+PASS s10-ext-06-failed-ingestion-no-credit 
+PASS s10-ext-07-finish-advances 
+PASS s10-ext-08-withheld-save-retry-identical 
+PASS s10-ext-10-duplicate-skip 
+PASS s10-ext-11-old-generation-reject 
+PASS s10-ext-12-behind-cursor-reject 
+PASS s10-ext-13-trailing-rejected 
+final_dsv1=445356311300646973636f766572792d736f757263652d30310500000000000000650000000000000001002200a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a12e30
+final_rcv1=524356310200000000000000020000000000000000000100000100000000000000010000
+RESULT ok
+PASS s10-ext-phase1 exit=0 (want 0)
+$ node E:\bendbsv\conformance\core-wave-10\receive_ext_demo.mjs E:\bendbsv\.scratch\wallet11\run.WjEcuSc6\build\js\esm C:\Users\lyant\AppData\Local\Temp\bendbsv-w10-demo-olhn2pb6\ext-store phase2
+PASS s10-ext-14-restart-continues 
+PASS s10-ext-15-restart-recover 
+PASS s10-ext-16-restart-discover 
+PASS s10-ext-17-unsee-removes-mark 
+PASS s10-ext-18-rcv1-codec-roundtrip 
+PASS s10-ext-19-rcv1-codec-trailing-rejected 
+restart cursor advanced; rcv entries active; unsee restored the pre-discover blob
+RESULT ok
+PASS s10-ext-phase2-restart exit=0 (want 0)
+$ node E:\bendbsv\conformance\core-wave-10\receive_ext_demo.mjs E:\bendbsv\.scratch\wallet11\run.WjEcuSc6\build\js\esm C:\Users\lyant\AppData\Local\Temp\bendbsv-w10-demo-olhn2pb6\ext-mutant mutant
+PASS s10-ext-01-allocate 
+PASS s10-ext-02-prune-retire 
+PASS s10-ext-02b-prune-funded-kept 
+PASS s10-ext-02c-prune-flag-mismatch-unchanged 
+PASS s10-ext-02d-prune-invalid-flag-rejected 
+PASS s10-ext-03-deep-no-ingest 
+PASS s10-ext-03b-deep-resurrect 
+PASS s10-ext-04-recover-refused 
+PASS s10-ext-04b-recover-counter-mismatch-refused 
+PASS s10-ext-04c-recover-forced 
+FAIL s10-ext-05-decide-accept want decision=reject got accept
+PASS s10-ext-06-failed-ingestion-no-credit 
+PASS s10-ext-07-finish-advances 
+PASS s10-ext-08-withheld-save-retry-identical 
+PASS s10-ext-10-duplicate-skip 
+PASS s10-ext-11-old-generation-reject 
+PASS s10-ext-12-behind-cursor-reject 
+PASS s10-ext-13-trailing-rejected 
+final_dsv1=445356311300646973636f766572792d736f757263652d30310500000000000000650000000000000001002200a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a12e30
+final_rcv1=524356310200000000000000020000000000000000000100000100000000000000010000
+RESULT fail
+PASS s10-ext-mutant-control exit=1 (want 1)
+PASS s10-ext-mutant-fails-on-exact-id
+
+NOTE C caller: SKIPPED by --skip-c (not claimed)
+LIVE FIELD VALIDATION: NOT RUN (offline demo; no network, no real keys, no broadcasts)
+RESULT ok

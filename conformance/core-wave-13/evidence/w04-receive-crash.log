@@ -1,0 +1,6 @@
+R02_STATE {"phase":"before","version":2,"balance":"0","outputs":0,"status":"pruned","seen":[],"counter":1,"deepRange":[0]}
+R02_STATE {"phase":"at-barrier","version":3,"balance":"800","outputs":1,"status":"pruned","seen":["8c44642380657c966bf5b3dca3b3d2cdeb499346fcaa042b23c60b6bbc476659.0"],"counter":1,"deepRange":[0]}
+R02_STATE {"phase":"after-retry","version":4,"balance":"800","outputs":1,"status":"active","seen":["8c44642380657c966bf5b3dca3b3d2cdeb499346fcaa042b23c60b6bbc476659.0"],"counter":1,"deepRange":[]}
+R02_STATE {"phase":"after-duplicate","version":4,"balance":"800","outputs":1,"status":"active","seen":["8c44642380657c966bf5b3dca3b3d2cdeb499346fcaa042b23c60b6bbc476659.0"],"counter":1,"deepRange":[]}
+R05_CROSS_PROCESS_OK writer=child target=kept allocation=preserved credit=single
+RECEIVE_CRASH_OK window=credit-before-adoption recovered-without-hint duplicate=single-credit

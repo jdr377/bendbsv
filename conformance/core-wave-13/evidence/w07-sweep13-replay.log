@@ -1,0 +1,14 @@
+PATCH 0001-W11-test-fixtures.patch edda7d9217f36ae2e96ba851898c1a41246312c54867c83091b841dad92aea90
+PATCH 0002-W11-receive-bridge.patch fdc4cab1411b508c7a31192e4d708d1071d541f8455c8fddf45d8857488ad7a1
+PATCH 0003-W12-receive-atomicity.patch 286a0d21723c66cf52ad7de484ad699fe0412f26e28f54ac7f8509c85f9a37f0
+PATCH 0004-W13-enforceable-single-writer-store-ownership-and-op.patch 5f9f7d5caea8385b15483d074ac9cb7ad6c2687702b5205d583c1b53ed807322
+PASS verified local JS package 1824326cef3686a911e21376dddf5515ebee06b8 c2917716ab6092e4cb9a2c8671e4fa23e8d0d91c876d15f24b535901b8e734c4
+STORE_WRITER_OK init=single-document contention=explicit-refusal owner=inode-checked death=recovered markDelivered=preserved allocation=unique
+RECEIVE_STORE_CONTRACT_OK
+BEND_RECEIVE_TRANSITIONS_OK
+RECEIVE_PROJECTION_OK
+RECEIVE_BRIDGE_OK controls=mutant,bypass,disabled rerun=real-only
+RECEIVE_CRASH_OK window=credit-before-adoption recovered-without-hint duplicate=single-credit
+RECONCILER_OK lying_broadcaster=rejected forged_bump=rejected reorg_downgrade_repromote=ok abort_guards=ok crash_recovery=ok double_spend=ok browser_safe=ok continuous_poll=ok stream_wakeups=ok
+RECOVERABLE_FLOW_OK local=ok crash_restart=ok restore_spend_change=ok gap_scan=ok brc29=ok companion_hw=ok m4_mixed_funding=ok m4_spend_reorg=ok m4_distribution=ok m4_protected=ok brc177_two_phase=ok brc177_callers=ok brc177_publication=ok brc177_batch=ok brc177_backup=ok brc177_lifecycle=ok brc177_sync=ok brc177_batch_sync=ok brc177_fence=ok brc177_reclaim_reorg=ok brc177_cross_wallet=ok brc177_mixed_roots=ok brc177_signable_child=ok brc177_signable_delivery=ok brc177_color=ok brc155_discovery=ok browser_safe=ok
+RESULT ok (offline Sweep 13 package)

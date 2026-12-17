@@ -1,0 +1,27 @@
+PASS i04-prune-retires-stale pruned=[0,1]
+PASS i04-prune-skips-fresh
+PASS i04-prune-bend-called count=1
+PASS i04-prune-bend-flags stale=010100 funded=000000
+PASS i04-prune-bend-ingestion
+PASS i04-prune-bend-hashes
+PASS i04-prune-status-persisted
+PASS i04-deep-unfunded-stays-pruned reactivated=[]
+PASS i04-deep-bend-called count=2
+PASS i04-deep-bend-not-funded
+PASS i04-deep-status-stays-pruned
+BEND_CALL {"op":"receivePrune","staleFlags":"010100","fundedFlags":"000000","index":null,"funded":null,"ingestion":2,"input":"875835be8b1cf24ae8d8b05388dd5be5abef98613077fb286c5986aca0964775","output":"29b0b8f0acdd719c8da825f8fd4f5dc8a948ac62a6a30312faf648ce21e2e8af","status":"ok"}
+BEND_CALL {"op":"receiveDeepResurrect","staleFlags":null,"fundedFlags":null,"index":"0","funded":false,"ingestion":2,"input":"29b0b8f0acdd719c8da825f8fd4f5dc8a948ac62a6a30312faf648ce21e2e8af","output":"29b0b8f0acdd719c8da825f8fd4f5dc8a948ac62a6a30312faf648ce21e2e8af","status":"ok"}
+BEND_CALL {"op":"receiveDeepResurrect","staleFlags":null,"fundedFlags":null,"index":"1","funded":false,"ingestion":2,"input":"29b0b8f0acdd719c8da825f8fd4f5dc8a948ac62a6a30312faf648ce21e2e8af","output":"29b0b8f0acdd719c8da825f8fd4f5dc8a948ac62a6a30312faf648ce21e2e8af","status":"ok"}
+PASS i04-save-failure-not-adopted
+PASS i04-save-failure-retry pruned=[0,1]
+PASS i04-save-failure-final
+PASS i04-competing-version-retried pruned=[0,1]
+PASS i04-competing-version-kept-writer
+PASS i04-competing-version-two-decisions
+PASS i04-competing-version-same-decision
+PASS i04-restart-fresh-process RESTART_CHILD_OK pruned=2 balance=0
+PASS i04-restart-reads-persisted-decision
+CONTROL mutant exit=1 FAIL i04-prune-retires-stale
+CONTROL bypass exit=1 FAIL i04-prune-retires-stale
+CONTROL disabled exit=1 FAIL i04-prune-retires-stale
+RECEIVE_BRIDGE_OK controls=mutant,bypass,disabled rerun=real-only

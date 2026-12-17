@@ -1,0 +1,56 @@
+From 9fac4909fb2e295eddf2148be47330a3e2bfeb0c Mon Sep 17 00:00:00 2001
+From: Sweep13 Agent <agent@local>
+Date: Thu, 17 Dec 2026 11:40:00 +1100
+Subject: [PATCH 1/4] W11 test fixtures
+
+---
+ test/test_reconciler.mjs       | 12 +++++++++---
+ test/test_recoverable_flow.mjs |  2 +-
+ 2 files changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/test/test_reconciler.mjs b/test/test_reconciler.mjs
+index dc1e9ea..719991b 100644
+--- a/test/test_reconciler.mjs
++++ b/test/test_reconciler.mjs
+@@ -489,16 +489,22 @@ const BOB_PUB = createLocalKeyProvider({ identityPriv: BOB_ID_PRIV }).identityPu
+ 
+   // (4a) Create an unsigned draft directly in WST1, register as 'unsigned', then abort -> succeeds & releases UTXO!
+   const snap0 = casStore.load();
+-  const draftCreated = walletCore.createAction({
++  const request = {
+     state: snap0.stateBytes,
+     reference: 'unsigned-ref-1',
+-    draftTx: PARENT_RAW_TX,
++    // Spend parent output 0 with an empty unlocking script. Return 4500 sats.
++    draftTx: concat(fromHex('0200000001'), PARENT_TXID,
++      fromHex('0000000000ffffffff01941100000000000019'), PARENT_SCRIPT, fromHex('00000000')),
+     inputBeef: INPUT_BEEF,
+     spv: await chain.getSpvOptions('beef'),
+     sources: [{ txid: PARENT_TXID, outputs: [{ satoshis: 5000n, lockingScript: PARENT_SCRIPT }] }],
+     reserved: [{ txid: PARENT_TXID, vout: 0 }],
+     newOutputs: [],
+-  });
++  };
++  // The parent itself spends a coinbase prevout, not the reserved output.
++  assert.equal(walletCore.createAction({ ...request, draftTx: PARENT_RAW_TX }).status,
++    'outpoint-not-spendable');
++  const draftCreated = walletCore.createAction(request);
+   assert.equal(draftCreated.status, 'ok');
+   casStore.commitCas(snap0.version, draftCreated.nextStateBytes);
+   assert.equal(await runtime.getBalance('default'), 0n); // reserved!
+diff --git a/test/test_recoverable_flow.mjs b/test/test_recoverable_flow.mjs
+index 46c1cae..cc57496 100644
+--- a/test/test_recoverable_flow.mjs
++++ b/test/test_recoverable_flow.mjs
+@@ -407,7 +407,7 @@ function createSimChain({ policySatPerKb = 100, policyMinOutput = 1n } = {}) {
+   // Network mismatch rejected
+   assert.throws(
+     () => p2pkhAddressToLockingScript(testAddr, { network: 'mainnet' }),
+-    (e) => e instanceof WalletError && e.status === 'invalid-format',
++    (e) => e instanceof WalletError && e.status === 'address-network-mismatch',
+   );
+ }
+ 
+-- 
+2.55.0.windows.3
+

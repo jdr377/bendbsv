@@ -1,0 +1,1305 @@
+From 2f690bd6634c05b9b922c9cb5b844b31c64278f0 Mon Sep 17 00:00:00 2001
+From: Sweep13 Agent <agent@local>
+Date: Thu, 17 Dec 2026 11:40:02 +1100
+Subject: [PATCH 3/4] W12 receive atomicity
+
+---
+ src/runtime/wallet_reconciler.mjs      | 101 ++++++--
+ test/receive_crash_child.mjs           | 150 +++++++++++
+ test/test_bend_receive_transitions.mjs | 134 ++++++++++
+ test/test_receive_crash.mjs            | 331 +++++++++++++++++++++++++
+ test/test_receive_store_contract.mjs   | 118 +++++++++
+ test/test_recoverable_flow.mjs         | 320 ++++++++++++++++++++++++
+ 6 files changed, 1136 insertions(+), 18 deletions(-)
+ create mode 100644 test/receive_crash_child.mjs
+ create mode 100644 test/test_bend_receive_transitions.mjs
+ create mode 100644 test/test_receive_crash.mjs
+ create mode 100644 test/test_receive_store_contract.mjs
+
+diff --git a/src/runtime/wallet_reconciler.mjs b/src/runtime/wallet_reconciler.mjs
+index e00d288..7c3e41b 100644
+--- a/src/runtime/wallet_reconciler.mjs
++++ b/src/runtime/wallet_reconciler.mjs
+@@ -85,6 +85,14 @@ function receiptEntriesInOrder(registry) {
+   return registry.receiveEntries.slice().sort((a, b) => a.index - b.index);
+ }
+ 
++// Outpoints the wallet still holds value for. Spent or chain-spent rows are
++// drained and must not keep an address watched forever.
++function spendableOutpoints(stateBytes) {
++  return new Set(wallet.decodeWalletState(stateBytes).outputs
++    .filter((row) => row.status !== 'spent' && !row.chainSpend)
++    .map((row) => outpointKey(row.txid, row.vout)));
++}
++
+ // Project the host registry into the BRC-155 receipt state consumed by the
+ // pure Bend transitions. Address, key, timestamps and invoice metadata stay
+ // host-side keyed by stable index; only {nextIndex, index, active, seen}
+@@ -737,6 +745,8 @@ export class WalletReconciler {
+   }
+ 
+   // Called by the host when its proof monitor knows a receipt must be retried.
++  // The seen-mark reversal is the pure Bend op 60 transition; the host only
++  // persists its result. Status is left to the discovery/prune decisions.
+   unsee(index, outpoint) {
+     const match = typeof outpoint === 'string' && /^([0-9a-f]{64})\.(0|[1-9][0-9]*)$/i.exec(outpoint);
+     if (!Number.isSafeInteger(index) || index < 0 || !match || !isReceiveOutpoint(match[1], Number(match[2]))) {
+@@ -745,12 +755,41 @@ export class WalletReconciler {
+     const key = outpointKey(match[1], Number(match[2]));
+     return this._withLock(async () => {
+       const snapshot = await this.runtime.store.load();
+-      return this.runtime._updateReceiveEntry(snapshot, index, (entry) => {
+-        if (!entry.seen.includes(key)) return false;
+-        entry.seen = entry.seen.filter((point) => point !== key);
+-        entry.status = 'active';
+-        return true;
++      const registry = readRegistryFromMetadata(snapshot.metadata, this.runtime._registryDefaults());
++      const entry = registry.receiveEntries.find((row) => row.index === index);
++      if (!entry || !entry.seen.includes(key)) return false;
++      const expected = entry.seen.filter((point) => point !== key);
++      const state = receiveReceiptState(registry);
++      const result = this.receiveBridge.receiveUnsee({
++        state, index: BigInt(index), outpoint: receiveText.encode(key),
+       });
++      if (result.status !== 'ok') throw new WalletError(result.status, 'receiveUnsee');
++      const decoded = wallet.decodeReceiptState(result.state);
++      if (decoded.nextIndex !== BigInt(registry.nextReceiveIndex ?? 0) ||
++          decoded.entries.length !== registry.receiveEntries.length) {
++        throw new WalletError('invalid-format', 'unsee transition changed the address set');
++      }
++      const rows = new Map(decoded.entries.map((row) => [row.index.toString(), row]));
++      const wantedBytes = expected.map((point) => receiveText.encode(point));
++      for (const row of registry.receiveEntries) {
++        const next = rows.get(String(row.index));
++        if (!next) throw new WalletError('invalid-format', 'unsee transition dropped an address index');
++        // The selected entry may be reactivated by op 60; every other entry
++        // must keep its exact active flag.
++        if (row.index !== index && next.active !== (row.status === 'active')) {
++          throw new WalletError('invalid-format', 'unsee transition changed an unrelated active flag');
++        }
++        const wanted = row.index === index ? wantedBytes : row.seen.map((point) => receiveText.encode(point));
++        if (next.seen.length !== wanted.length || next.seen.some((point, i) =>
++          point.length !== wanted[i].length || point.some((byte, j) => byte !== wanted[i][j]))) {
++          throw new WalletError('invalid-format', 'unsee transition changed unrelated seen marks');
++        }
++      }
++      entry.seen = expected;
++      entry.status = rows.get(String(index)).active ? 'active' : 'pruned';
++      await this.runtime.store.commitCas(snapshot.version, snapshot.stateBytes, [],
++        writeRegistryToMetadata(snapshot.metadata, registry));
++      return true;
+     });
+   }
+ 
+@@ -767,14 +806,18 @@ export class WalletReconciler {
+     }
+     const unique = new Map(rows.map(({ txidHex, vout }) => [outpointKey(txidHex, vout), { txidHex, vout }]));
+     const utxos = [...unique.values()];
+-    if (!indexer.getSpends || !utxos.length) return { utxos, skippedSpent: 0 };
++    if (!indexer.getSpends || !utxos.length) return { utxos, skippedSpent: 0, spentOutpoints: [] };
+     const live = [];
++    const spentOutpoints = [];
+     for (let start = 0; start < utxos.length; start += 64) {
+       const batch = utxos.slice(start, start + 64);
+       const reports = await this.runtime._checkSpends(batch.map(({ txidHex, vout }) => ({ txid: hexToBytes(txidHex), vout })), indexer);
+-      live.push(...batch.filter((_, index) => !reports[index].spent));
++      batch.forEach((utxo, index) => {
++        if (reports[index].spent) spentOutpoints.push(outpointKey(utxo.txidHex, utxo.vout));
++        else live.push(utxo);
++      });
+     }
+-    return { utxos: live, skippedSpent: utxos.length - live.length };
++    return { utxos: live, skippedSpent: utxos.length - live.length, spentOutpoints };
+   }
+ 
+   async _walkReceiveAddresses(mode, { origin, onError, onProgress, pruneAgeMs, intervalMs } = {}) {
+@@ -856,11 +899,11 @@ export class WalletReconciler {
+     for (const entry of targets) {
+       await notifyDiscovery(onProgress, { address: entry.address, index: entry.index });
+       try {
+-        const { utxos, skippedSpent } = await this._scanReceiveAddress(entry.address);
++        const { utxos, skippedSpent, spentOutpoints } = await this._scanReceiveAddress(entry.address);
+         report.skippedSpent += skippedSpent;
+-        scan.set(entry.index, { utxos });
++        scan.set(entry.index, { address: entry.address, utxos, spentOutpoints });
+       } catch (error) {
+-        scan.set(entry.index, { error });
++        scan.set(entry.index, { address: entry.address, error });
+         const failure = { address: entry.address, index: entry.index, error: errorMessage(error) };
+         report.errors.push(failure);
+         await notifyDiscovery(onError, failure);
+@@ -894,17 +937,27 @@ export class WalletReconciler {
+       }
+     }
+ 
+-    const outcome = await this._commitReceiveReceipts((current) => {
++    const outcome = await this._commitReceiveReceipts((current, snapshot) => {
+       const ordered = receiptEntriesInOrder(current);
+       const staleFlags = new Uint8Array(ordered.length);
+       const fundedFlags = new Uint8Array(ordered.length);
++      const spendable = spendableOutpoints(snapshot.stateBytes);
+       ordered.forEach((entry, i) => {
+         const found = scan.get(entry.index);
+         // Absent fresh evidence is presented as not stale: Bend can never
+         // retire an address on an unscanned or failed-scanned entry.
+         if (entry.status !== 'active' || !found || found.error || !stale(entry)) return;
++        // The scan was positional against the entry seen at walk start. If a
++        // competing writer replaced the identity at this index, its evidence
++        // does not describe the current entry.
++        if (found.address !== entry.address) return;
+         staleFlags[i] = 1;
+-        fundedFlags[i] = found.utxos.length ? 1 : 0;
++        // A durable credit from an earlier interrupted pass is evidence that
++        // survives reopen: never retire an address that still holds value,
++        // even if the untrusted hint now reports it empty.
++        const absorbed = Array.isArray(entry.seen) && entry.seen.some((point) =>
++          spendable.has(point) && !found.spentOutpoints.includes(point));
++        fundedFlags[i] = found.utxos.length || absorbed ? 1 : 0;
+       });
+       const state = receiveReceiptState(current);
+       const result = this.receiveBridge.receivePrune({ state, staleFlags, fundedFlags, ingestion });
+@@ -937,9 +990,11 @@ export class WalletReconciler {
+ 
+       let funded = false;
+       let ingestion = 2;
++      let spentHere = [];
+       try {
+-        const { utxos, skippedSpent } = await this._scanReceiveAddress(target.address);
++        const { utxos, skippedSpent, spentOutpoints } = await this._scanReceiveAddress(target.address);
+         report.skippedSpent += skippedSpent;
++        spentHere = spentOutpoints;
+         funded = utxos.length > 0;
+         const seen = new Set(target.seen);
+         for (const utxo of utxos) {
+@@ -972,12 +1027,22 @@ export class WalletReconciler {
+       }
+ 
+       try {
+-        const outcome = await this._commitReceiveReceipts((current) => {
++        const outcome = await this._commitReceiveReceipts((current, snapshot) => {
+           const entry = current.receiveEntries.find((row) => row.index === target.index);
+-          if (!entry || entry.status !== 'pruned') return { changed: false };
++          if (!entry || entry.status !== 'pruned' || entry.address !== target.address) return { changed: false };
++          // Re-derive funding from the committed snapshot: a crash after the
++          // durable credit but before this decision is recovered without a
++          // second network hint, and a competing writer's fresh credit is not
++          // discarded by stale scan evidence.
++          const spendable = spendableOutpoints(snapshot.stateBytes);
++          const absorbed = Array.isArray(entry.seen) && entry.seen.some((point) =>
++            spendable.has(point) && !spentHere.includes(point));
+           const state = receiveReceiptState(current);
+           const result = this.receiveBridge.receiveDeepResurrect({
+-            state, index: BigInt(target.index), funded, ingestion,
++            state,
++            index: BigInt(target.index),
++            funded: funded || absorbed,
++            ingestion: absorbed ? 2 : ingestion,
+           });
+           if (result.status !== 'ok') throw new WalletError(result.status, 'receiveDeepResurrect');
+           return applyReceiveReceiptState(current, result.state);
+@@ -1001,7 +1066,7 @@ export class WalletReconciler {
+     for (let attempt = 0; attempt < RECEIVE_STATE_ATTEMPTS; attempt += 1) {
+       const snapshot = await this.runtime.store.load();
+       const registry = readRegistryFromMetadata(snapshot.metadata, this.runtime._registryDefaults());
+-      const outcome = await decide(registry);
++      const outcome = await decide(registry, snapshot);
+       if (!outcome.changed) return outcome;
+       try {
+         await this.runtime.store.commitCas(snapshot.version, snapshot.stateBytes, [],
+diff --git a/test/receive_crash_child.mjs b/test/receive_crash_child.mjs
+new file mode 100644
+index 0000000..e85b060
+--- /dev/null
++++ b/test/receive_crash_child.mjs
+@@ -0,0 +1,150 @@
++#!/usr/bin/env node
++// Sweep 12 R02 crash/reopen driver. Runs in a disposable child process over
++// the durable FileCasStore left by test_receive_crash.mjs.
++//
++// Modes:
++//   crash      internalize the pre-arranged late deposit, then stop at the
++//              deterministic barrier before the receipt-adoption save.
++//   retry      reopen and run deepScan with NO network hint. Durable credit
++//              alone must resurrect the address.
++//   duplicate  reopen and run deepScan with the same hint again. The credit is
++//              idempotent and the already-active entry is not re-decided.
++//   inspect    print the committed wallet/discovery state and exit.
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import * as wallet from '@bendbsv/core/wallet';
++import { WalletRuntime, WalletReconciler, FileCasStore, MemoryHeaderStore, createLocalKeyProvider, buildMinedAtomicBeef } from '../index.mjs';
++
++const fromHex = (h) => Uint8Array.from(Buffer.from(h, 'hex'));
++const toHex = (b) => Buffer.from(b).toString('hex');
++const [fixturePath, mode = 'inspect'] = process.argv.slice(2);
++if (!fixturePath) {
++  console.error('usage: receive_crash_child.mjs <fixture.json> [crash|retry|duplicate|inspect]');
++  process.exit(2);
++}
++const fixture = JSON.parse(fs.readFileSync(fixturePath, 'utf8'));
++const checkpoint = {
++  height: BigInt(fixture.checkpoint.height),
++  header: fromHex(fixture.checkpoint.headerHex),
++  headerId: fromHex(fixture.checkpoint.headerIdHex),
++  cumulativeWork: fromHex(fixture.checkpoint.cumulativeWorkHex),
++};
++const headers = new MemoryHeaderStore({ checkpoint });
++const headerSync = {
++  getTip() {
++    const last = fixture.headers.at(-1);
++    return last
++      ? { height: BigInt(last.height), headerIdHex: last.headerIdHex, header: fromHex(last.headerHex) }
++      : { height: checkpoint.height, headerIdHex: toHex(checkpoint.headerId), header: checkpoint.header };
++  },
++  getHeaders(fromHeight, count) {
++    return fixture.headers
++      .filter((row) => BigInt(row.height) >= BigInt(fromHeight))
++      .slice(0, count)
++      .map((row) => fromHex(row.headerHex));
++  },
++};
++await headers.syncFrom(headerSync);
++
++const store = new FileCasStore(fixture.storePath);
++const runtime = new WalletRuntime({
++  approval: { authorize: async () => 'authorized' },
++  store,
++  keys: createLocalKeyProvider({ identityPriv: fromHex(fixture.identityPrivHex) }),
++  chain: {
++    requiresFundingEvidence: true,
++    async getSpvOptions() { throw new Error('this lane verifies through its own header store'); },
++    async getInputBeef() { return null; },
++    rememberAtomicBeef() {},
++  },
++});
++const peer = {
++  chainIndexer: {
++    async getUtxosByScriptHash(address) {
++      if (mode === 'retry' || address !== fixture.address) return [];
++      return [{ txidHex: fixture.utxo.txidHex, vout: fixture.utxo.vout }];
++    },
++  },
++  proofSource: {
++    async getMerklePath(txidHex) {
++      return txidHex === fixture.utxo.txidHex ? { bumpBytes: fromHex(fixture.bumpHex) } : null;
++    },
++    async getRawTx(txidHex) {
++      return txidHex === fixture.utxo.txidHex ? fromHex(fixture.rawTxHex) : null;
++    },
++  },
++};
++
++function dump(label) {
++  const snap = store.load();
++  const registry = snap.metadata?.registry;
++  const entry = registry?.receiveEntries?.find((row) => row.index === fixture.entryIndex);
++  const outputs = wallet.decodeWalletState(snap.stateBytes).outputs;
++  const line = {
++    label,
++    version: snap.version,
++    nextReceiveIndex: registry?.nextReceiveIndex ?? null,
++    status: entry?.status ?? null,
++    seen: entry?.seen ?? null,
++    everFunded: entry?.everFunded ?? null,
++    stateHex: toHex(snap.stateBytes),
++    outputs: outputs.map(({ txid, vout, satoshis, status }) => ({
++      txidHex: toHex(txid), vout, satoshis: String(satoshis), status,
++    })),
++  };
++  console.log('CRASH_STATE ' + JSON.stringify(line));
++  return line;
++}
++
++if (mode === 'inspect') {
++  dump('inspect');
++  process.exit(0);
++}
++
++if (mode === 'race-writer') {
++  // A genuinely separate writer process: allocate a fresh address and credit
++  // the pre-arranged deposit while the other writer holds stale scan evidence.
++  const allocated = await runtime.createReceiveAddress({ label: 'raced-alloc' });
++  const anchorHeight = BigInt(fixture.headers.at(-1).height);
++  const canonicalHeaders = await headers.getCanonicalHeaders([anchorHeight]);
++  const item = await runtime.internalizeDeposit({
++    atomicBeef: buildMinedAtomicBeef({
++      txid: fromHex(fixture.utxo.txidHex),
++      rawTx: fromHex(fixture.rawTxHex),
++      bumpBytes: fromHex(fixture.bumpHex),
++    }),
++    index: fixture.entryIndex,
++    spvOptions: { mode: 'atomic', canonicalHeaders, flags: 25, scriptWork: 4096 },
++  }, true);
++  console.log(`RACE_WRITER_OK index=${allocated.index} txid=${item.txidHex} balance=${await runtime.getBalance()}`);
++  process.exit(0);
++}
++
++const commits = [];
++const commit = store.commitCas.bind(store);
++store.commitCas = (...args) => {
++  commits.push({ expected: args[0], registry: args[3]?.registry ? 'registry' : 'plain' });
++  if (mode === 'crash' && commits.length === 2) {
++    console.log('CRASH_BARRIER before-second-durable-write expectedVersion=' + args[0]);
++    dump('at-barrier');
++    process.exit(77);
++  }
++  return commit(...args);
++};
++
++const rec = new WalletReconciler({ runtime, headerStore: headers, peer });
++try {
++  const report = await rec.deepScan({ intervalMs: 0 });
++  dump(mode);
++  assert.deepEqual(report.errors, []);
++  if (mode === 'retry') {
++    assert.deepEqual(report.reactivated, [fixture.entryIndex],
++      'durable credit must resurrect without a new network hint');
++  }
++  if (mode === 'duplicate') {
++    assert.deepEqual(report.reactivated, [], 'an active entry is not re-decided');
++  }
++} finally {
++  await rec.close();
++}
++console.log('CHILD_OK ' + mode);
+diff --git a/test/test_bend_receive_transitions.mjs b/test/test_bend_receive_transitions.mjs
+new file mode 100644
+index 0000000..c4bd145
+--- /dev/null
++++ b/test/test_bend_receive_transitions.mjs
+@@ -0,0 +1,134 @@
++#!/usr/bin/env node
++// Sweep 12 R07: compiled Bend receipt fixtures for the prune/deep/unsee
++// transitions. These call the real generated @bendbsv/core/wallet operations
++// with matched and mismatched flag lists, funded/unfunded entries and every
++// ingestion verdict. No host decision is involved here.
++import assert from 'node:assert/strict';
++import * as wallet from '@bendbsv/core/wallet';
++
++const text = new TextEncoder();
++const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
++const check = (id, condition, detail = '') => {
++  const line = `${condition ? 'PASS' : 'FAIL'} ${id}${detail ? ' ' + detail : ''}`;
++  console.log(line);
++  if (!condition) throw new Error(line);
++};
++const DURABLE = 2;
++const FAILED = 0;
++const CONFLICT = 1;
++const entries = (...rows) => rows.map(([index, active, seen = []]) => ({
++  index: BigInt(index), active, seen: seen.map((point) => text.encode(point)),
++}));
++const encode = (next, rows) => {
++  const state = wallet.receiptStateBytes({ nextIndex: BigInt(next), entries: rows });
++  assert.ok(state instanceof Uint8Array);
++  return state;
++};
++const flags = (...bits) => Uint8Array.from(bits);
++const activeOf = (state) => wallet.decodeReceiptState(state).entries.map((row) => row.active);
++const seenOf = (state) => wallet.decodeReceiptState(state).entries.map((row) => row.seen.map((p) => Buffer.from(p).toString()));
++
++// --- prune ---
++{
++  const input = encode(3, entries([0, true], [1, true], [2, true]));
++  const result = wallet.receivePrune({ state: input, staleFlags: flags(1, 1, 0), fundedFlags: flags(0, 0, 0), ingestion: DURABLE });
++  check('bend-prune-retires-empty-stale', result.status === 'ok' && same(activeOf(result.state), [false, false, true]),
++    JSON.stringify(result.status === 'ok' ? activeOf(result.state) : result));
++}
++{
++  const input = encode(1, entries([0, true]));
++  const result = wallet.receivePrune({ state: input, staleFlags: flags(1), fundedFlags: flags(1), ingestion: DURABLE });
++  check('bend-prune-keeps-funded-durable', result.status === 'ok' && same(activeOf(result.state), [true]));
++}
++{
++  // One funded stale entry with a non-durable verdict discards the whole
++  // candidate: the unrelated empty stale entry is not retired either.
++  const input = encode(2, entries([0, true], [1, true]));
++  for (const ingestion of [FAILED, CONFLICT]) {
++    const result = wallet.receivePrune({ state: input, staleFlags: flags(1, 1), fundedFlags: flags(1, 0), ingestion });
++    check(`bend-prune-funded-nondurable-discards-batch-${ingestion}`,
++      result.status === 'ok' && same(activeOf(result.state), [true, true]));
++  }
++}
++{
++  const input = encode(1, entries([0, true]));
++  const result = wallet.receivePrune({ state: input, staleFlags: flags(1), fundedFlags: flags(0), ingestion: FAILED });
++  check('bend-prune-unfunded-nondurable-retires', result.status === 'ok' && same(activeOf(result.state), [false]));
++}
++{
++  const input = encode(2, entries([0, true], [1, true]));
++  for (const [id, stale, funded] of [
++    ['stale-short', flags(1), flags(0, 0)],
++    ['stale-long', flags(1, 1, 1), flags(0, 0)],
++    ['funded-short', flags(1, 1), flags(0)],
++    ['funded-long', flags(1, 1), flags(0, 0, 0)],
++  ]) {
++    const result = wallet.receivePrune({ state: input, staleFlags: stale, fundedFlags: funded, ingestion: DURABLE });
++    check(`bend-prune-invalid-counts-${id}`, result.status === 'ok' && same(Uint8Array.from(result.state), Uint8Array.from(input)));
++  }
++}
++{
++  const input = encode(2, entries([0, true], [1, true]));
++  const once = wallet.receivePrune({ state: input, staleFlags: flags(1, 0), fundedFlags: flags(0, 0), ingestion: DURABLE });
++  const twice = wallet.receivePrune({ state: once.state, staleFlags: flags(1, 0), fundedFlags: flags(0, 0), ingestion: DURABLE });
++  check('bend-prune-idempotent', once.status === 'ok' && twice.status === 'ok' &&
++    same(Uint8Array.from(once.state), Uint8Array.from(twice.state)));
++}
++
++// --- deep resurrect ---
++{
++  const input = encode(2, entries([0, false], [1, false]));
++  const result = wallet.receiveDeepResurrect({ state: input, index: 0n, funded: true, ingestion: DURABLE });
++  check('bend-deep-resurrects-funded-durable', result.status === 'ok' && same(activeOf(result.state), [true, false]),
++    JSON.stringify(result.status === 'ok' ? activeOf(result.state) : result));
++}
++{
++  const input = encode(1, entries([0, false]));
++  for (const ingestion of [FAILED, CONFLICT]) {
++    const result = wallet.receiveDeepResurrect({ state: input, index: 0n, funded: true, ingestion });
++    check(`bend-deep-funded-nondurable-stays-pruned-${ingestion}`,
++      result.status === 'ok' && same(activeOf(result.state), [false]));
++  }
++}
++{
++  const input = encode(1, entries([0, false]));
++  const result = wallet.receiveDeepResurrect({ state: input, index: 0n, funded: false, ingestion: DURABLE });
++  check('bend-deep-unfunded-stays-pruned', result.status === 'ok' && same(activeOf(result.state), [false]));
++}
++{
++  const input = encode(1, entries([0, true]));
++  const result = wallet.receiveDeepResurrect({ state: input, index: 0n, funded: true, ingestion: DURABLE });
++  check('bend-deep-active-noop', result.status === 'ok' && same(activeOf(result.state), [true]));
++}
++{
++  const input = encode(2, entries([0, false], [1, false]));
++  const result = wallet.receiveDeepResurrect({ state: input, index: 9n, funded: true, ingestion: DURABLE });
++  check('bend-deep-unknown-index-noop', result.status === 'ok' &&
++    same(Uint8Array.from(result.state), Uint8Array.from(input)));
++}
++{
++  const input = encode(1, entries([0, false, ['aa.0']]));
++  const result = wallet.receiveDeepResurrect({ state: input, index: 0n, funded: true, ingestion: DURABLE });
++  check('bend-deep-preserves-seen', result.status === 'ok' && same(seenOf(result.state), [['aa.0']]));
++}
++
++// --- unsee (op 60) ---
++{
++  const input = encode(1, entries([0, true, ['aa.0', 'bb.0']]));
++  const result = wallet.receiveUnsee({ state: input, index: 0n, outpoint: text.encode('aa.0') });
++  check('bend-unsee-removes-only-mark', result.status === 'ok' &&
++    same(seenOf(result.state), [['bb.0']]) && same(activeOf(result.state), [true]));
++}
++{
++  const input = encode(1, entries([0, false, ['aa.0']]));
++  const result = wallet.receiveUnsee({ state: input, index: 0n, outpoint: text.encode('aa.0') });
++  check('bend-unsee-reactivates-entry', result.status === 'ok' &&
++    same(activeOf(result.state), [true]) && same(seenOf(result.state), [[]]));
++}
++{
++  const input = encode(1, entries([0, true, ['aa.0']]));
++  const result = wallet.receiveUnsee({ state: input, index: 7n, outpoint: text.encode('aa.0') });
++  check('bend-unsee-unknown-index-noop', result.status === 'ok' &&
++    same(Uint8Array.from(result.state), Uint8Array.from(input)));
++}
++console.log('BEND_RECEIVE_TRANSITIONS_OK');
+diff --git a/test/test_receive_crash.mjs b/test/test_receive_crash.mjs
+new file mode 100644
+index 0000000..b6d1741
+--- /dev/null
++++ b/test/test_receive_crash.mjs
+@@ -0,0 +1,331 @@
++#!/usr/bin/env node
++// Sweep 12 R02: the exact crash window between a durable internalize credit
++// and receipt adoption.
++//
++// A disposable child internalizes a synthetic SPV-valid late deposit into a
++// pruned BRC-155 entry and is stopped at a deterministic barrier immediately
++// before the receipt save. The parent reopens the same FileCasStore and
++// compares outputs, balance, seen set, status, counter and version. A second
++// child then retries with NO network hint (durable credit alone must recover)
++// and a third re-delivers the same hint (the credit stays single).
++import assert from 'node:assert/strict';
++import { spawnSync } from 'node:child_process';
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import { fileURLToPath } from 'node:url';
++import * as consumer from '@bendbsv/core/consumer';
++import * as wallet from '@bendbsv/core/wallet';
++import {
++  WalletRuntime, WalletReconciler, FileCasStore, MemoryHeaderStore,
++  createLocalKeyProvider, buildMinedAtomicBeef,
++} from '../index.mjs';
++
++const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
++const IDENTITY_PRIV = Uint8Array.from(Buffer.from('00'.repeat(31) + '65', 'hex'));
++const fromHex = (h) => Uint8Array.from(Buffer.from(h, 'hex'));
++const toHex = (b) => Buffer.from(b).toString('hex');
++const concat = (...arrs) => {
++  const out = new Uint8Array(arrs.reduce((s, a) => s + a.length, 0));
++  let off = 0;
++  for (const a of arrs) { out.set(a, off); off += a.length; }
++  return out;
++};
++const u32le = (n) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n >>> 0, true); return b; };
++const u64le = (n) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n), true); return b; };
++function encodeVarInt(n) {
++  const v = BigInt(n);
++  if (v < 0xfdn) return new Uint8Array([Number(v)]);
++  if (v <= 0xffffn) { const b = new Uint8Array(3); b[0] = 0xfd; new DataView(b.buffer).setUint16(1, Number(v), true); return b; }
++  const b = new Uint8Array(5); b[0] = 0xfe; new DataView(b.buffer).setUint32(1, Number(v), true); return b;
++}
++function compactTargetBigInt(bits) {
++  const exp = bits >>> 24;
++  const mantissa = BigInt(bits & 0x7fffff);
++  return exp <= 3 ? mantissa >> BigInt(8 * (3 - exp)) : mantissa << BigInt(8 * (exp - 3));
++}
++function leBytesToBigInt(bytes) {
++  let n = 0n;
++  for (let i = bytes.length - 1; i >= 0; --i) n = (n << 8n) | BigInt(bytes[i]);
++  return n;
++}
++function buildFundingTx(tagByte, outputs) {
++  const scriptSig = new Uint8Array([0x02, 0x55, tagByte & 0xff]);
++  const outChunks = outputs.map((o) => concat(u64le(o.satoshis), encodeVarInt(o.lockingScript.length), o.lockingScript));
++  const rawTx = concat(
++    u32le(2), new Uint8Array([0x01]), new Uint8Array(32), u32le(0xffffffff),
++    encodeVarInt(scriptSig.length), scriptSig, u32le(0xffffffff),
++    encodeVarInt(outputs.length), ...outChunks, u32le(0),
++  );
++  const h = consumer.hash256(rawTx);
++  assert.equal(h.status, 'ok');
++  return { txid: h.digest, txidHex: toHex(h.digest), rawTx };
++}
++
++// Minimal synthetic regtest chain: real Bend-verified PoW headers and BRC-74
++// BUMPs for the mined funding transaction.
++function createFundingChain() {
++  const anchorHeader = fromHex(
++    '010000000000000000000000000000000000000000000000000000000000000000000000' +
++    '26b58e0695ee240fb2403043d11531deb79d4fa221d7d545306e862de50aee5b00f15365ffff7f2002000000',
++  );
++  const anchorId = consumer.hash256(anchorHeader).digest;
++  const checkpoint = {
++    height: 1000n,
++    header: anchorHeader,
++    headerId: anchorId,
++    cumulativeWork: fromHex('00000000000000000000000000000000000000000000000000000000000003e8'),
++  };
++  const headers = [{ height: 1000n, header: anchorHeader, headerId: anchorId }];
++  let tipHeight = 1000n;
++  let tipId = anchorId;
++  let timestamp = 0x6553f200;
++  function mineTx(rawTx, siblingByte = 0x99) {
++    const h = consumer.hash256(rawTx);
++    const txid = h.digest;
++    const sibling = new Uint8Array(32).fill(siblingByte);
++    const root = consumer.hash256(concat(txid, sibling)).digest;
++    const bits = 0x207fffff;
++    const target = compactTargetBigInt(bits);
++    const height = tipHeight + 1n;
++    timestamp += 600;
++    const hdr = new Uint8Array(80);
++    const dv = new DataView(hdr.buffer);
++    dv.setUint32(0, 1, true);
++    hdr.set(tipId, 4);
++    hdr.set(root, 36);
++    dv.setUint32(68, timestamp, true);
++    dv.setUint32(72, bits, true);
++    let headerId = null;
++    for (let nonce = 0; nonce < 100000; ++nonce) {
++      dv.setUint32(76, nonce, true);
++      const hh = consumer.hash256(hdr);
++      if (hh.status === 'ok' && leBytesToBigInt(hh.digest) <= target) { headerId = hh.digest; break; }
++    }
++    assert.ok(headerId, 'failed to mine regtest block');
++    const bumpBytes = concat(
++      encodeVarInt(height), new Uint8Array([0x01, 0x02, 0x00, 0x02]), txid,
++      new Uint8Array([0x01, 0x00]), sibling,
++    );
++    tipHeight = height;
++    tipId = headerId;
++    headers.push({ height, header: hdr, headerId });
++    return { txid, txidHex: toHex(txid), height, bumpBytes };
++  }
++  function headerSync() {
++    return {
++      getTip() {
++        const tip = headers.at(-1);
++        return { height: tip.height, headerIdHex: toHex(tip.headerId), header: tip.header };
++      },
++      getHeaders(fromHeight, count) {
++        return headers.filter((row) => row.height >= BigInt(fromHeight)).slice(0, count).map((row) => row.header.slice());
++      },
++    };
++  }
++  return { checkpoint, headers, mineTx, headerSync };
++}
++
++function makeRuntime(store, chain) {
++  return new WalletRuntime({
++    approval: { authorize: async () => 'authorized' },
++    store,
++    keys: createLocalKeyProvider({ identityPriv: IDENTITY_PRIV }),
++    chain,
++  });
++}
++const chainStub = () => ({
++  requiresFundingEvidence: true,
++  async getSpvOptions() { throw new Error('this lane verifies through its own header store'); },
++  async getInputBeef() { return null; },
++  rememberAtomicBeef() {},
++});
++
++const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bendbsv-receive-crash-'));
++try {
++  const storePath = path.join(directory, 'wallet.cas.json');
++  const sim = createFundingChain();
++  const headers = new MemoryHeaderStore({ checkpoint: sim.checkpoint });
++  const runtime = makeRuntime(new FileCasStore(storePath), chainStub());
++  const entry = await runtime.createReceiveAddress({ expiresAt: 1 });
++  const scanPeer = (utxos) => ({
++    chainIndexer: { async getUtxosByScriptHash() { return utxos; } },
++    proofSource: {},
++  });
++  {
++    const rec = new WalletReconciler({ runtime, headerStore: headers, peer: scanPeer([]) });
++    try {
++      assert.deepEqual((await rec.prune()).pruned, [entry.index], 'pre-arrangement prune');
++    } finally {
++      await rec.close();
++    }
++  }
++  const deposit = buildFundingTx(0xa0, [{ satoshis: 800n, lockingScript: entry.lockingScript }]);
++  const mined = sim.mineTx(deposit.rawTx);
++  await headers.syncFrom(sim.headerSync());
++  const beef = buildMinedAtomicBeef({ txid: mined.txid, rawTx: deposit.rawTx, bumpBytes: mined.bumpBytes });
++  const fixturePath = path.join(directory, 'fixture.json');
++  fs.writeFileSync(fixturePath, JSON.stringify({
++    storePath,
++    identityPrivHex: toHex(IDENTITY_PRIV),
++    entryIndex: entry.index,
++    address: entry.address,
++    checkpoint: {
++      height: String(sim.checkpoint.height),
++      headerHex: toHex(sim.checkpoint.header),
++      headerIdHex: toHex(sim.checkpoint.headerId),
++      cumulativeWorkHex: toHex(sim.checkpoint.cumulativeWork),
++    },
++    headers: sim.headers.filter((row) => row.height > sim.checkpoint.height).map((row) => ({
++      height: String(row.height), headerHex: toHex(row.header), headerIdHex: toHex(row.headerId),
++    })),
++    utxo: { txidHex: mined.txidHex, vout: 0 },
++    bumpHex: toHex(mined.bumpBytes),
++    rawTxHex: toHex(deposit.rawTx),
++    atomicBeefHex: toHex(beef),
++  }));
++
++  const childPath = path.join(ROOT, 'test', 'receive_crash_child.mjs');
++  const runChild = (mode, expectedStatus = 0) => {
++    const child = spawnSync(process.execPath, [childPath, fixturePath, mode], { cwd: ROOT, encoding: 'utf8' });
++    assert.equal(child.status, expectedStatus,
++      `${mode} child exit ${child.status}, want ${expectedStatus}\n${child.stdout}${child.stderr}`);
++    return child.stdout;
++  };
++  const observe = async () => {
++    const store = new FileCasStore(storePath);
++    const snap = store.load();
++    const registry = snap.metadata?.registry;
++    const row = registry.receiveEntries.find((e) => e.index === entry.index);
++    const rt = makeRuntime(store, chainStub());
++    const balance = await rt.getBalance();
++    const rec = new WalletReconciler({ runtime: rt, headerStore: headers, peer: scanPeer([]) });
++    let deepRange;
++    try { deepRange = (await rec.deepScanRange()).map((e) => e.index); } finally { await rec.close(); }
++    return {
++      version: snap.version,
++      balance: String(balance),
++      outputs: wallet.decodeWalletState(snap.stateBytes).outputs.length,
++      status: row.status,
++      seen: row.seen.slice(),
++      counter: registry.nextReceiveIndex,
++      deepRange,
++    };
++  };
++
++  const before = await observe();
++  assert.deepEqual(before.status, 'pruned');
++  assert.deepEqual(before.seen, []);
++  assert.equal(before.balance, '0');
++
++  const crashOut = runChild('crash', 77);
++  assert.match(crashOut, /CRASH_BARRIER before-second-durable-write/);
++  const atBarrier = await observe();
++  console.log('R02_STATE ' + JSON.stringify({ phase: 'before', ...before }));
++  console.log('R02_STATE ' + JSON.stringify({ phase: 'at-barrier', ...atBarrier }));
++  // The window: the deposit is durably credited and marked seen, while the
++  // receipt status is still 'pruned' and no receipt adoption was saved.
++  assert.equal(atBarrier.balance, '800', 'credit must be durable at the barrier');
++  assert.equal(atBarrier.outputs, before.outputs + 1);
++  assert.deepEqual(atBarrier.seen, [mined.txidHex + '.0']);
++  assert.equal(atBarrier.status, 'pruned', 'receipt adoption must not have happened');
++  assert.equal(atBarrier.counter, before.counter, 'prune/deep never moves the address counter');
++  assert.ok(atBarrier.version > before.version);
++  assert.deepEqual(atBarrier.deepRange, [entry.index], 'the credited entry is still a deep-scan target');
++
++  // Retry with NO network hint. The durable credit is the only evidence.
++  const retryOut = runChild('retry');
++  assert.match(retryOut, /CHILD_OK retry/);
++  const afterRetry = await observe();
++  console.log('R02_STATE ' + JSON.stringify({ phase: 'after-retry', ...afterRetry }));
++  assert.equal(afterRetry.balance, '800', 'retry must not credit twice');
++  assert.equal(afterRetry.status, 'active', 'durable credit must resurrect without a new hint');
++  assert.deepEqual(afterRetry.seen, atBarrier.seen);
++  assert.deepEqual(afterRetry.deepRange, []);
++
++  // Re-deliver the same hint. Idempotent internalize, no second credit.
++  const duplicateOut = runChild('duplicate');
++  assert.match(duplicateOut, /CHILD_OK duplicate/);
++  const afterDuplicate = await observe();
++  console.log('R02_STATE ' + JSON.stringify({ phase: 'after-duplicate', ...afterDuplicate }));
++  assert.equal(afterDuplicate.balance, '800');
++  assert.equal(afterDuplicate.outputs, atBarrier.outputs);
++  assert.deepEqual(afterDuplicate.seen, atBarrier.seen);
++  assert.equal(afterDuplicate.status, 'active');
++
++  // R05: a second writer process allocates and credits while this prune holds
++  // stale scan evidence. CAS forces a reload; revalidation must keep the now
++  // funded entry and preserve the other writer's allocation and metadata.
++  {
++    const storePath2 = path.join(directory, 'wallet-race.cas.json');
++    const sim2 = createFundingChain();
++    const headers2 = new MemoryHeaderStore({ checkpoint: sim2.checkpoint });
++    const runtimeA = makeRuntime(new FileCasStore(storePath2), chainStub());
++    const target = await runtimeA.createReceiveAddress({ expiresAt: 1, label: 'target', amount: 750 });
++    const deposit2 = buildFundingTx(0xba, [{ satoshis: 750n, lockingScript: target.lockingScript }]);
++    const mined2 = sim2.mineTx(deposit2.rawTx);
++    await headers2.syncFrom(sim2.headerSync());
++    const fixturePath2 = path.join(directory, 'fixture-race.json');
++    fs.writeFileSync(fixturePath2, JSON.stringify({
++      storePath: storePath2,
++      identityPrivHex: toHex(IDENTITY_PRIV),
++      entryIndex: target.index,
++      address: target.address,
++      checkpoint: {
++        height: String(sim2.checkpoint.height),
++        headerHex: toHex(sim2.checkpoint.header),
++        headerIdHex: toHex(sim2.checkpoint.headerId),
++        cumulativeWorkHex: toHex(sim2.checkpoint.cumulativeWork),
++      },
++      headers: sim2.headers.filter((row) => row.height > sim2.checkpoint.height).map((row) => ({
++        height: String(row.height), headerHex: toHex(row.header), headerIdHex: toHex(row.headerId),
++      })),
++      utxo: { txidHex: mined2.txidHex, vout: 0 },
++      bumpHex: toHex(mined2.bumpBytes),
++      rawTxHex: toHex(deposit2.rawTx),
++    }));
++    let hidden = true;
++    const peerA = {
++      chainIndexer: {
++        async getUtxosByScriptHash(address) {
++          return hidden && address === target.address ? [] : [{ txidHex: mined2.txidHex, vout: 0 }];
++        },
++      },
++      proofSource: {},
++    };
++    const storeA = runtimeA.store;
++    const commitA = storeA.commitCas.bind(storeA);
++    let raced = false;
++    let raceOut = '';
++    storeA.commitCas = async (...args) => {
++      if (!raced && args[3]?.registry) {
++        raced = true;
++        hidden = false;
++        const child = spawnSync(process.execPath, [childPath, fixturePath2, 'race-writer'],
++          { cwd: ROOT, encoding: 'utf8' });
++        assert.equal(child.status, 0, `race writer failed\n${child.stdout}${child.stderr}`);
++        raceOut = child.stdout;
++      }
++      return commitA(...args);
++    };
++    const recA = new WalletReconciler({ runtime: runtimeA, headerStore: headers2, peer: peerA });
++    try {
++      const report = await recA.prune();
++      assert.equal(raced, true, 'the second writer must run at the barrier');
++      assert.match(raceOut, /RACE_WRITER_OK index=1 /);
++      assert.deepEqual(report.pruned, [], 'a concurrently credited entry must not be retired');
++      const rows = await runtimeA.listReceiveAddresses();
++      assert.equal(rows.find((row) => row.index === target.index).status, 'active');
++      assert.equal(rows.find((row) => row.index === 1).label, 'raced-alloc');
++      assert.equal(await runtimeA.getBalance(), 750n);
++      assert.equal(storeA.load().metadata.registry.nextReceiveIndex, 2);
++      console.log('R05_CROSS_PROCESS_OK writer=child target=kept allocation=preserved credit=single');
++    } finally {
++      await recA.close();
++    }
++  }
++
++  console.log('RECEIVE_CRASH_OK window=credit-before-adoption recovered-without-hint duplicate=single-credit');
++} finally {
++  fs.rmSync(directory, { recursive: true, force: true });
++}
+diff --git a/test/test_receive_store_contract.mjs b/test/test_receive_store_contract.mjs
+new file mode 100644
+index 0000000..aaa8480
+--- /dev/null
++++ b/test/test_receive_store_contract.mjs
+@@ -0,0 +1,118 @@
++#!/usr/bin/env node
++// Sweep 12 R03/R05 store contract: copy isolation against a by-reference
++// adapter, failed adoption save, and restart. The wallet must never alias a
++// caller-visible registry value into durable state.
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import {
++  WalletRuntime, WalletReconciler, FileCasStore, createLocalKeyProvider,
++} from '../index.mjs';
++
++const IDENTITY_PRIV = Uint8Array.from(Buffer.from('00'.repeat(31) + '65', 'hex'));
++const headerStub = { onReorg: () => () => {} };
++const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
++
++// A deliberately by-reference adapter: repeated loads return the same object
++// until a commit replaces it. The runtime must copy-isolate itself from this.
++class AliasingStore {
++  constructor(file) { this.file = file; this.cached = null; }
++  load() { if (!this.cached) this.cached = this.file.load(); return this.cached; }
++  commitCas(...args) { const version = this.file.commitCas(...args); this.cached = null; return version; }
++  markDelivered(id) { return this.file.markDelivered(id); }
++}
++
++function makeRuntime(store) {
++  return new WalletRuntime({
++    approval: { authorize: async () => 'authorized' },
++    store,
++    keys: createLocalKeyProvider({ identityPriv: IDENTITY_PRIV }),
++    chain: {
++      requiresFundingEvidence: true,
++      async getSpvOptions() { throw new Error('no deposit in this lane'); },
++      async getInputBeef() { return null; },
++      rememberAtomicBeef() {},
++    },
++  });
++}
++const peer = () => ({ chainIndexer: { async getUtxosByScriptHash() { return []; } }, proofSource: {} });
++const check = (id, condition, detail = '') => {
++  const line = `${condition ? 'PASS' : 'FAIL'} ${id}${detail ? ' ' + detail : ''}`;
++  console.log(line);
++  if (!condition) throw new Error(line);
++};
++
++const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bendbsv-receive-store-'));
++try {
++  const storePath = path.join(directory, 'wallet.cas.json');
++  const durable = new FileCasStore(storePath);
++  const aliasing = new AliasingStore(durable);
++  const runtime = makeRuntime(aliasing);
++  const rec = new WalletReconciler({ runtime, headerStore: headerStub, peer: peer() });
++  try {
++    await runtime.createReceiveAddress({ expiresAt: 1 });
++    await runtime.createReceiveAddress({ expiresAt: 1 });
++
++    // Values handed to the caller are copies: mutating them cannot reach the
++    // durable document.
++    const rows = await runtime.listReceiveAddresses();
++    rows[0].status = 'active';
++    rows[0].seen.push('ff'.repeat(32) + '.0');
++    const registry = await runtime.getDerivationRegistry();
++    registry.receiveEntries[1].status = 'pruned';
++    registry.nextReceiveIndex = 99;
++    const afterMutation = durable.load();
++    check('store-read-is-copy-isolated',
++      same(afterMutation.metadata.registry.receiveEntries.map((row) => row.status), ['active', 'active']) &&
++      same(afterMutation.metadata.registry.receiveEntries.map((row) => row.seen), [[], []]) &&
++      afterMutation.metadata.registry.nextReceiveIndex === 2);
++
++    // A failed adoption save changes nothing: status, counter, deep range and
++    // version all stay at the committed pre-operation values.
++    const commit = aliasing.commitCas.bind(aliasing);
++    let registryCommits = 0;
++    aliasing.commitCas = (...args) => {
++      if (args[3]?.registry && ++registryCommits === 1) throw new Error('injected final save failure');
++      return commit(...args);
++    };
++    const before = durable.load();
++    await assert.rejects(() => rec.prune(), /injected final save failure/);
++    const failed = durable.load();
++    check('store-failed-save-version-unchanged', failed.version === before.version);
++    check('store-failed-save-status-unchanged',
++      same(failed.metadata.registry.receiveEntries.map((row) => row.status), ['active', 'active']));
++    check('store-failed-save-counter-unchanged',
++      failed.metadata.registry.nextReceiveIndex === before.metadata.registry.nextReceiveIndex);
++    check('store-failed-save-deep-range-unchanged',
++      same((await rec.deepScanRange()).map((row) => row.index), []));
++
++    const retried = await rec.prune();
++    check('store-retry-prunes', same(retried.pruned, [0, 1]), JSON.stringify(retried.pruned));
++    check('store-retry-statuses',
++      same((await runtime.listReceiveAddresses()).map((row) => row.status), ['pruned', 'pruned']));
++  } finally {
++    await rec.close();
++  }
++
++  // Restart from the same durable file: the committed decision survives and
++  // the counter/status are exactly what was saved.
++  const reopened = new FileCasStore(storePath);
++  const runtime2 = makeRuntime(reopened);
++  const rows = await runtime2.listReceiveAddresses();
++  check('store-restart-statuses', same(rows.map((row) => row.status), ['pruned', 'pruned']));
++  check('store-restart-counter', reopened.load().metadata.registry.nextReceiveIndex === 2);
++  const rec2 = new WalletReconciler({ runtime: runtime2, headerStore: headerStub, peer: peer() });
++  try {
++    check('store-restart-deep-range', same((await rec2.deepScanRange()).map((row) => row.index), [0, 1]));
++    const mutated = await runtime2.listReceiveAddresses();
++    mutated[0].status = 'active';
++    check('store-restart-read-is-copy-isolated',
++      reopened.load().metadata.registry.receiveEntries[0].status === 'pruned');
++  } finally {
++    await rec2.close();
++  }
++  console.log('RECEIVE_STORE_CONTRACT_OK');
++} finally {
++  fs.rmSync(directory, { recursive: true, force: true });
++}
+diff --git a/test/test_recoverable_flow.mjs b/test/test_recoverable_flow.mjs
+index 9961c2a..3e8fd24 100644
+--- a/test/test_recoverable_flow.mjs
++++ b/test/test_recoverable_flow.mjs
+@@ -1013,7 +1013,9 @@ function createSimChain({ policySatPerKb = 100, policyMinOutput = 1n } = {}) {
+     assert.deepEqual(await receiving.getBalanceBreakdown(), { confirmed: 5000n, pending: 0n, total: 5000n });
+     assert.equal(wallet.decodeWalletState((await receiving.store.load()).stateBytes).outputs.length, 1);
+     const receivePoint = externalPayment.txidHex + '.' + recipientVout;
++    const balanceBeforeUnsee = await receiving.getBalance();
+     assert.equal(await receivingReconciler.unsee(inboundAddress.index, receivePoint), true);
++    assert.equal(await receiving.getBalance(), balanceBeforeUnsee, 'unsee reverses only the seen mark');
+     assert.equal(await receivingReconciler.unsee(inboundAddress.index, receivePoint), false);
+     assert.deepEqual((await receiving.listReceiveAddresses())[0].seen, []);
+   } finally {
+@@ -2127,4 +2129,322 @@ function createSimChain({ policySatPerKb = 100, policyMinOutput = 1n } = {}) {
+   }
+ }
+ 
++/* === BRC-155 R04: funded deep resurrection depends on the Bend op 64 decision === */
++{
++  const keys = createLocalKeyProvider({ identityPriv: fromHex('00'.repeat(31) + '65') });
++  const results = [];
++  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
++  const check = (id, condition, detail = '') => {
++    const line = `${condition ? 'PASS' : 'FAIL'} ${id}${detail ? ' ' + detail : ''}`;
++    console.log(line);
++    if (!condition) throw new Error(line);
++  };
++  const paid = (entry, tag, satoshis) => buildFundingTx(tag, [{ satoshis, lockingScript: entry.lockingScript }]);
++
++  // Fresh wallet: two stale addresses retired to pruned, then one receives a
++  // real mined deposit. The other stays an unrelated pruned entry.
++  const fundedPruned = async (tag, satoshis = 700n, { proof = true } = {}) => {
++    const sim = createSimChain();
++    const headers = new MemoryHeaderStore({ checkpoint: sim.checkpoint });
++    const chain = createPeerChainProvider({ headerStore: headers, peer: sim.peer });
++    const runtime = new WalletRuntime({ approval: { authorize: async () => 'authorized' }, store: new MemoryCasStore(), keys, chain });
++    const entry = await runtime.createReceiveAddress({ expiresAt: 1 });
++    const other = await runtime.createReceiveAddress({ expiresAt: 1 });
++    const rec0 = new WalletReconciler({ runtime, headerStore: headers, peer: sim.peer });
++    try {
++      assert.deepEqual((await rec0.prune()).pruned, [entry.index, other.index]);
++    } finally {
++      await rec0.close();
++    }
++    const payment = paid(entry, tag, satoshis);
++    sim.mineTx(payment.rawTx);
++    await headers.syncFrom(sim.peer.headerSync);
++    if (!proof) sim.peer.proofSource.getRawTx = () => null;
++    return { sim, headers, runtime, entry, other, payment };
++  };
++
++  const instrumentDeep = (mode, selected) => {
++    const calls = [];
++    const real = wallet.receiveDeepResurrect;
++    return {
++      calls,
++      bridge: {
++        receiveDeepResurrect(request) {
++          if (mode === 'disabled') {
++            calls.push({ mode, index: String(request.index), status: 'disabled', input: toHex(request.state) });
++            throw new Error('receiveDeepResurrect disabled by the test seam');
++          }
++          const result = real(request);
++          const decoded = result.status === 'ok' ? wallet.decodeReceiptState(result.state) : null;
++          const before = decoded?.entries.find((row) => row.index === BigInt(request.index));
++          let final = result;
++          if (result.status === 'ok') {
++            if (mode === 'mutant' && request.index === BigInt(selected)) {
++              const entries = decoded.entries.map((row) => (row.index === BigInt(request.index)
++                ? { ...row, active: !row.active }
++                : row));
++              final = { status: 'ok', state: wallet.receiptStateBytes({ nextIndex: decoded.nextIndex, entries }) };
++            } else if (mode === 'bypass') {
++              final = { status: 'ok', state: request.state };
++            }
++          }
++          calls.push({
++            mode,
++            index: String(request.index),
++            funded: request.funded,
++            ingestion: request.ingestion,
++            status: result.status,
++            input: toHex(request.state),
++            output: final.status === 'ok' ? toHex(final.state) : null,
++            selectedActive: before ? before.active : null,
++          });
++          return final;
++        },
++      },
++    };
++  };
++
++  const runDeep = async (setup, bridge) => {
++    const rec = new WalletReconciler({
++      runtime: setup.runtime, headerStore: setup.headers, peer: setup.sim.peer, receiveBridge: bridge,
++    });
++    try {
++      return await rec.deepScan({ intervalMs: 0 });
++    } finally {
++      await rec.close();
++    }
++  };
++  const statusOf = async (runtime, index) =>
++    (await runtime.listReceiveAddresses()).find((row) => row.index === index).status;
++
++  // (1) Real op 64: funded pruned entry resurrects; the unrelated pruned entry
++  // and the wallet's active set are untouched.
++  {
++    const setup = await fundedPruned(0xb0);
++    const report = await runDeep(setup, wallet);
++    results.push({ id: 'i04-deep-funded-real', activated: report.reactivated, balance: String(await setup.runtime.getBalance()) });
++    check('i04-deep-funded-real-resurrects', same(report.reactivated, [setup.entry.index]),
++      `reactivated=${JSON.stringify(report.reactivated)}`);
++    check('i04-deep-funded-real-balance', await setup.runtime.getBalance() === 700n);
++    check('i04-deep-unrelated-stays-pruned', await statusOf(setup.runtime, setup.other.index) === 'pruned');
++  }
++
++  // (2) Mutant: call the real op 64, then flip only the selected entry in the
++  // valid decoded reply. The host must not resurrect.
++  {
++    const setup = await fundedPruned(0xb1);
++    const seam = instrumentDeep('mutant', setup.entry.index);
++    const report = await runDeep(setup, seam.bridge);
++    const call = seam.calls.find((row) => row.index === String(setup.entry.index));
++    check('i04-deep-mutant-real-called-first', call?.status === 'ok' && call?.selectedActive === true,
++      `call=${JSON.stringify(call)}`);
++    check('i04-deep-mutant-not-resurrected', same(report.reactivated, []));
++    check('i04-deep-mutant-status-stays-pruned', await statusOf(setup.runtime, setup.entry.index) === 'pruned');
++    check('i04-deep-mutant-unrelated-unchanged', await statusOf(setup.runtime, setup.other.index) === 'pruned');
++  }
++
++  // (3) Bypass returns the input unchanged; (4) disabled throws. Neither may
++  // fall back to a host status flip.
++  {
++    const setup = await fundedPruned(0xb2);
++    const seam = instrumentDeep('bypass', setup.entry.index);
++    const report = await runDeep(setup, seam.bridge);
++    const call = seam.calls.find((row) => row.index === String(setup.entry.index));
++    check('i04-deep-bypass-input-unchanged', call?.input === call?.output);
++    check('i04-deep-bypass-not-resurrected', same(report.reactivated, []));
++    check('i04-deep-bypass-status-stays-pruned', await statusOf(setup.runtime, setup.entry.index) === 'pruned');
++  }
++  {
++    const setup = await fundedPruned(0xb3);
++    const seam = instrumentDeep('disabled', setup.entry.index);
++    const report = await runDeep(setup, seam.bridge);
++    check('i04-deep-disabled-reports-error', report.errors.length > 0 &&
++      /disabled/.test(report.errors[0].error), JSON.stringify(report.errors));
++    check('i04-deep-disabled-no-host-fallback', same(report.reactivated, []) &&
++      await statusOf(setup.runtime, setup.entry.index) === 'pruned');
++  }
++
++  // (5) Funded hint but failed durable ingestion: Bend sees funded=true with a
++  // non-durable verdict and must leave the entry pruned with no credit.
++  {
++    const setup = await fundedPruned(0xb4, 700n, { proof: false });
++    const seam = instrumentDeep('real', setup.entry.index);
++    const report = await runDeep(setup, seam.bridge);
++    const call = seam.calls.find((row) => row.index === String(setup.entry.index));
++    check('i04-deep-failed-ingestion-called', call?.funded === true && call?.ingestion === 0,
++      `call=${JSON.stringify(call)}`);
++    check('i04-deep-failed-ingestion-stays-pruned', same(report.reactivated, []) &&
++      await statusOf(setup.runtime, setup.entry.index) === 'pruned');
++    check('i04-deep-failed-ingestion-no-credit', await setup.runtime.getBalance() === 0n);
++  }
++
++  // (6) Unfunded pruned entry: the real decision runs and keeps it pruned.
++  {
++    const setup = await fundedPruned(0xb5);
++    // Spend the deposit before the deep scan so the hint is empty.
++    setup.sim.spendsByOutpoint.set(setup.payment.txidHex + '.0', '92'.repeat(32));
++    const seam = instrumentDeep('real', setup.entry.index);
++    const report = await runDeep(setup, seam.bridge);
++    const call = seam.calls.find((row) => row.index === String(setup.entry.index));
++    check('i04-deep-unfunded-called', call?.funded === false && call?.ingestion === 2,
++      `call=${JSON.stringify(call)}`);
++    check('i04-deep-unfunded-stays-pruned', same(report.reactivated, []) &&
++      await statusOf(setup.runtime, setup.entry.index) === 'pruned');
++  }
++
++  // (7) Already credited by an interrupted pass: the declaration save fails,
++  // the credit and seen mark survive, and the retry resurrects exactly once.
++  {
++    const setup = await fundedPruned(0xb6);
++    const store = setup.runtime.store;
++    const commit = store.commitCas.bind(store);
++    let registryCommits = 0;
++    store.commitCas = (...args) => {
++      if (args[3]?.registry) {
++        registryCommits += 1;
++        // First registry save is the durable internalize credit; the second is
++        // the receipt adoption this scenario interrupts.
++        if (registryCommits === 2) throw new Error('injected deep adoption failure');
++      }
++      return commit(...args);
++    };
++    const failed = await runDeep(setup, wallet);
++    check('i04-deep-adoption-failure-reported', failed.errors.length > 0 &&
++      /injected deep adoption failure/.test(failed.errors[0].error));
++    check('i04-deep-adoption-failure-credit-survives', await setup.runtime.getBalance() === 700n &&
++      (await setup.runtime.listReceiveAddresses()).find((row) => row.index === setup.entry.index)
++        .seen.includes(setup.payment.txidHex + '.0'));
++    check('i04-deep-adoption-failure-not-resurrected', await statusOf(setup.runtime, setup.entry.index) === 'pruned');
++    const retried = await runDeep(setup, wallet);
++    check('i04-deep-already-credited-retry-resurrects', same(retried.reactivated, [setup.entry.index]),
++      `reactivated=${JSON.stringify(retried.reactivated)}`);
++    check('i04-deep-already-credited-single-credit', await setup.runtime.getBalance() === 700n);
++    const duplicate = await runDeep(setup, wallet);
++    check('i04-deep-already-active-not-redecided', same(duplicate.reactivated, []) &&
++      await setup.runtime.getBalance() === 700n);
++  }
++  // (8) Two pruned addresses: the first is funded, the second scan fails. The
++  // funded one still resurrects; the failed one is isolated, reported and not
++  // decided on absent evidence.
++  {
++    const setup = await fundedPruned(0xb7);
++    const scan = setup.sim.peer.chainIndexer.getUtxosByScriptHash;
++    setup.sim.peer.chainIndexer.getUtxosByScriptHash = (address) => {
++      if (address === setup.other.address) throw new Error('indexer offline for second address');
++      return scan(address);
++    };
++    const seam = instrumentDeep('real', setup.entry.index);
++    const report = await runDeep(setup, seam.bridge);
++    check('i04-multi-address-funded-resurrects', same(report.reactivated, [setup.entry.index]),
++      `reactivated=${JSON.stringify(report.reactivated)}`);
++    check('i04-multi-address-failed-scan-isolated', report.errors.length === 1 &&
++      report.errors[0].index === setup.other.index, JSON.stringify(report.errors));
++    check('i04-multi-address-failed-stays-pruned', await statusOf(setup.runtime, setup.other.index) === 'pruned');
++    check('i04-multi-address-failed-no-decision',
++      !seam.calls.some((row) => row.index === String(setup.other.index)));
++  }
++
++  // (9) Mid-save reader: while the receipt adoption save is paused, external
++  // readers must still observe the committed pre-adoption state.
++  {
++    const setup = await fundedPruned(0xb8);
++    const store = setup.runtime.store;
++    const counterBefore = store.load().metadata.registry.nextReceiveIndex;
++    const commit = store.commitCas.bind(store);
++    let release;
++    const gate = new Promise((resolve) => { release = resolve; });
++    let pausedResolve;
++    const paused = new Promise((resolve) => { pausedResolve = resolve; });
++    let registryCommits = 0;
++    store.commitCas = (...args) => {
++      if (args[3]?.registry) {
++        registryCommits += 1;
++        if (registryCommits === 2) {
++          pausedResolve();
++          return gate.then(() => commit(...args));
++        }
++      }
++      return commit(...args);
++    };
++    const rec = new WalletReconciler({ runtime: setup.runtime, headerStore: setup.headers, peer: setup.sim.peer });
++    try {
++      const running = rec.deepScan({ intervalMs: 0 });
++      await paused;
++      const midRows = await setup.runtime.listReceiveAddresses();
++      const midCounter = store.load().metadata.registry.nextReceiveIndex;
++      const midRange = (await rec.deepScanRange()).map((row) => row.index);
++      check('i04-mid-save-reader-status',
++        midRows.find((row) => row.index === setup.entry.index).status === 'pruned');
++      check('i04-mid-save-reader-counter', midCounter === counterBefore);
++      check('i04-mid-save-reader-deep-range',
++        same(midRange, [setup.entry.index, setup.other.index].sort((a, b) => a - b)));
++      release();
++      const report = await running;
++      check('i04-mid-save-final-adopted', same(report.reactivated, [setup.entry.index]));
++    } finally {
++      await rec.close();
++    }
++  }
++  // (10) R05: a prune walk races a second writer that allocates a fresh
++  // address and credits a deposit to the very entry being retired. CAS forces
++  // a reload; the retry must revalidate identity/funding and keep the entry.
++  {
++    const sim = createSimChain();
++    const headers = new MemoryHeaderStore({ checkpoint: sim.checkpoint });
++    const chain = createPeerChainProvider({ headerStore: headers, peer: sim.peer });
++    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'bendbsv-receive-writers-'));
++    const file = path.join(directory, 'wallet.cas.json');
++    const runtimeA = new WalletRuntime({ approval: { authorize: async () => 'authorized' }, store: new FileCasStore(file), keys, chain });
++    const runtimeB = new WalletRuntime({ approval: { authorize: async () => 'authorized' }, store: new FileCasStore(file), keys, chain });
++    const recA = new WalletReconciler({ runtime: runtimeA, headerStore: headers, peer: sim.peer });
++    try {
++      const target = await runtimeA.createReceiveAddress({ expiresAt: 1, label: 'target', amount: 750 });
++      const empty = await runtimeA.createReceiveAddress({ expiresAt: 1 });
++      const payment = paid(target, 0xb9, 750n);
++      const mined = sim.mineTx(payment.rawTx);
++      await headers.syncFrom(sim.peer.headerSync);
++      const beef = buildMinedAtomicBeef({ ...payment, bumpBytes: mined.bumpBytes });
++      // A scans before the deposit is visible (stale evidence); B sees the
++      // durable credit at the commit barrier.
++      const scan = sim.peer.chainIndexer.getUtxosByScriptHash;
++      let hidden = true;
++      sim.peer.chainIndexer.getUtxosByScriptHash = (address) =>
++        (hidden && address === target.address ? [] : scan(address));
++      const storeA = runtimeA.store;
++      const commitA = storeA.commitCas.bind(storeA);
++      let raced = false;
++      let allocated = null;
++      storeA.commitCas = async (...args) => {
++        if (!raced && args[3]?.registry) {
++          raced = true;
++          hidden = false;
++          allocated = await runtimeB.createReceiveAddress({ label: 'raced-alloc' });
++          await runtimeB.internalizeDeposit({ atomicBeef: beef, index: target.index }, true);
++        }
++        return commitA(...args);
++      };
++      const report = await recA.prune();
++      check('r05-prune-ran-after-race', raced === true);
++      check('r05-unfunded-stale-pruned', same(report.pruned, [empty.index]), JSON.stringify(report.pruned));
++      check('r05-funded-entry-not-retired',
++        (await runtimeA.listReceiveAddresses()).find((row) => row.index === target.index).status === 'active');
++      check('r05-credit-single', await runtimeA.getBalance() === 750n);
++      const rows = await runtimeA.listReceiveAddresses();
++      check('r05-allocation-no-collision',
++        allocated !== null && new Set([target.index, empty.index, allocated.index]).size === 3);
++      check('r05-allocated-metadata-preserved',
++        rows.find((row) => row.index === allocated.index)?.label === 'raced-alloc' &&
++        rows.find((row) => row.index === target.index)?.amount === 750);
++      check('r05-counter-preserved', (await runtimeA.listReceiveAddresses()).length === 3 &&
++        storeA.load().metadata.registry.nextReceiveIndex === 3);
++      check('r05-credit-seen-mark',
++        rows.find((row) => row.index === target.index).seen.includes(mined.txidHex + '.0'));
++    } finally {
++      await recA.close();
++      fs.rmSync(directory, { recursive: true, force: true });
++    }
++  }
++  console.log('R04_DEEP_OK cases=' + results.map((row) => row.id).join(','));
++}
++
+ console.log('RECOVERABLE_FLOW_OK local=ok crash_restart=ok restore_spend_change=ok gap_scan=ok brc29=ok companion_hw=ok m4_mixed_funding=ok m4_spend_reorg=ok m4_distribution=ok m4_protected=ok brc177_two_phase=ok brc177_callers=ok brc177_publication=ok brc177_batch=ok brc177_backup=ok brc177_lifecycle=ok brc177_sync=ok brc177_batch_sync=ok brc177_fence=ok brc177_reclaim_reorg=ok brc177_cross_wallet=ok brc177_mixed_roots=ok brc177_signable_child=ok brc177_signable_delivery=ok brc177_color=ok brc155_discovery=ok browser_safe=ok');
+-- 
+2.55.0.windows.3
+
