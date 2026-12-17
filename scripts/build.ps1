@@ -1,6 +1,6 @@
 ﻿# scripts/build.ps1 -- library V2 modular ESM + native C build harness (bsv-plan-native-esm)
 #
-# Pins the build environment (Bend 2.0.40, Clang 18, Node 22), emits modular
+# Pins the build environment via scripts/build-manifest.json, emits modular
 # per-module and domain-barrel ESM bundles plus dist/index.mjs alongside native
 # C binaries compiled under run_bounded.py's default 65536 MiB VA / 64 MiB stack
 # runner budget, executes every native binary under BOTH +RTS --threads 1 and

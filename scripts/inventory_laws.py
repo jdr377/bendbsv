@@ -38,6 +38,10 @@ Usage:
   python3 scripts/inventory_laws.py --triage [--source-ref REF]
                                     [--proof-report PATH] [--out PATH]
 
+  --print-summary by itself is read-only. Add --out PATH to save a report.
+  --scope-prefix PREFIX is a read-only declaration audit for a law family.
+  Use --scope-prefix "" for all laws. Neither option runs the proof checker.
+
   --triage emits the assessment inventory. It requires matching law and proof
   coverage and verifies canonical inputs against the named Git revision.
   It neither requires baseline-law retention nor certifies evidence citations.
@@ -687,6 +691,34 @@ def write_triage(args):
     return 0
 
 
+def scope_summary(laws, proof_lines, prefix):
+    """Count syntactic scope separately from proof spelling. Never infer proof validity."""
+    selected = [law for law in laws if law["name"].startswith(prefix)]
+    if not selected:
+        raise ValueError(f"no laws match {prefix!r}")
+    names = Counter(law["name"] for law in selected)
+    defs = Counter(m.group(1) for line in proof_lines if (m := PROOF_DEF_RE.match(line))
+                   and m.group(1).startswith(prefix))
+    if names != defs or any(count != 1 for count in names.values()):
+        raise ValueError(f"expected unique law/proof pairs: missing={list(names - defs)} "
+                         f"extra={list(defs - names)} duplicates={[k for k in names if names[k] > 1]}")
+    proofs = parse_proofs(proof_lines)
+    totals = Counter()
+    direct = Counter()
+    for law in selected:
+        scope = "for" if law["parameters"] else "exs_only" if law["exs"] else "closed"
+        totals[scope] += 1
+        proof = proofs[law["name"]]
+        start = proof["proof_line"] - 1
+        lines = proof_lines[start:start + proof["proof_body_lines"]]
+        # Only count the literal entire body, never a branch or rewrite ending in {==}.
+        body = [line.split("#", 1)[0].strip() for line in lines[1:]]
+        if lines[0].rstrip().endswith(":") and [part for part in body if part] == ["{==}"]:
+            direct[scope] += 1
+    return {scope: {"laws": totals[scope], "direct_reflexivity": direct[scope]}
+            for scope in ("for", "exs_only", "closed")}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--repo-root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -694,12 +726,28 @@ def main(argv=None):
     parser.add_argument("--baseline-ref", default="08e44a3")
     parser.add_argument("--no-baseline", action="store_true")
     parser.add_argument("--strict", action="store_true")
-    parser.add_argument("--print-summary", action="store_true")
+    parser.add_argument("--print-summary", action="store_true",
+                        help="print inventory summary without writing unless --out is given")
+    parser.add_argument("--scope-prefix", help="read-only law scope and literal proof body counts")
     parser.add_argument("--triage", action="store_true", help="write the assessment inventory")
     parser.add_argument("--source-ref", default="HEAD", help="Git revision for the triage corpus")
     parser.add_argument("--proof-report", help="cold JSONL proof timings for triage")
     args = parser.parse_args(argv)
+    if args.scope_prefix is not None:
+        if args.triage or args.out or args.print_summary or args.strict:
+            parser.error("--scope-prefix is a standalone read-only audit")
+        root = Path(args.repo_root)
+        try:
+            laws = parse_laws((root / "LAWS.bend").read_text(encoding="utf-8").splitlines())
+            proofs = (root / "PROOF.bend").read_text(encoding="utf-8").splitlines()
+            print(json.dumps(scope_summary(laws, proofs, args.scope_prefix), indent=2))
+        except (OSError, ValueError) as exc:
+            print(f"inventory_laws.py: {exc}", file=sys.stderr)
+            return 2
+        return 0
     if args.triage:
+        if args.print_summary:
+            parser.error("--triage writes a separate report and cannot be combined with --print-summary")
         return write_triage(args)
 
     root = os.path.abspath(args.repo_root)
@@ -883,20 +931,23 @@ def main(argv=None):
     if problems:
         report["problems"] = problems
 
-    with open(out_path, "w", encoding="utf-8") as handle:
-        json.dump(report, handle, indent=2, ensure_ascii=False)
-        handle.write("\n")
+    write_report = not args.print_summary or args.out is not None
+    if write_report:
+        with open(out_path, "w", encoding="utf-8") as handle:
+            json.dump(report, handle, indent=2, ensure_ascii=False)
+            handle.write("\n")
 
     if args.print_summary:
-        print("total_laws=%d proved=%d open=%d closed=%d parameterized=%d self_equality_only=%d" % (
+        print("total_laws=%d proof_definitions_present=%d open=%d closed=%d parameterized=%d self_equality_only=%d" % (
             len(entries), len(entries) - len(open_laws), len(open_laws),
             report["summary"]["closed_scope"], report["summary"]["parameterized_scope"],
             self_eq_count))
-        print("baseline=%s" % json.dumps(baseline, sort_keys=True))
-        print("wrote %s" % out_path)
+        print("baseline=%s status=%s" % (baseline["ref"], baseline["status"]))
+        if write_report:
+            print("wrote %s" % out_path)
         if problems:
-            print("PROBLEMS:")
-            for problem in problems:
+            print("Inventory diagnostics: %d (first five below, use --out for full details)" % len(problems))
+            for problem in problems[:5]:
                 print("  - %s" % problem)
 
     if args.strict and (problems or open_laws):

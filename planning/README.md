@@ -8,6 +8,7 @@
 
 | What | Where |
 |---|---|
+| Assurance priorities and next handoff | [CORE-ASSURANCE.md](CORE-ASSURANCE.md), [Sweep 20](brc-reviews/EMBER-SWEEP-20.md) |
 | v2 release review, baseline hashes & addendum | [RELEASE-REVIEW.md](RELEASE-REVIEW.md) |
 | Lean 4 / BendTT kernel qualification results | [KERNEL-RESULTS.md](KERNEL-RESULTS.md) |
 | C and JavaScript consumer ABI & delivery design | [CONSUMER-ARTIFACTS.md](CONSUMER-ARTIFACTS.md), [WALLET-ARCHITECTURE.md](WALLET-ARCHITECTURE.md) |
@@ -22,19 +23,20 @@
 
 ## Evidence & Scope Conventions
 
-- **250 BRC catalog entries:** 231 delivered slices and 19 explicitly deferred
-  entries (16 opinions, withdrawn BRC-92 and BRC-156, and BRC-20 which defines
-  no protocol).
-- **Contract coverage is not whole-standard conformance.** Every capability in
-  `capabilities.json` reports its `contract`, `wire_compatible`, `validated`,
-  `quantified`, and `kernel_checked` tiers separately alongside its remaining
-  adapter/dependency gaps.
-- **Reproducing the evidence checks:**
+- [Requirement inventory](brc-formalization/README.md) records the assessment at its
+  [intake revision](brc-formalization/INVENTORY.json). Recheck the cited sources
+  and current executable evidence before relying on a verdict.
+- **Read-only checks** from the repository root
   ```bash
-  python3 scripts/inventory_laws.py --print-summary
-  python3 scripts/capabilities.py
-  python3 scripts/check_capability_evidence.py
+  python3 -B scripts/inventory_laws.py --scope-prefix=
+  python3 -B scripts/inventory_laws.py --scope-prefix bsv_plan_cat_receive_discovery_gap_
+  python3 -B scripts/check_capability_evidence.py
   ```
+  Scope counts describe syntax. Only the proof checker establishes acceptance.
+  `planning/law-evidence.json` is a legacy snapshot. The legacy inventory has
+  incomplete module classifications. Use `--print-summary` to inspect diagnostics
+  and specify `--out` explicitly to save a new report. Running the generator
+  without flags still writes the tracked snapshot.
 - **Reference pins:** Upstream BRC file SHA-256 hashes are pinned in
   `brc-coverage.json` and `backlog.json`. Updating a pinned standard requires
   explicitly reviewing affected requirement ledgers, laws, and fixtures.

@@ -4,7 +4,7 @@
 > **It sets no rules.** Agent rules live only in [AGENTS.md](./AGENTS.md).
 > Where this file and AGENTS.md disagree, AGENTS.md wins.
 >
-> **Repository:** `bend-bsv` · **Runtime:** Bend 2.0.40 · **Reference corpora:**
+> **Repository:** `bend-bsv` · **Runtime:** Bend 2.0.41 · **Reference corpora:**
 > [`ReferenceRepos/BRCs`](./ReferenceRepos/BRCs) (requirements) and
 > [`ReferenceRepos/ts-stack`](./ReferenceRepos/ts-stack) (interoperability)
 
@@ -74,7 +74,7 @@ bendbsv/
 │   └── protocols/       # BRC catalog modules: messages, certificates, overlays, identity, payments, ...
 ├── planning/            # Capability matrices, requirement ledgers, law triage, release & kernel reports
 ├── scripts/             # Build, verification gate, proof-group runner, conformance runner, audits
-└── toolchain/           # Pinned Bend 2.0.40 toolchain notes
+└── toolchain/           # Toolchain notes and historical calibration
 ```
 
 The six core layers (primitives, crypto, transactions, merkle, script, wallet)
@@ -100,7 +100,7 @@ flowchart LR
 
 - **Laws** state what the BRC guarantees. They are general theorems where
   possible, and small boundary cases where those pin a clause. Laws change when
-  they are wrong. The procedure for changing them is in AGENTS.md §5.
+  they are wrong. The procedure for changing them is in AGENTS.md §3.4.
 - **Fixtures** carry concrete, heavy and interoperability vectors with provenance.
 - **The gate** runs proofs, module checks and fixtures once per batch. Kernel
   qualification across the full corpus is separate roadmap work.
@@ -110,8 +110,10 @@ flowchart LR
 These are the properties the roadmap works toward. A property counts only once it
 has evidence in the tier named for it.
 
-- **Codecs:** `deserialize(serialize(x)) = x` for every valid value; canonical
-  parsing of CompactSize, U64 and raw/EF transactions.
+- **Codecs** should preserve every representable value through
+  `deserialize(serialize(x)) = x`. For a canonical format, every successfully
+  decoded complete frame must also re-encode byte for byte. Check both
+  directions on the production path, including the consumer ABI.
 - **Amounts:** checked arithmetic within `MAX_MONEY`; value conservation for
   accepted spends.
 - **BEEF:** accepted graphs are topologically ordered and acyclic, and every
@@ -128,7 +130,8 @@ has evidence in the tier named for it.
 
 ## 6. Release & Assurance Status
 
-Current release status, capability matrices, and kernel qualification records
+The [core assurance plan](planning/CORE-ASSURANCE.md) sets out the next priorities.
+Release reviews, capability matrices, and kernel qualification records
 live in [planning/README.md](./planning/README.md),
 [planning/RELEASE-REVIEW.md](./planning/RELEASE-REVIEW.md), and
 [planning/KERNEL-RESULTS.md](./planning/KERNEL-RESULTS.md).
