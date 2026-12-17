@@ -55,8 +55,10 @@ def main():
     print(f"RUN_DIR {run_dir}", flush=True)
 
     def status():
-        r = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--",
-                            "conformance"], text=True, stdout=subprocess.PIPE)
+        # Tracked evidence only: the fresh run directory is untracked output.
+        r = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain",
+                            "--untracked-files=no", "--", "conformance"],
+                           text=True, stdout=subprocess.PIPE)
         return r.stdout
 
     tracked_before = status()
