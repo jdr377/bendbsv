@@ -1,0 +1,7 @@
+{
+  "artifact": "/mnt/e/bendbsv/conformance/core-wave-18/run/replay-audit/a-baseline/src/.scratch/conformance_runner-esm-a48475df11826bfa.mjs",
+  "source_sha256": "11eef04a06e4ddf55038bfda13dee236c1962138f7e7c5f8f72d34aaec553330",
+  "toolchain": "bend 2.0.41",
+  "cache_hit": false,
+  "compiler_seconds": 1.0053358389995992
+}

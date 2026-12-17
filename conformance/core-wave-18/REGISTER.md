@@ -57,6 +57,7 @@
 | L7 | Capability evidence | VERIFIED | `EVIDENCE CHECK OK` (231 capabilities, 1694 refs) |
 | L8 | Opcode registry inventory drift | VERIFIED | `PASS opcode-registry implemented=[...,69] reserved-not-advertised=[31,66,67,68]`; counts pinned at 150 symbols / 182 declarations |
 | L9 | Historical W17 baseline on its own revision | VERIFIED | `W17_BASELINE_OK revision=bbfb6a9 prefixes=3 indistinguishable=3` |
+| W18-L10 | Clean-archive replay | VERIFIED | Full local clone of `ca733b3` with the pinned `ReferenceRepos` input and hash-verified build: `W18_REPLAY_OK ... tracked=clean` (`run/replay-audit`) |
 
 ## First unmet criteria
 

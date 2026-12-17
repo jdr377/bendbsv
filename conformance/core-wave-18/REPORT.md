@@ -144,6 +144,7 @@ mode=all`.
 | `check_capability_evidence.py` | `EVIDENCE CHECK OK` (231 capabilities, 1694 refs) |
 | Opcode registry | pass, including `--self-test`; reserved 31/66/67/68 not advertised |
 | Historical W17 baseline | `W17_BASELINE_OK revision=bbfb6a9 prefixes=3 indistinguishable=3` |
+| Clean-archive replay (`ca733b3` local clone, `run/replay-audit`) | `W18_REPLAY_OK completion=explicit op69=bend-c-js wallet=adopting bounds=enforced w16=strict w17=baseline-bbfb6a9 tracked=clean` |
 
 One bounded replay command (WSL, repository root):
 
@@ -158,7 +159,10 @@ python3 -B conformance/core-wave-18/replay \
 
 Submission SHA at audit start: `ea48767` (core and build revision), wallet
 `0c2ba70`. The audit re-ran the full replay after the repairs below; the final
-evidence in `run/replay-3` is the reviewed one.
+evidence in `run/replay-3` is the reviewed one. It was then reproduced from a
+clean local clone of `ca733b3` (with the pinned external `ReferenceRepos`
+input and the same hash-verified build): `run/replay-audit` is green with the
+same marker, so the evidence does not depend on the working tree.
 
 | Question | Answer | Evidence |
 |---|---|---|
