@@ -413,6 +413,31 @@ def receive_discovery_recover_gap(+state: ReceiveDiscovery.ReceiptState, force: 
 def receive_discovery_recover_gap_scan(+state: ReceiveDiscovery.ReceiptState, force: Bool, +funded: +List<Bool>, gap_limit: Nat, +frontier: U64.U64) -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
   ReceiveDiscovery.recover_gap_scan(state, force, funded, gap_limit, frontier)
 
+# Sweep 18: explicit completion for the counter-less gap scan. gap_step
+# consumes one observation (empty / activity / unavailable) and gap_decide
+# publishes only a stopped collection; incomplete progress stays resumable and
+# can never finalize. A supplied counter (even zero) belongs to recover_full.
+def receive_discovery_gap_begin(gap_limit: Nat) -> ReceiveDiscovery.GapProgress:
+  ReceiveDiscovery.gap_begin(gap_limit)
+
+def receive_discovery_gap_step(+progress: ReceiveDiscovery.GapProgress, observation: ReceiveDiscovery.GapObservation) -> ReceiveDiscovery.GapProgress:
+  ReceiveDiscovery.gap_step(progress, observation)
+
+def receive_discovery_gap_fold(+progress: ReceiveDiscovery.GapProgress, +observations: +List<ReceiveDiscovery.GapObservation>) -> ReceiveDiscovery.GapProgress:
+  ReceiveDiscovery.gap_fold(progress, observations)
+
+def receive_discovery_gap_next(+progress: ReceiveDiscovery.GapProgress) -> Maybe<&2, U64.U64>:
+  ReceiveDiscovery.gap_next(progress)
+
+def receive_discovery_gap_hits(+progress: ReceiveDiscovery.GapProgress) -> +List<U64.U64>:
+  ReceiveDiscovery.gap_hits(progress)
+
+def receive_discovery_gap_done(+progress: ReceiveDiscovery.GapProgress) -> Bool:
+  ReceiveDiscovery.gap_done(progress)
+
+def receive_discovery_gap_decide(+state: ReceiveDiscovery.ReceiptState, force: Bool, +progress: ReceiveDiscovery.GapProgress, +frontier: U64.U64) -> ReceiveDiscovery.GapDecision:
+  ReceiveDiscovery.gap_decide(state, force, progress, frontier)
+
 def example_receive_discovery_recover_gap() -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
   ReceiveDiscovery.recover_gap(ReceiveDiscovery.ReceiptState{U64.U64{0, 0}, Nil{}}, False{}, [U64.U64{0, 0}, U64.U64{2, 0}, U64.U64{5, 0}], U64.U64{6, 0})
 

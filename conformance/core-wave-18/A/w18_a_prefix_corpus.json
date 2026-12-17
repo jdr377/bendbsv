@@ -1,0 +1,14 @@
+{
+  "purpose": "Disposable baseline cases for the coordinator observation: the first W17 gap_recover row, frontier 6, gap_limit 3, funded cut to lengths 6, 8 and 9. Run with the unmodified W17 pure runner against the bbfb6a9 artifact. The W17 runner prints hits and the recover_gap_scan result; it has no completion field, which is exactly the defect.",
+  "states": {
+    "empty": {"next_index": "0", "entries": []}
+  },
+  "cases": [
+    {"id": "w18-a-before-prefix-6", "kind": "gap_recover", "state": "empty", "force": false,
+     "funded": [true, false, true, false, false, true], "gap_limit": 3, "frontier": "6"},
+    {"id": "w18-a-before-prefix-8", "kind": "gap_recover", "state": "empty", "force": false,
+     "funded": [true, false, true, false, false, true, false, false], "gap_limit": 3, "frontier": "6"},
+    {"id": "w18-a-before-prefix-9", "kind": "gap_recover", "state": "empty", "force": false,
+     "funded": [true, false, true, false, false, true, false, false, false], "gap_limit": 3, "frontier": "6"}
+  ]
+}

@@ -1,0 +1,23 @@
+[bend] exit=0
+PASS COHORT expected=18 rows=18
+PASS w18-a-prefix-6-incomplete
+PASS w18-a-prefix-8-incomplete
+PASS w18-a-prefix-9-stops
+PASS w18-a-prefix-10-trailing-hit-ignored
+PASS w18-a-unavailable-keeps-cursor
+PASS w18-a-hit-resets-run
+PASS w18-a-zero-limit-stops-immediately
+PASS w18-a-empty-input-incomplete
+PASS w18-a-exact-stop
+PASS w18-a-decide-incomplete-prefix-8
+PASS w18-a-decide-recovered-prefix-9
+PASS w18-a-decide-refused-nonempty
+PASS w18-a-decide-forced-nonempty
+PASS w18-a-decide-frontier-reuse
+PASS w18-a-decide-zero-limit
+PASS w18-a-legacy-absent-counter-prefix-9
+PASS w18-a-legacy-forced-nonempty-prefix-6
+PASS w18-a-explicit-zero-counter
+PASS CONTROL w18-a-mutated-expectation
+RECEIPTS conformance/core-wave-18/run/a-check-1/receipts.jsonl 18
+W18_A_COMPLETION_OK partial!=complete transport!=empty sparse=identity-preserved

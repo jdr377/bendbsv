@@ -662,32 +662,125 @@ def is_stale(+created_at: U64.U64, +expires_at: Maybe<&2, U64.U64>, +now: U64.U6
     case None{}:
       u64_gt(now, u64_add_or_max_h(created_at, prune_age_ms))
 
-# BRC-155 gap-scan fallback stop rule over host-supplied funded flags for
-# consecutive indices starting at 0. The host performs the real scan and
-# SPV internalize; this only implements collection + stop after gap_limit
-# consecutive unfunded indices. A gap_limit of 0 stops immediately (host
-# tuning parameter; document >= 1). Scanner host port stays external.
-def gap_scan.go(+funded: +List<Bool>, stopped: Bool, +gap_limit: Nat, +gap: Nat, +idx: U64.U64, +found: +List<U64.U64>) -> +List<U64.U64>:
+# ==============================================================================
+# BRC-155 line 71 gap-scan completion. The pin stops the counter-less scan
+# after `gapLimit` consecutive empty indices. A bare list of funded hits does
+# not say whether that stop rule fired or the observations merely ended, so
+# the collection is an explicit incremental state: a host submits one
+# observation per address and can decide after each one, without re-scanning
+# the prefix.
+# ==============================================================================
+
+# One observation for the address at the progress cursor.
+#   GapEmpty{}       the scan succeeded and returned no rows: confirmed empty.
+#   GapActivity{}    the scan succeeded and returned rows: not empty. Rows are
+#                    an untrusted hint; they never credit funds by themselves.
+#   GapUnavailable{} the scan failed (transport/indexer/proof): unknown. It is
+#                    NOT evidence of emptiness and never advances the gap.
+type GapObservation is Data:
+  GapEmpty{}
+  GapActivity{}
+  GapUnavailable{}
+
+# Incremental collection state. Preconditions: the host scans exactly the
+# indices 0,1,2,... in order, one observation per index starting at `next`;
+# `hits` is strictly ascending and every hit is below `next`. `gap_limit` is
+# the pin's host tuning parameter (gapLimit); zero stops before any scan.
+# GapStopped is terminal and records the index of the last confirmed empty.
+type GapProgress is Data:
+  GapScanning{next: U64.U64, misses: Nat, hits: +List<U64.U64>, gap_limit: Nat}
+  GapStopped{stop: U64.U64, hits: +List<U64.U64>}
+
+def gap_begin(gap_limit: Nat) -> GapProgress:
+  match gap_limit:
+    case 0n:
+      GapStopped{U64.U64{0, 0}, Nil{}}
+    case 1n+k:
+      GapScanning{U64.U64{0, 0}, 0n, Nil{}, 1n+k}
+
+def gap_step.empty(limit_reached: Bool, +next: U64.U64, +misses: Nat, +hits: +List<U64.U64>, +gap_limit: Nat) -> GapProgress:
+  match limit_reached:
+    case True{}:
+      GapStopped{next, hits}
+    case False{}:
+      GapScanning{u64_add_or_max_h(next, U64.U64{1, 0}), (1n + misses : Nat), hits, gap_limit}
+
+# A hit resets the consecutive-empty run; a confirmed empty increments it and
+# stops exactly at gap_limit; an unavailable scan changes nothing (the host
+# may retry the same index or cancel). Once stopped, every later observation
+# is ignored, so a hit beyond the gap is never collected.
+def gap_step(+p: GapProgress, obs: GapObservation) -> GapProgress:
+  match p:
+    case GapStopped{stop, hits}:
+      GapStopped{stop, hits}
+    case GapScanning{next, misses, hits, gap_limit}:
+      match obs:
+        case GapUnavailable{}:
+          GapScanning{next, misses, hits, gap_limit}
+        case GapActivity{}:
+          GapScanning{u64_add_or_max_h(next, U64.U64{1, 0}), 0n, List.append(&2, U64.U64, hits, [next]), gap_limit}
+        case GapEmpty{}:
+          gap_step.empty(Nat.is_ge((1n + misses : Nat), gap_limit), next, misses, hits, gap_limit)
+
+def gap_fold.go(+observations: +List<GapObservation>, +p: GapProgress) -> GapProgress:
+  match observations:
+    case Nil{}:
+      p
+    case o <> rest:
+      gap_fold.go(rest, gap_step(p, o))
+
+def gap_fold(+p: GapProgress, +observations: +List<GapObservation>) -> GapProgress:
+  gap_fold.go(observations, p)
+
+# Legacy funded-flag projection: True was a successful non-empty scan, False a
+# successful empty one. Transport failures are not representable here; a host
+# that can see them must use gap_step with GapUnavailable instead.
+def gap_observations(+funded: +List<Bool>) -> +List<GapObservation>:
   match funded:
     case Nil{}:
-      List.reverse(&2, U64.U64, found)
+      Nil{}
     case f <> rest:
       match f:
         case True{}:
-          match stopped:
-            case True{}:
-              List.reverse(&2, U64.U64, found)
-            case False{}:
-              gap_scan.go(rest, Nat.is_ge(0n, gap_limit), gap_limit, 0n, u64_add_or_max_h(idx, U64.U64{1, 0}), Con{idx, found})
+          Con{GapActivity{}, gap_observations(rest)}
         case False{}:
-          match stopped:
-            case True{}:
-              List.reverse(&2, U64.U64, found)
-            case False{}:
-              gap_scan.go(rest, Nat.is_ge((1n + gap : Nat), gap_limit), gap_limit, (1n + gap : Nat), u64_add_or_max_h(idx, U64.U64{1, 0}), found)
+          Con{GapEmpty{}, gap_observations(rest)}
 
+def gap_next(+p: GapProgress) -> Maybe<&2, U64.U64>:
+  match p:
+    case GapScanning{next, _, _, _}:
+      Some{next}
+    case GapStopped{_, _}:
+      None{}
+
+def gap_misses(+p: GapProgress) -> Nat:
+  match p:
+    case GapScanning{_, misses, _, _}:
+      misses
+    case GapStopped{_, _}:
+      0n
+
+def gap_hits(+p: GapProgress) -> +List<U64.U64>:
+  match p:
+    case GapScanning{_, _, hits, _}:
+      hits
+    case GapStopped{_, hits}:
+      hits
+
+def gap_done(+p: GapProgress) -> Bool:
+  match p:
+    case GapScanning{_, _, _, _}:
+      False{}
+    case GapStopped{_, _}:
+      True{}
+
+# BRC-155 gap-scan fallbackstop over host-supplied funded flags for
+# consecutive indices starting at 0. The host performs the real scan and SPV
+# internalize; this only collects + stops after gap_limit consecutive
+# unfunded indices. A gap_limit of 0 stops immediately (host tuning
+# parameter; document >= 1). Scanner host port stays external.
 def gap_scan(+funded: +List<Bool>, +gap_limit: Nat) -> +List<U64.U64>:
-  gap_scan.go(funded, Nat.is_ge(0n, gap_limit), gap_limit, 0n, U64.U64{0, 0}, Nil{})
+  gap_hits(gap_fold(gap_begin(gap_limit), gap_observations(funded)))
 
 # Gap-scan recovery decision (BRC-155 line 71, counter-less fallback). The pin
 # says the fallback "finds only already-funded addresses", unlike the
@@ -753,10 +846,48 @@ def recover_gap(+state: ReceiptState, force: Bool, +indexes: +List<U64.U64>, +fr
       andb(recover_gap.under(indexes, frontier), or_bool(force, notb(recover_full.nonempty(state))))),
     frontier, indexes)
 
+# Final decision over collected progress. Incomplete progress is reported as
+# such and can never publish a state. Only a stopped collection reaches
+# recover_gap, which owns the admission rules (strictly ascending unique hits,
+# frontier strictly ahead of every hit, non-empty state requires force), so
+# there is no second copy of that rule here. GapRefused is that refusal; it
+# never silently shrinks the collected hit set.
+type GapDecision is Data:
+  GapIncomplete{progress: GapProgress}
+  GapRecovered{state: ReceiptState}
+  GapRefused{}
+
+def gap_finalize.result(r: Maybe<&2, ReceiptState>) -> GapDecision:
+  match r:
+    case Some{st}:
+      GapRecovered{st}
+    case None{}:
+      GapRefused{}
+
+def gap_finalize(+state: ReceiptState, force: Bool, +hits: +List<U64.U64>, +frontier: U64.U64) -> GapDecision:
+  gap_finalize.result(recover_gap(state, force, hits, frontier))
+
+def gap_decide(+state: ReceiptState, force: Bool, +p: GapProgress, +frontier: U64.U64) -> GapDecision:
+  match p:
+    case GapScanning{next, misses, hits, gap_limit}:
+      GapIncomplete{GapScanning{next, misses, hits, gap_limit}}
+    case GapStopped{_, hits}:
+      gap_finalize(state, force, hits, frontier)
+
 # Counter-less wallet entry point: stop rule + sparse identity in one decision.
-# gap_limit 0 is host tuning with no funded entry (document >= 1).
+# A partial observation list is incomplete and is never published: the reply is
+# None exactly for incomplete or refused scans. gap_limit 0 is host tuning with
+# no funded entry (document >= 1). Callers that need the distinction or the
+# resumable cursor use gap_begin/gap_step/gap_decide directly.
+def recover_gap_scan.result(d: GapDecision) -> Maybe<&2, ReceiptState>:
+  match d:
+    case GapRecovered{st}:
+      Some{st}
+    case _:
+      None{}
+
 def recover_gap_scan(+state: ReceiptState, force: Bool, +funded: +List<Bool>, gap_limit: Nat, +frontier: U64.U64) -> Maybe<&2, ReceiptState>:
-  recover_gap(state, force, gap_scan(funded, gap_limit), frontier)
+  recover_gap_scan.result(gap_decide(state, force, gap_fold(gap_begin(gap_limit), gap_observations(funded)), frontier))
 
 # ==============================================================================
 # Host ports (network scanning, internalize, durable persistence, clock)

@@ -1,0 +1,10 @@
+SOME PROOFS FAIL
+Error:
+- expected : gap_limit
+- observed : gap_limit (consumed more than once)
+Location: gap_begin
+700 | 
+701>| def gap_begin(gap_limit: Nat) -> GapProgress:
+    |               ^^^^^^^^^
+702 |   gap_begin.zero(Nat.is_ge(0n, gap_limit), gap_limit)
+--> /mnt/e/bendbsv/pkgs/protocols/receive_discovery.bend:701:15

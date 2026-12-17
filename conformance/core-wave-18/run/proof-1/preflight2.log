@@ -1,0 +1,21 @@
+canonical: laws=3076 proofs=3076 union_covered=3076 group_files=147
+groups: 147 (g00:25 laws, g01:25 laws, g02:25 laws, g03:25 laws, g04:25 laws, g05:25 laws, g06:25 laws, g07:25 laws, g08:25 laws, g09:25 laws, g10:25 laws, g11:25 laws, g12:25 laws, g13:25 laws, g14:25 laws, g15:25 laws, g16:25 laws, g17:25 laws, g18:25 laws, g19:25 laws, g20:25 laws, g21:25 laws, g22:25 laws, g23:25 laws, g24:25 laws, g25:25 laws, g26:25 laws, g27:25 laws, g28:25 laws, g29:25 laws, g30:25 laws, g31:25 laws, g32:25 laws, g33:25 laws, g34:25 laws, g35:25 laws, g36:25 laws, g37:25 laws, g38:22 laws, g39:25 laws, g40:25 laws, g41:25 laws, g42:25 laws, g43:25 laws, g44:25 laws, g45:25 laws, g46:25 laws, g47:25 laws, g48:25 laws, g49:25 laws, g50:25 laws, g51:25 laws, g52:25 laws, g53:25 laws, g54:25 laws, g55:25 laws, g56:23 laws, g57:25 laws, g58:19 laws, g59:14 laws, g60:17 laws, g61:17 laws, g62:22 laws, g63:25 laws, g64:25 laws, g65:25 laws, g66:25 laws, g67:25 laws, g68:25 laws, g69:25 laws, g70:25 laws, g71:25 laws, g72:25 laws, g73:25 laws, g74:25 laws, g75:25 laws, g76:25 laws, g77:25 laws, g78:25 laws, g79:25 laws, g80:25 laws, g81:25 laws, g82:25 laws, g83:25 laws, g84:25 laws, g85:18 laws, g86:23 laws, g87:24 laws, g88:12 laws, g89:21 laws, g90:15 laws, g91:20 laws, g92:21 laws, g93:22 laws, g94:6 laws, g95:25 laws, g96:26 laws, g97:27 laws, g98:25 laws, g99:25 laws, g100:22 laws, g101:32 laws, g102:33 laws, g103:25 laws, g104:25 laws, g105:25 laws, g106:25 laws, g107:25 laws, g108:25 laws, g109:25 laws, g110:25 laws, g111:25 laws, g112:25 laws, g113:25 laws, g114:25 laws, g115:25 laws, g116:16 laws, g117:23 laws, g118:25 laws, g119:25 laws, g120:25 laws, g121:25 laws, g122:23 laws, g123:24 laws, g124:25 laws, g125:25 laws, g126:25 laws, g127:25 laws, g128:19 laws, g129:20 laws, g130:25 laws, g131:25 laws, g132:25 laws, g133:25 laws, g134:25 laws, g135:25 laws, g136:25 laws, g137:25 laws, g138:25 laws, g139:25 laws, g140:25 laws, g141:25 laws, g142:25 laws, g143:25 laws, g144:25 laws, g145:25 laws, g146:14 laws)
+PASS group_48 (25 laws) wall=23.5s group_rss_hwm_kb=2399452
+PASS group_138 (25 laws) wall=3.7s group_rss_hwm_kb=354340
+FAIL group_139 (25 laws) wall=9.9s rc=1
+SOME PROOFS FAIL
+Error:
+- expected : Rcv.gap_step.empty(Cmp.is_ge(Nat.cmp(misses, misses)), next, misses, hits, 1n+misses)
+- observed : Rcv.GapStopped{next, hits}
+Context:
+- next   : U64.U64
+- misses : Nat
+- hits   : List<&2, U64.U64>
+Location: Laws.bsv_plan_cat_receive_discovery_gap_exact_stop
+86 | def Laws.bsv_plan_cat_receive_discovery_gap_exact_stop(next, misses, hits):
+87>|   {==}
+   |   ^^^^
+88 | 
+Note: the left side of the equality is the expected, the right side is the observed.
+--> /mnt/e/bendbsv/.scratch/proof_groups/group_139_proof.bend:87:3
+

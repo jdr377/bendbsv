@@ -1,0 +1,156 @@
+{
+  "pin": {
+    "brc": 155,
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+    "clauses": [65, 71, 72, 91, 95],
+    "note": "Line 71: without the counter, gap-scan and stop after gapLimit consecutive empty indices. Completion is a property of the scan, not of the hit list; hits are untrusted hints and never credits."
+  },
+  "states": {
+    "empty": {"next_index": "0", "entries": []},
+    "sparse-0-2-5": {"next_index": "6", "entries": [
+      {"index": "0", "active": true, "seen": []},
+      {"index": "2", "active": true, "seen": []},
+      {"index": "5", "active": true, "seen": []}
+    ]}
+  },
+  "cases": [
+    {
+      "id": "w18-a-prefix-6-incomplete",
+      "kind": "gap_progress", "gap_limit": 3,
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity"],
+      "expected": {"done": false, "next": "6", "misses": 0, "hits": ["0", "2", "5"], "stop": null},
+      "why": "Coordinator prefix 6 (hits 0,2,5): the observations end on a hit, so the stop rule never fired. The hit list alone would look identical to a completed scan."
+    },
+    {
+      "id": "w18-a-prefix-8-incomplete",
+      "kind": "gap_progress", "gap_limit": 3,
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty"],
+      "expected": {"done": false, "next": "8", "misses": 2, "hits": ["0", "2", "5"], "stop": null},
+      "why": "Coordinator prefix 8: two consecutive misses after the last hit, still short of gapLimit 3."
+    },
+    {
+      "id": "w18-a-prefix-9-stops",
+      "kind": "gap_progress", "gap_limit": 3,
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"],
+      "expected": {"done": true, "next": null, "misses": 0, "hits": ["0", "2", "5"], "stop": "8"},
+      "why": "Coordinator prefix 9: the third consecutive miss at index 8 fires the stop rule exactly. Only this prefix is complete."
+    },
+    {
+      "id": "w18-a-prefix-10-trailing-hit-ignored",
+      "kind": "gap_progress", "gap_limit": 3,
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty", "activity"],
+      "expected": {"done": true, "next": null, "misses": 0, "hits": ["0", "2", "5"], "stop": "8"},
+      "why": "A hit at index 9 after completion is never collected; the terminal state ignores later observations."
+    },
+    {
+      "id": "w18-a-unavailable-keeps-cursor",
+      "kind": "gap_progress", "gap_limit": 3,
+      "observations": ["activity", "unavailable", "empty"],
+      "expected": {"done": false, "next": "2", "misses": 1, "hits": ["0"], "stop": null},
+      "why": "A failed scan is unknown, not empty: it neither increments the miss run nor advances the cursor, so the host may retry index 1 or cancel."
+    },
+    {
+      "id": "w18-a-hit-resets-run",
+      "kind": "gap_progress", "gap_limit": 3,
+      "observations": ["activity", "empty", "empty", "activity", "empty"],
+      "expected": {"done": false, "next": "5", "misses": 1, "hits": ["0", "3"], "stop": null},
+      "why": "Two misses before the hit at 3 are discarded: a hit resets the consecutive-empty run."
+    },
+    {
+      "id": "w18-a-zero-limit-stops-immediately",
+      "kind": "gap_progress", "gap_limit": 0,
+      "observations": ["activity", "activity"],
+      "expected": {"done": true, "next": null, "misses": 0, "hits": [], "stop": "0"},
+      "why": "gapLimit 0 is the host's degenerate tuning: stop before scanning anything, even if observations are supplied."
+    },
+    {
+      "id": "w18-a-empty-input-incomplete",
+      "kind": "gap_progress", "gap_limit": 3,
+      "observations": [],
+      "expected": {"done": false, "next": "0", "misses": 0, "hits": [], "stop": null},
+      "why": "No observations is no evidence of completion; an empty list must not be mistaken for a finished gap scan."
+    },
+    {
+      "id": "w18-a-exact-stop",
+      "kind": "gap_progress", "gap_limit": 2,
+      "observations": ["activity", "empty", "empty"],
+      "expected": {"done": true, "next": null, "misses": 0, "hits": ["0"], "stop": "2"},
+      "why": "The stop is exactly at the gapLimit-th consecutive miss (index 2), not one earlier or later."
+    },
+    {
+      "id": "w18-a-decide-incomplete-prefix-8",
+      "kind": "gap_decide", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty"],
+      "expected": {"result": "incomplete", "done": false, "next": "8", "misses": 2, "hits": ["0", "2", "5"], "stop": null},
+      "why": "A partial scan cannot publish final state: the decision reports the resumable progress instead of recovering."
+    },
+    {
+      "id": "w18-a-decide-recovered-prefix-9",
+      "kind": "gap_decide", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"],
+      "expected": {"result": "recovered", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}},
+      "why": "Complete scan: recover_gap builds exactly the ascending hit identities and keeps the frontier policy input 6."
+    },
+    {
+      "id": "w18-a-decide-refused-nonempty",
+      "kind": "gap_decide", "state": "sparse-0-2-5", "force": false, "gap_limit": 3, "frontier": "6",
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"],
+      "expected": {"result": "refused"},
+      "why": "Recovery rebuilds from scratch, so a non-empty live state is refused without force even when the scan completed."
+    },
+    {
+      "id": "w18-a-decide-forced-nonempty",
+      "kind": "gap_decide", "state": "sparse-0-2-5", "force": true, "gap_limit": 3, "frontier": "6",
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"],
+      "expected": {"result": "recovered", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}},
+      "why": "force admits the rebuild; seen marks are not reconstructable from chain and start empty."
+    },
+    {
+      "id": "w18-a-decide-frontier-reuse",
+      "kind": "gap_decide", "state": "empty", "force": false, "gap_limit": 3, "frontier": "5",
+      "observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"],
+      "expected": {"result": "refused"},
+      "why": "A frontier at a recovered identity would let the next allocation reuse index 5; the decision refuses rather than renumbering."
+    },
+    {
+      "id": "w18-a-decide-zero-limit",
+      "kind": "gap_decide", "state": "empty", "force": false, "gap_limit": 0, "frontier": "0",
+      "observations": ["activity"],
+      "expected": {"result": "recovered", "state": {"next_index": "0", "entries": []}},
+      "why": "gapLimit 0 completes immediately with no hits; the funded observation is ignored."
+    },
+    {
+      "id": "w18-a-legacy-absent-counter-prefix-9",
+      "kind": "gap_flags_decide", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "funded": [true, false, true, false, false, true, false, false, false],
+      "expected": {"result": "recovered", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}},
+      "why": "The W17 absent-counter row still recovers on the legacy entry point because its nine observations complete the scan."
+    },
+    {
+      "id": "w18-a-legacy-forced-nonempty-prefix-6",
+      "kind": "gap_flags_decide", "state": "sparse-0-2-5", "force": true, "gap_limit": 3, "frontier": "6",
+      "funded": [true, false, true, false, false, true],
+      "expected": {"result": "refused-or-incomplete"},
+      "why": "Deliberate semantic correction: W17 recovered from this six-observation prefix even though the stop rule never fired. The legacy entry point now refuses incomplete scans; the W17 expectation is retained as the historical baseline, not edited away."
+    },
+    {
+      "id": "w18-a-explicit-zero-counter",
+      "kind": "recover", "state": "empty", "force": false, "counter": "0", "count": 0,
+      "expected": {"result": "recovered", "state": {"next_index": "0", "entries": []}},
+      "why": "A supplied counter 0 is the full range 0..-1, not absence: it must never start a gap scan."
+    }
+  ]
+}

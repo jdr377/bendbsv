@@ -16119,6 +16119,74 @@ law bsv_plan_cat_receive_discovery_storage_cursor:
   for +state: Rcv.DiscoverySourceState
   {Rcv.finish_delivery(event, state, Rcv.PersistenceFailed{}) == state : Rcv.DiscoverySourceState}
 
+# BRC-155 line 71 gap-scan completion. A successful non-empty observation resets
+# the consecutive-empty run that decides the stop.
+law bsv_plan_cat_receive_discovery_gap_hit_resets:
+  for next: U64.U64
+  for misses: Nat
+  for +hits: +List<U64.U64>
+  for gap_limit: Nat
+  {Rcv.gap_misses(Rcv.gap_step(Rcv.GapScanning{next, misses, hits, gap_limit}, Rcv.GapActivity{})) == 0n : Nat}
+
+# A failed scan is unknown, never a confirmed empty address.
+law bsv_plan_cat_receive_discovery_gap_unavailable_preserves:
+  for +p: Rcv.GapProgress
+  {Rcv.gap_step(p, Rcv.GapUnavailable{}) == p : Rcv.GapProgress}
+
+# Completion is terminal: a later observation cannot change it.
+law bsv_plan_cat_receive_discovery_gap_stopped_ignores:
+  for stop: U64.U64
+  for +hits: +List<U64.U64>
+  for +obs: Rcv.GapObservation
+  {Rcv.gap_step(Rcv.GapStopped{stop, hits}, obs) == Rcv.GapStopped{stop, hits} : Rcv.GapProgress}
+
+# ... and a whole suffix is ignored, so a hit past the gap is never collected.
+law bsv_plan_cat_receive_discovery_gap_fold_stopped:
+  for stop: U64.U64
+  for +hits: +List<U64.U64>
+  for +obs: Rcv.GapObservation
+  for +rest: +List<Rcv.GapObservation>
+  {Rcv.gap_fold(Rcv.GapStopped{stop, hits}, Con{obs, rest}) == Rcv.gap_fold(Rcv.GapStopped{stop, hits}, rest) : Rcv.GapProgress}
+
+# Exact stop at the gapLimit-th consecutive miss: two prior misses and limit
+# three, so the third empty must stop at index 2 and collect nothing further.
+# (The general form over an arbitrary miss count needs an arithmetic lemma
+# that this proof format cannot rewrite into the transition; the corpus
+# covers the 6/8/9 prefixes and this closed law pins the boundary.)
+law bsv_plan_cat_receive_discovery_gap_exact_stop:
+  {Rcv.gap_step(Rcv.GapScanning{U64.U64{0, 0}, 2n, Nil{}, 3n}, Rcv.GapEmpty{}) == Rcv.GapStopped{U64.U64{0, 0}, Nil{}} : Rcv.GapProgress}
+
+# A partial scan can never publish final state.
+law bsv_plan_cat_receive_discovery_gap_incomplete_cannot_finalize:
+  for next: U64.U64
+  for misses: Nat
+  for +hits: +List<U64.U64>
+  for gap_limit: Nat
+  for +state: Rcv.ReceiptState
+  for frontier: U64.U64
+  {Rcv.gap_decide(state, False{}, Rcv.GapScanning{next, misses, hits, gap_limit}, frontier) == Rcv.GapIncomplete{Rcv.GapScanning{next, misses, hits, gap_limit}} : Rcv.GapDecision}
+
+# Completion delegates to the one admission rule, never to a second copy.
+law bsv_plan_cat_receive_discovery_gap_stopped_finalize:
+  for stop: U64.U64
+  for +hits: +List<U64.U64>
+  for +state: Rcv.ReceiptState
+  for force: Bool
+  for frontier: U64.U64
+  {Rcv.gap_decide(state, force, Rcv.GapStopped{stop, hits}, frontier) == Rcv.gap_finalize(state, force, hits, frontier) : Rcv.GapDecision}
+
+# Zero-limit input completes before scanning anything.
+law bsv_plan_cat_receive_discovery_gap_zero_limit:
+  {Rcv.gap_begin(0n) == Rcv.GapStopped{U64.U64{0, 0}, Nil{}} : Rcv.GapProgress}
+
+# The coordinator prefixes on compiled bbfb6a9: eight observations (two misses
+# after the last hit) do not complete; the ninth observation does.
+law bsv_plan_cat_receive_discovery_gap_prefix_8_incomplete:
+  {Rcv.gap_done(Rcv.gap_fold(Rcv.gap_begin(3n), [Rcv.GapActivity{}, Rcv.GapEmpty{}, Rcv.GapActivity{}, Rcv.GapEmpty{}, Rcv.GapEmpty{}, Rcv.GapActivity{}, Rcv.GapEmpty{}, Rcv.GapEmpty{}])) == False{} : Bool}
+
+law bsv_plan_cat_receive_discovery_gap_prefix_9_stops:
+  {Rcv.gap_done(Rcv.gap_fold(Rcv.gap_begin(3n), [Rcv.GapActivity{}, Rcv.GapEmpty{}, Rcv.GapActivity{}, Rcv.GapEmpty{}, Rcv.GapEmpty{}, Rcv.GapActivity{}, Rcv.GapEmpty{}, Rcv.GapEmpty{}, Rcv.GapEmpty{}])) == True{} : Bool}
+
 # BRC-100 seekPermission=false. Missing permission becomes a refusal.
 law bsv_plan_wallet_brc100_permissions_no_seek:
   for +reason: String

@@ -1,0 +1,62 @@
+[bend] exit=0
+[js] exit=0
+[c] compiled w18_b_caller
+PASS COHORT bend expected=15 rows=15 missing=[] extra=[]
+PASS COHORT js expected=18 rows=18 missing=[] extra=[]
+PASS COHORT c expected=18 rows=18 missing=[] extra=[]
+PASS w18-b-prefix-6[0]-bend
+PASS w18-b-prefix-6[0]-js
+PASS w18-b-prefix-6[0]-c
+PASS w18-b-prefix-8[0]-bend
+PASS w18-b-prefix-8[0]-js
+PASS w18-b-prefix-8[0]-c
+PASS w18-b-prefix-9[0]-bend
+PASS w18-b-prefix-9[0]-js
+PASS w18-b-prefix-9[0]-c
+PASS w18-b-resume-8-then-9[0]-bend
+PASS w18-b-resume-8-then-9[1]-bend
+PASS w18-b-resume-8-then-9[0]-js
+PASS w18-b-resume-8-then-9[1]-js
+PASS w18-b-resume-8-then-9[0]-c
+PASS w18-b-resume-8-then-9[1]-c
+PASS w18-b-hit-resets[0]-bend
+PASS w18-b-hit-resets[0]-js
+PASS w18-b-hit-resets[0]-c
+PASS w18-b-exact-stop[0]-bend
+PASS w18-b-exact-stop[0]-js
+PASS w18-b-exact-stop[0]-c
+PASS w18-b-sparse-forced[0]-bend
+PASS w18-b-sparse-forced[0]-js
+PASS w18-b-sparse-forced[0]-c
+PASS w18-b-nonempty-refused[0]-bend
+PASS w18-b-nonempty-refused[0]-js
+PASS w18-b-nonempty-refused[0]-c
+PASS w18-b-frontier-refused[0]-bend
+PASS w18-b-frontier-refused[0]-js
+PASS w18-b-frontier-refused[0]-c
+PASS w18-b-zero-limit[0]-bend
+PASS w18-b-zero-limit[0]-js
+PASS w18-b-zero-limit[0]-c
+PASS w18-b-unavailable-not-empty[0]-bend
+PASS w18-b-unavailable-not-empty[0]-js
+PASS w18-b-unavailable-not-empty[0]-c
+PASS w18-b-truncated-progress[0]-js
+PASS w18-b-truncated-progress[0]-c
+PASS w18-b-trailing-progress[0]-js
+PASS w18-b-trailing-progress[0]-c
+PASS w18-b-bad-observation[0]-js
+PASS w18-b-bad-observation[0]-c
+PASS w18-b-explicit-full-range[0]-bend
+PASS w18-b-explicit-full-range[0]-js
+PASS w18-b-explicit-full-range[0]-c
+PASS w18-b-explicit-zero[0]-bend
+PASS w18-b-explicit-zero[0]-js
+PASS w18-b-explicit-zero[0]-c
+PASS w18-b-next-allocation[0]-bend
+PASS w18-b-next-allocation[0]-js
+PASS w18-b-next-allocation[0]-c
+PASS CONTROL w18-b-mutant-bend-w18-b-prefix-8[0]
+PASS CONTROL w18-b-mutant-js-w18-b-prefix-9[0]
+PASS CONTROL w18-b-mutant-c-w18-b-resume-8-then-9[1]
+RECEIPTS conformance/core-wave-18/run/b-check-2/receipts.jsonl 51 (denominator 51)
+W18_B_GAP_OK bend=c-js complete!=partial sparse=identity-preserved op65=full-range op69=incremental

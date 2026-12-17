@@ -382,6 +382,41 @@ export declare function receiveRecover(request: {
   count: number;
 }): WalletResult<{ recovered: true; state: Uint8Array } | { recovered: false }>;
 
+/** GAP1 wire helpers and the incremental BRC-155 gap-completion decision
+ * (op 69). `gapProgressBytes` returns null on invalid structured input;
+ * `decodeGapProgress` throws on malformed/truncated/trailing bytes.
+ * `receiveGap` folds the supplied observations and returns either resumable
+ * progress (a partial scan is never published) or the final decision. */
+export declare function gapProgressBytes(request: {
+  done?: boolean;
+  cursor: bigint;
+  misses?: number;
+  gapLimit?: number;
+  hits?: bigint[];
+}): Uint8Array | null;
+export declare function decodeGapProgress(bytes: Uint8Array): {
+  done: boolean;
+  cursor: bigint;
+  misses: number;
+  gapLimit: number;
+  hits: bigint[];
+};
+export declare function gapObservationBytes(
+  observations: Array<'empty' | 'activity' | 'unavailable' | 0 | 1 | 2>
+): Uint8Array | null;
+export declare function receiveGap(request: {
+  state: Uint8Array;
+  force: boolean;
+  progress: Uint8Array;
+  gapLimit?: number;
+  observations: Uint8Array;
+  frontier: bigint;
+}): WalletResult<
+  | { decision: 'incomplete'; progress: Uint8Array }
+  | { decision: 'recovered'; state: Uint8Array }
+  | { decision: 'refused' }
+>;
+
 /** RCV1 receipt-state marshalling (pure wire codec; decisions stay in Bend).
  * `receiptStateBytes` returns null on invalid structured input;
  * `decodeReceiptState` throws on malformed/truncated/trailing bytes. */

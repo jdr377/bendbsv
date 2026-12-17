@@ -6532,7 +6532,7 @@
               "proof_ref": "PROOF.bend",
               "scope": "validation",
               "statement_bytes": 293,
-              "statement_sha256": "3b64aa2a9fa4c97f3917459bd16d654dcfa607713260d63b893197990ac8647f"
+              "statement_sha256": "4f93020a0eee7355bb2e15f1c854f6eb6c1f3862a4e57ad926fd27b0fa8829d4"
             },
             {
               "type": "law",

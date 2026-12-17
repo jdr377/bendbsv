@@ -46,6 +46,7 @@ const OP_WALLET_RECEIVE_FINISH = 62;
 const OP_WALLET_RECEIVE_PRUNE = 63;
 const OP_WALLET_RECEIVE_DEEP_RESURRECT = 64;
 const OP_WALLET_RECEIVE_RECOVER = 65;
+const OP_WALLET_RECEIVE_GAP = 69;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -934,6 +935,85 @@ export function receiveRecover({ state, force, counter, count } = {}) {
     if (disc !== 1) return runtimeFailed();
     const next = rd.blob();
     return rd.done() ? { status: 'ok', recovered: true, state: next } : runtimeFailed();
+  } catch { return runtimeFailed(); }
+}
+
+// GAP1 progress wire for op 69 (incremental BRC-155 gap completion):
+// magic "GAP1" | u8 tag (0 scanning, 1 stopped) | u64 cursor | u16 misses |
+// u16 gap_limit | u16 n_hits | per hit u64le. A stopped progress carries
+// cursor=stop, misses=0, gap_limit=0; a scanning one keeps misses < gap_limit.
+// These are wire marshals only: the stop rule and the sparse selection stay in
+// Bend (receiveGap).
+export function gapProgressBytes({ done = false, cursor, misses = 0, gapLimit = 0, hits = [] } = {}) {
+  if (!isU64(cursor) || !isU32(misses) || misses > 0xffff ||
+      !isU32(gapLimit) || gapLimit > 0xffff ||
+      !Array.isArray(hits) || hits.length > 0xffff || hits.some((h) => !isU64(h))) return null;
+  if (done ? (misses !== 0 || gapLimit !== 0) : !(misses < gapLimit)) return null;
+  const w = new Writer();
+  w.raw(new Uint8Array([71, 65, 80, 49]));
+  w.u8(done ? 1 : 0); w.u64(cursor); w.u16(misses); w.u16(gapLimit); w.u16(hits.length);
+  for (const h of hits) w.u64(h);
+  return w.finish();
+}
+
+export function decodeGapProgress(bytes) {
+  const r = new Reader(bytes);
+  const magic = r.exact(4);
+  if (magic[0] !== 71 || magic[1] !== 65 || magic[2] !== 80 || magic[3] !== 49) {
+    throw new Error('invalid GAP1 header');
+  }
+  const tag = r.u8();
+  if (tag > 1) throw new Error('invalid GAP1 tag');
+  const cursor = r.u64();
+  const misses = r.u16();
+  const gapLimit = r.u16();
+  const count = r.u16();
+  const hits = [];
+  for (let i = 0; i < count; ++i) hits.push(r.u64());
+  if (!r.done()) throw new Error('trailing GAP1 bytes');
+  return { done: tag === 1, cursor, misses, gapLimit, hits };
+}
+
+export function gapObservationBytes(observations) {
+  const code = { empty: 0, activity: 1, unavailable: 2 };
+  if (!Array.isArray(observations) || observations.length > 0xffff) return null;
+  const out = new Uint8Array(observations.length);
+  for (let i = 0; i < observations.length; ++i) {
+    const v = typeof observations[i] === 'number' ? observations[i] : code[observations[i]];
+    if (!(v === 0 || v === 1 || v === 2)) return null;
+    out[i] = v;
+  }
+  return out;
+}
+
+// One bounded incremental decision: fold the new observations, then either
+// return resumable progress (incomplete) or the final state/refusal. A partial
+// scan never publishes: only a stopped collection reaches the recovery rule.
+export function receiveGap({ state, force, progress, gapLimit = 0, observations, frontier } = {}) {
+  if (!isBytes(state) || typeof force !== 'boolean' || !isBytes(progress) ||
+      !isU32(gapLimit) || gapLimit > 0xffff || !isBytes(observations) || !isU64(frontier)) {
+    return failed(1);
+  }
+  if (state.length > MAX_DATA_BYTES || progress.length > MAX_DATA_BYTES ||
+      observations.length > MAX_DATA_BYTES) return failed(17);
+  const limit = new Writer(); limit.u32(gapLimit);
+  const fr = new Writer(); fr.u64(frontier);
+  const r = callWallet(OP_WALLET_RECEIVE_GAP,
+    [state, new Uint8Array([force ? 1 : 0]), progress, limit.finish(), observations, fr.finish()]);
+  if (!r.ok) return r.res;
+  try {
+    const rd = new Reader(r.payload);
+    const tag = rd.u8();
+    if (tag === 0) {
+      const next = rd.blob();
+      return rd.done() ? { status: 'ok', decision: 'incomplete', progress: next } : runtimeFailed();
+    }
+    if (tag === 1) {
+      const next = rd.blob();
+      return rd.done() ? { status: 'ok', decision: 'recovered', state: next } : runtimeFailed();
+    }
+    if (tag === 2) return rd.done() ? { status: 'ok', decision: 'refused' } : runtimeFailed();
+    return runtimeFailed();
   } catch { return runtimeFailed(); }
 }
 

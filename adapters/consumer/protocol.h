@@ -74,7 +74,10 @@ enum {
     OP_WALLET_RECEIVE_FINISH = 62,
     OP_WALLET_RECEIVE_PRUNE = 63,
     OP_WALLET_RECEIVE_DEEP_RESURRECT = 64,
-    OP_WALLET_RECEIVE_RECOVER = 65
+    OP_WALLET_RECEIVE_RECOVER = 65,
+    /* Sweep 18: incremental BRC-155 gap completion (GAP1 progress + decision).
+       Next free number after the 66-68 reservations below. */
+    OP_WALLET_RECEIVE_GAP = 69
 };
 
 enum {
@@ -141,7 +144,8 @@ static inline int valid_op(uint8_t op) {
 }
 
 static inline int valid_wallet_op(uint8_t op) {
-    return op >= OP_BRC43 && op <= OP_WALLET_RECEIVE_RECOVER;
+    return (op >= OP_BRC43 && op <= OP_WALLET_RECEIVE_RECOVER)
+        || op == OP_WALLET_RECEIVE_GAP;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {

@@ -4040,8 +4040,218 @@ def op_receive_recover(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+# ==============================================================================
+# OP_WALLET_RECEIVE_GAP (69, BRC-155 line 71, Sweep 18): incremental gap
+# completion. Inputs: RCV1 state, force flag (0/1), GAP1 progress, a u16 gap
+# limit used only when GAP1 is empty (start), observation bytes (one per
+# address: 0 empty, 1 activity, 2 unavailable) and a u64 frontier.
+# The op folds the observations, then decides: an unfinished scan replies
+# [0] + enc_blob(GAP1 progress); a finished one replies [1] + enc_blob(RCV1)
+# or [2] refused. Exact-end decoders; malformed input is [1].
+#
+# GAP1 = magic "GAP1" | u8 tag (0 scanning, 1 stopped) | u64 cursor
+#        (next index / last confirmed empty) | u16 misses | u16 gap_limit
+#        | u16 n_hits | per hit u64le.
+# A stopped progress carries misses=0, gap_limit=0. A scanning progress must
+# keep misses < gap_limit (the invariant of gap_step), so a hostile blob cannot
+# claim a miss run that would stop without a new observation, and the u16
+# counts bound the Nat->U32 conversion on the way out.
+# ==============================================================================
+
+type ReadGapHits is Data:
+  ReadGapHits{rev: +List<U64.U64>, rest: +List<U32>}
+
+def read_gap_hits.push(r: Maybe<&2, ReadU64>, +rev: +List<U64.U64>) -> Maybe<&2, ReadGapHits>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{val, rest}}:
+      Some{ReadGapHits{Con{val, rev}, rest}}
+
+def read_gap_hits.step(acc: Maybe<&2, ReadGapHits>) -> Maybe<&2, ReadGapHits>:
+  match acc:
+    case None{}:
+      None{}
+    case Some{ReadGapHits{rev, xs}}:
+      read_gap_hits.push(read_u64(xs), rev)
+
+def read_gap_hits.done(acc: Maybe<&2, ReadGapHits>) -> Maybe<&2, ReadGapHits>:
+  match acc:
+    case None{}:
+      None{}
+    case Some{ReadGapHits{rev, rest}}:
+      Some{ReadGapHits{List.reverse(&2, U64.U64, rev), rest}}
+
+def read_gap_hits.loop(n: Nat, acc: Maybe<&2, ReadGapHits>) -> Maybe<&2, ReadGapHits>:
+  match n:
+    case 0n:
+      read_gap_hits.done(acc)
+    case 1n+k:
+      read_gap_hits.loop(k, read_gap_hits.step(acc))
+
+def read_gap_hits(n: Nat, +xs: +List<U32>) -> Maybe<&2, ReadGapHits>:
+  read_gap_hits.loop(n, Some{ReadGapHits{Nil{}, xs}})
+
+def decode_gap_progress.scanning(ok: Bool, +cursor: U64.U64, +misses: U32, +gap_limit: U32, +hits: +List<U64.U64>) -> Maybe<&2, Rcv.GapProgress>:
+  match ok:
+    case True{}:
+      Some{Rcv.GapScanning{cursor, U32.to_nat(misses), hits, U32.to_nat(gap_limit)}}
+    case False{}:
+      None{}
+
+def decode_gap_progress.tag(is0: Bool, +cursor: U64.U64, +misses: U32, +gap_limit: U32, +hits: +List<U64.U64>) -> Maybe<&2, Rcv.GapProgress>:
+  match is0:
+    case True{}:
+      decode_gap_progress.scanning(U32.is_lt(misses, gap_limit), cursor, misses, gap_limit, hits)
+    case False{}:
+      Some{Rcv.GapStopped{cursor, hits}}
+
+def decode_gap_progress.hits.done(is0: Bool, +cursor: U64.U64, +misses: U32, +gap_limit: U32, r: Maybe<&2, ReadGapHits>) -> Maybe<&2, Rcv.GapProgress>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadGapHits{rev, rest}}:
+      match rest:
+        case Nil{}:
+          decode_gap_progress.tag(is0, cursor, misses, gap_limit, rev)
+        case _ <> _:
+          None{}
+
+def decode_gap_progress.hits(is0: Bool, +cursor: U64.U64, +misses: U32, +gap_limit: U32, r: Maybe<&2, ReadU32>) -> Maybe<&2, Rcv.GapProgress>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{val, rest}}:
+      decode_gap_progress.hits.done(is0, cursor, misses, gap_limit, read_gap_hits(U32.to_nat(val), rest))
+
+def decode_gap_progress.limit(is0: Bool, +cursor: U64.U64, +misses: U32, r: Maybe<&2, ReadU32>) -> Maybe<&2, Rcv.GapProgress>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{gap_limit, rest}}:
+      decode_gap_progress.hits(is0, cursor, misses, gap_limit, read_u16(rest))
+
+def decode_gap_progress.body(is0: Bool, +cursor: U64.U64, r: Maybe<&2, ReadU32>) -> Maybe<&2, Rcv.GapProgress>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU32{misses, rest}}:
+      decode_gap_progress.limit(is0, cursor, misses, read_u16(rest))
+
+def decode_gap_progress.cursor(is0: Bool, r: Maybe<&2, ReadU64>) -> Maybe<&2, Rcv.GapProgress>:
+  match r:
+    case None{}:
+      None{}
+    case Some{ReadU64{val, rest}}:
+      decode_gap_progress.body(is0, val, read_u16(rest))
+
+def decode_gap_progress(+bs: +List<U32>) -> Maybe<&2, Rcv.GapProgress>:
+  match bs:
+    case 71 <> 65 <> 80 <> 49 <> tag <> rest:
+      decode_gap_progress.cursor(U32.is_eq(tag, 0), read_u64(rest))
+    case _:
+      None{}
+
+def enc_gap_hits(+hits: +List<U64.U64>) -> +List<U32>:
+  match hits:
+    case Nil{}:
+      []
+    case h <> rest:
+      app(U64.to_le_bytes(h), enc_gap_hits(rest))
+
+def enc_gap_progress.stopped(+stop: U64.U64, +hits: +List<U64.U64>) -> +List<U32>:
+  app([71, 65, 80, 49, 1], app(U64.to_le_bytes(stop), app(u16_le(0), app(u16_le(0), app(u16_le(U32.from_nat(List.length(&2, U64.U64, hits))), enc_gap_hits(hits))))))
+
+def enc_gap_progress.scanning(+next: U64.U64, +misses: Nat, +gap_limit: Nat, +hits: +List<U64.U64>) -> +List<U32>:
+  app([71, 65, 80, 49, 0], app(U64.to_le_bytes(next), app(u16_le(U32.from_nat(misses)), app(u16_le(U32.from_nat(gap_limit)), app(u16_le(U32.from_nat(List.length(&2, U64.U64, hits))), enc_gap_hits(hits))))))
+
+def enc_gap_progress(+p: Rcv.GapProgress) -> +List<U32>:
+  match p:
+    case Rcv.GapScanning{+next, misses, +hits, gap_limit}:
+      enc_gap_progress.scanning(next, misses, gap_limit, hits)
+    case Rcv.GapStopped{+stop, +hits}:
+      enc_gap_progress.stopped(stop, hits)
+
+def gap_observation_of.pick(is0: Bool, is1: Bool, is2: Bool) -> Maybe<&2, Rcv.GapObservation>:
+  match is0 is1 is2:
+    case True{} _ _:
+      Some{Rcv.GapEmpty{}}
+    case _ True{} _:
+      Some{Rcv.GapActivity{}}
+    case _ _ True{}:
+      Some{Rcv.GapUnavailable{}}
+    case _ _ _:
+      None{}
+
+def gap_observation_of(+v: U32) -> Maybe<&2, Rcv.GapObservation>:
+  gap_observation_of.pick(U32.is_eq(v, 0), U32.is_eq(v, 1), U32.is_eq(v, 2))
+
+def gap_observations_of.cons(r: Maybe<&2, Rcv.GapObservation>, rest: Maybe<&2, +List<Rcv.GapObservation>>) -> Maybe<&2, +List<Rcv.GapObservation>>:
+  match r rest:
+    case Some{o} Some{os}:
+      Some{Con{o, os}}
+    case _ _:
+      None{}
+
+def gap_observations_of.go(+xs: +List<U32>) -> Maybe<&2, +List<Rcv.GapObservation>>:
+  match xs:
+    case Nil{}:
+      Some{Nil{}}
+    case v <> rest:
+      gap_observations_of.cons(gap_observation_of(v), gap_observations_of.go(rest))
+
+def gap_observations_of(+xs: +List<U32>) -> Maybe<&2, +List<Rcv.GapObservation>>:
+  gap_observations_of.go(xs)
+
+def op_receive_gap.begin(ok: Bool, +limit: U32) -> Maybe<&2, Rcv.GapProgress>:
+  match ok:
+    case True{}:
+      Some{Rcv.gap_begin(U32.to_nat(limit))}
+    case False{}:
+      None{}
+
+def op_receive_gap.progress(+limit: U32, +progress_b: +List<U32>) -> Maybe<&2, Rcv.GapProgress>:
+  match progress_b:
+    case Nil{}:
+      # Local resource bound: u16 keeps the Nat->U32 roundtrip in
+      # enc_gap_progress bounded for a hostile start request.
+      op_receive_gap.begin(U32.is_le(limit, 65535), limit)
+    case _ <> _:
+      decode_gap_progress(progress_b)
+
+def op_receive_gap.limit(r: Maybe<&2, U32>, +progress_b: +List<U32>) -> Maybe<&2, Rcv.GapProgress>:
+  match r:
+    case None{}:
+      None{}
+    case Some{limit}:
+      op_receive_gap.progress(limit, progress_b)
+
+def op_receive_gap.outcome(d: Rcv.GapDecision) -> +List<U32>:
+  match d:
+    case Rcv.GapIncomplete{progress}:
+      app([0, 0], enc_blob(enc_gap_progress(progress)))
+    case Rcv.GapRecovered{state}:
+      app([0, 1], enc_blob(encode_receipt_state(state)))
+    case Rcv.GapRefused{}:
+      [0, 2]
+
+def op_receive_gap.run(st: Maybe<&2, Rcv.ReceiptState>, force: Maybe<&2, Bool>, progress: Maybe<&2, Rcv.GapProgress>, obs: Maybe<&2, +List<Rcv.GapObservation>>, frontier: Maybe<&2, U64.U64>) -> +List<U32>:
+  match st force progress obs frontier:
+    case Some{state} Some{f} Some{p} Some{os} Some{fr}:
+      op_receive_gap.outcome(Rcv.gap_decide(state, f, Rcv.gap_fold(p, os), fr))
+    case _ _ _ _ _:
+      [1]
+
+def op_receive_gap(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [state_b, force_b, progress_b, limit_b, obs_b, frontier_b]:
+      op_receive_gap.run(decode_receipt_state(state_b), bool_of(force_b), op_receive_gap.limit(read_exact_u32(limit_b), progress_b), gap_observations_of(obs_b), read_exact_u64(frontier_b))
+    case _:
+      [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 69] <> args: op_receive_gap(args)
     case [66, 83, 86, 61] <> args: op_receive_decide(args)
     case [66, 83, 86, 62] <> args: op_receive_finish(args)
     case [66, 83, 86, 63] <> args: op_receive_prune(args)

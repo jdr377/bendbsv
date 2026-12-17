@@ -1,0 +1,200 @@
+{
+  "pin": {
+    "brc": 155,
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+    "clauses": [65, 71, 72, 91, 95],
+    "note": "Line 71 fixes the counter-less stop rule (gapLimit consecutive empties). A hit list alone does not attest completion, and rows are untrusted hints, never credits."
+  },
+  "states": {
+    "empty": {"next_index": "0", "entries": []},
+    "sparse-0-2-5": {"next_index": "6", "entries": [
+      {"index": "0", "active": true, "seen": []},
+      {"index": "2", "active": true, "seen": []},
+      {"index": "5", "active": true, "seen": []}
+    ]},
+    "full-0-5": {"next_index": "6", "entries": [
+      {"index": "0", "active": true, "seen": []},
+      {"index": "1", "active": true, "seen": []},
+      {"index": "2", "active": true, "seen": []},
+      {"index": "3", "active": true, "seen": []},
+      {"index": "4", "active": true, "seen": []},
+      {"index": "5", "active": true, "seen": []}
+    ]},
+    "sparse-next-7": {"next_index": "7", "entries": [
+      {"index": "0", "active": true, "seen": []},
+      {"index": "2", "active": true, "seen": []},
+      {"index": "5", "active": true, "seen": []},
+      {"index": "6", "active": true, "seen": []}
+    ]}
+  },
+  "cases": [
+    {
+      "id": "w18-b-prefix-6", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "activity", "empty", "empty", "activity"]}],
+      "expected": [{"result": "incomplete", "done": false, "next": "6", "misses": 0, "hits": ["0", "2", "5"]}],
+      "why": "Coordinator prefix 6: hits 0,2,5 but the run ends on a hit, so the stop rule never fired. Not complete."
+    },
+    {
+      "id": "w18-b-prefix-8", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty"]}],
+      "expected": [{"result": "incomplete", "done": false, "next": "8", "misses": 2, "hits": ["0", "2", "5"]}],
+      "why": "Coordinator prefix 8: two misses after the last hit, one short of gapLimit 3."
+    },
+    {
+      "id": "w18-b-prefix-9", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"]}],
+      "expected": [{"result": "recovered", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}}],
+      "why": "Coordinator prefix 9: the third consecutive miss completes the scan; only funded identities are re-added."
+    },
+    {
+      "id": "w18-b-resume-8-then-9", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend", "js", "c"],
+      "steps": [
+        {"observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty"]},
+        {"observations": ["empty"]}
+      ],
+      "expected": [
+        {"result": "incomplete", "done": false, "next": "8", "misses": 2, "hits": ["0", "2", "5"]},
+        {"result": "recovered", "state": {"next_index": "6", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "2", "active": true, "seen": []},
+          {"index": "5", "active": true, "seen": []}
+        ]}}
+      ],
+      "why": "The progress returned by the first call is the exact input of the second: the host does not rescan the prefix and the ninth observation completes."
+    },
+    {
+      "id": "w18-b-hit-resets", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "4",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "empty", "activity"]}],
+      "expected": [{"result": "incomplete", "done": false, "next": "4", "misses": 0, "hits": ["0", "3"]}],
+      "why": "Two misses before the hit at 3 are discarded: a hit resets the consecutive-empty run."
+    },
+    {
+      "id": "w18-b-exact-stop", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 2, "frontier": "1",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "empty"]}],
+      "expected": [{"result": "recovered", "state": {"next_index": "1", "entries": [
+        {"index": "0", "active": true, "seen": []}
+      ]}}],
+      "why": "Stops exactly at the gapLimit-th consecutive miss; the single funded identity is preserved and the frontier is policy input 1."
+    },
+    {
+      "id": "w18-b-sparse-forced", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "sparse-0-2-5", "force": true, "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"]}],
+      "expected": [{"result": "recovered", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}}],
+      "why": "Sparse RCV1 input roundtrips through GAP1 and the decision keeps the original identities; force is required for non-empty state."
+    },
+    {
+      "id": "w18-b-nonempty-refused", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "sparse-0-2-5", "force": false, "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"]}],
+      "expected": [{"result": "refused"}],
+      "why": "A complete scan cannot override the from-scratch non-empty guard without force."
+    },
+    {
+      "id": "w18-b-frontier-refused", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "5",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "empty", "activity", "empty", "empty", "activity", "empty", "empty", "empty"]}],
+      "expected": [{"result": "refused"}],
+      "why": "Frontier 5 equals a recovered identity, which would let the next allocation reuse it: refuse, never renumber."
+    },
+    {
+      "id": "w18-b-zero-limit", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 0, "frontier": "0",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity"]}],
+      "expected": [{"result": "recovered", "state": {"next_index": "0", "entries": []}}],
+      "why": "gapLimit 0 completes before scanning; a funded observation afterwards is ignored."
+    },
+    {
+      "id": "w18-b-unavailable-not-empty", "requirement_id": "BRC-0155-R013",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "1",
+      "lanes": ["bend", "js", "c"],
+      "steps": [{"observations": ["activity", "unavailable"]}],
+      "expected": [{"result": "incomplete", "done": false, "next": "1", "misses": 0, "hits": ["0"]}],
+      "why": "A failed scan is unknown: it neither advances the cursor nor counts as a miss (never a confirmed empty address)."
+    },
+    {
+      "id": "w18-b-truncated-progress", "requirement_id": "BRC-0155-R014",
+      "kind": "bad_gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "progress": {"done": false, "cursor": "8", "misses": 2, "gapLimit": 3, "hits": ["0", "2", "5"]},
+      "truncate": 1, "observations": [],
+      "lanes": ["js", "c"],
+      "expected": [{"result": "rejected"}],
+      "why": "A truncated GAP1 blob is rejected, not partially decoded."
+    },
+    {
+      "id": "w18-b-trailing-progress", "requirement_id": "BRC-0155-R014",
+      "kind": "bad_gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "progress": {"done": false, "cursor": "8", "misses": 2, "gapLimit": 3, "hits": ["0", "2", "5"]},
+      "suffix_hex": "00", "observations": [],
+      "lanes": ["js", "c"],
+      "expected": [{"result": "rejected"}],
+      "why": "Exact-end decoding: a trailing byte after GAP1 must be rejected."
+    },
+    {
+      "id": "w18-b-bad-observation", "requirement_id": "BRC-0155-R014",
+      "kind": "gap", "state": "empty", "force": false, "gap_limit": 3, "frontier": "6",
+      "lanes": ["js", "c"],
+      "steps": [{"observations_hex": "03"}],
+      "expected": [{"result": "rejected"}],
+      "why": "Only 0/1/2 are observations; an unknown code is rejected before folding."
+    },
+    {
+      "id": "w18-b-explicit-full-range", "requirement_id": "BRC-0155-R013",
+      "kind": "recover", "state": "empty", "force": false, "counter": "6", "count": 6,
+      "lanes": ["bend", "js", "c"],
+      "expected": [{"result": "recovered", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "1", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "3", "active": true, "seen": []},
+        {"index": "4", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}}],
+      "why": "A supplied counter keeps op 65 full-range semantics: every address 0..5, funded or not, distinct from the sparse gap result."
+    },
+    {
+      "id": "w18-b-explicit-zero", "requirement_id": "BRC-0155-R013",
+      "kind": "recover", "state": "empty", "force": false, "counter": "0", "count": 0,
+      "lanes": ["bend", "js", "c"],
+      "expected": [{"result": "recovered", "state": {"next_index": "0", "entries": []}}],
+      "why": "Explicit zero is a counter (empty range), never absence and never a gap scan."
+    },
+    {
+      "id": "w18-b-next-allocation", "requirement_id": "BRC-0155-R007",
+      "kind": "allocate", "state": "sparse-0-2-5",
+      "lanes": ["bend", "js", "c"],
+      "expected": [{"index": "6", "state": {"next_index": "7", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []},
+        {"index": "6", "active": true, "seen": []}
+      ]}}],
+      "why": "Allocation after sparse recovery appends the frontier and never renumbers or reuses 0/2/5."
+    }
+  ]
+}

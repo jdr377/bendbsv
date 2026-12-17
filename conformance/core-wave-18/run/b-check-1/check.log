@@ -1,0 +1,83 @@
+[bend] exit=0
+[js] exit=1
+{"case":"w18-b-prefix-6","step":0,"lane":"js","result":{"result":"incomplete","done":false,"next":"6","misses":0,"hits":["0","2","5"]}}
+{"case":"w18-b-prefix-8","step":0,"lane":"js","result":{"result":"incomplete","done":false,"next":"8","misses":2,"hits":["0","2","5"]}}
+{"case":"w18-b-prefix-9","step":0,"lane":"js","result":{"result":"recovered","state":{"next_index":"6","entries":[{"index":"0","active":true,"seen":[]},{"index":"2","active":true,"seen":[]},{"index":"5","active":true,"seen":[]}]}}}
+{"case":"w18-b-resume-8-then-9","step":0,"lane":"js","result":{"result":"incomplete","done":false,"next":"8","misses":2,"hits":["0","2","5"]}}
+{"case":"w18-b-resume-8-then-9","step":1,"lane":"js","result":{"result":"recovered","state":{"next_index":"6","entries":[{"index":"0","active":true,"seen":[]},{"index":"2","active":true,"seen":[]},{"index":"5","active":true,"seen":[]}]}}}
+{"case":"w18-b-hit-resets","step":0,"lane":"js","result":{"result":"incomplete","done":false,"next":"4","misses":0,"hits":["0","3"]}}
+{"case":"w18-b-exact-stop","step":0,"lane":"js","result":{"result":"recovered","state":{"next_index":"1","entries":[{"index":"0","active":true,"seen":[]}]}}}
+{"case":"w18-b-sparse-forced","step":0,"lane":"js","result":{"result":"recovered","state":{"next_index":"6","entries":[{"index":"0","active":true,"seen":[]},{"index":"2","active":true,"seen":[]},{"index":"5","active":true,"seen":[]}]}}}
+{"case":"w18-b-nonempty-refused","step":0,"lane":"js","result":{"result":"refused"}}
+{"case":"w18-b-frontier-refused","step":0,"lane":"js","result":{"result":"refused"}}
+{"case":"w18-b-zero-limit","step":0,"lane":"js","result":{"result":"recovered","state":{"next_index":"0","entries":[]}}}
+{"case":"w18-b-unavailable-not-empty","step":0,"lane":"js","result":{"result":"incomplete","done":false,"next":"1","misses":0,"hits":["0"]}}
+file:///mnt/e/bendbsv/conformance/core-wave-18/B/w18_b_js_runner.mjs:63
+    if (c.truncate) progress = progress.slice(0, progress.length - c.truncate);
+                                        ^
+
+TypeError: Cannot read properties of null (reading 'slice')
+    at file:///mnt/e/bendbsv/conformance/core-wave-18/B/w18_b_js_runner.mjs:63:41
+
+Node.js v22.23.5
+
+[c] compiled w18_b_caller
+PASS COHORT bend expected=15 rows=15 missing=[] extra=[]
+FAIL COHORT js expected=18 rows=12 missing=[('w18-b-bad-observation', 0), ('w18-b-explicit-full-range', 0), ('w18-b-explicit-zero', 0), ('w18-b-next-allocation', 0), ('w18-b-trailing-progress', 0), ('w18-b-truncated-progress', 0)] extra=[]
+PASS COHORT c expected=18 rows=18 missing=[] extra=[]
+PASS w18-b-prefix-6[0]-bend
+PASS w18-b-prefix-6[0]-js
+FAIL w18-b-prefix-6[0]-c want={"result": "incomplete", "done": false, "next": "6", "misses": 0, "hits": ["0", "2", "5"]} got={"result": "rejected"}
+PASS w18-b-prefix-8[0]-bend
+PASS w18-b-prefix-8[0]-js
+FAIL w18-b-prefix-8[0]-c want={"result": "incomplete", "done": false, "next": "8", "misses": 2, "hits": ["0", "2", "5"]} got={"result": "rejected"}
+PASS w18-b-prefix-9[0]-bend
+PASS w18-b-prefix-9[0]-js
+FAIL w18-b-prefix-9[0]-c want={"result": "recovered", "state": {"next_index": "6", "entries": [{"index": "0", "active": true, "seen": []}, {"index": "2", "active": true, "seen": []}, {"index": "5", "active": true, "seen": []}]}} got={"result": "rejected"}
+PASS w18-b-resume-8-then-9[0]-bend
+PASS w18-b-resume-8-then-9[1]-bend
+PASS w18-b-resume-8-then-9[0]-js
+PASS w18-b-resume-8-then-9[1]-js
+FAIL w18-b-resume-8-then-9[0]-c want={"result": "incomplete", "done": false, "next": "8", "misses": 2, "hits": ["0", "2", "5"]} got={"result": "rejected"}
+FAIL w18-b-resume-8-then-9[1]-c want={"result": "recovered", "state": {"next_index": "6", "entries": [{"index": "0", "active": true, "seen": []}, {"index": "2", "active": true, "seen": []}, {"index": "5", "active": true, "seen": []}]}} got={"result": "rejected"}
+PASS w18-b-hit-resets[0]-bend
+PASS w18-b-hit-resets[0]-js
+FAIL w18-b-hit-resets[0]-c want={"result": "incomplete", "done": false, "next": "4", "misses": 0, "hits": ["0", "3"]} got={"result": "rejected"}
+PASS w18-b-exact-stop[0]-bend
+PASS w18-b-exact-stop[0]-js
+FAIL w18-b-exact-stop[0]-c want={"result": "recovered", "state": {"next_index": "1", "entries": [{"index": "0", "active": true, "seen": []}]}} got={"result": "rejected"}
+PASS w18-b-sparse-forced[0]-bend
+PASS w18-b-sparse-forced[0]-js
+FAIL w18-b-sparse-forced[0]-c want={"result": "recovered", "state": {"next_index": "6", "entries": [{"index": "0", "active": true, "seen": []}, {"index": "2", "active": true, "seen": []}, {"index": "5", "active": true, "seen": []}]}} got={"result": "rejected"}
+PASS w18-b-nonempty-refused[0]-bend
+PASS w18-b-nonempty-refused[0]-js
+FAIL w18-b-nonempty-refused[0]-c want={"result": "refused"} got={"result": "rejected"}
+PASS w18-b-frontier-refused[0]-bend
+PASS w18-b-frontier-refused[0]-js
+FAIL w18-b-frontier-refused[0]-c want={"result": "refused"} got={"result": "rejected"}
+PASS w18-b-zero-limit[0]-bend
+PASS w18-b-zero-limit[0]-js
+FAIL w18-b-zero-limit[0]-c want={"result": "recovered", "state": {"next_index": "0", "entries": []}} got={"result": "rejected"}
+PASS w18-b-unavailable-not-empty[0]-bend
+PASS w18-b-unavailable-not-empty[0]-js
+FAIL w18-b-unavailable-not-empty[0]-c want={"result": "incomplete", "done": false, "next": "1", "misses": 0, "hits": ["0"]} got={"result": "rejected"}
+FAIL w18-b-truncated-progress[0]-js want={"result": "rejected"} got=null
+PASS w18-b-truncated-progress[0]-c
+FAIL w18-b-trailing-progress[0]-js want={"result": "rejected"} got=null
+PASS w18-b-trailing-progress[0]-c
+FAIL w18-b-bad-observation[0]-js want={"result": "rejected"} got=null
+PASS w18-b-bad-observation[0]-c
+PASS w18-b-explicit-full-range[0]-bend
+FAIL w18-b-explicit-full-range[0]-js want={"result": "recovered", "state": {"next_index": "6", "entries": [{"index": "0", "active": true, "seen": []}, {"index": "1", "active": true, "seen": []}, {"index": "2", "active": true, "seen": []}, {"index": "3", "active": true, "seen": []}, {"index": "4", "active": true, "seen": []}, {"index": "5", "active": true, "seen": []}]}} got=null
+PASS w18-b-explicit-full-range[0]-c
+PASS w18-b-explicit-zero[0]-bend
+FAIL w18-b-explicit-zero[0]-js want={"result": "recovered", "state": {"next_index": "0", "entries": []}} got=null
+PASS w18-b-explicit-zero[0]-c
+PASS w18-b-next-allocation[0]-bend
+FAIL w18-b-next-allocation[0]-js want={"index": "6", "state": {"next_index": "7", "entries": [{"index": "0", "active": true, "seen": []}, {"index": "2", "active": true, "seen": []}, {"index": "5", "active": true, "seen": []}, {"index": "6", "active": true, "seen": []}]}} got=null
+PASS w18-b-next-allocation[0]-c
+PASS CONTROL w18-b-mutant-bend-w18-b-prefix-8[0]
+PASS CONTROL w18-b-mutant-js-w18-b-prefix-9[0]
+FAIL CONTROL w18-b-mutant-c-w18-b-resume-8-then-9[1]
+RECEIPTS conformance/core-wave-18/run/b-check-1/receipts.jsonl 51 (denominator 51)
+W18_B_FAIL js-lane, cohort-js, w18-b-prefix-6[0]-c, w18-b-prefix-8[0]-c, w18-b-prefix-9[0]-c, w18-b-resume-8-then-9[0]-c, w18-b-resume-8-then-9[1]-c, w18-b-hit-resets[0]-c, w18-b-exact-stop[0]-c, w18-b-sparse-forced[0]-c, w18-b-nonempty-refused[0]-c, w18-b-frontier-refused[0]-c, w18-b-zero-limit[0]-c, w18-b-unavailable-not-empty[0]-c, w18-b-truncated-progress[0]-js, w18-b-trailing-progress[0]-js, w18-b-bad-observation[0]-js, w18-b-explicit-full-range[0]-js, w18-b-explicit-zero[0]-js, w18-b-next-allocation[0]-js, mutant-c

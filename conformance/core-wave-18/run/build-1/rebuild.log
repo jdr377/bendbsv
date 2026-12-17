@@ -1,0 +1,5 @@
+ALL PROOFS CHECK
+Use --verdict for mathematical validity.
+usage: build.py [-h] [--out OUT] [--native-to NATIVE_TO] [--esm-to ESM_TO]
+                [--version VERSION]
+build.py: error: --out must be fresh or empty

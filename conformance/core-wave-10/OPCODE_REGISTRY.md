@@ -23,7 +23,8 @@ unimplemented operations). Existing public numbers are never renumbered.
 | 65 | OP_WALLET_RECEIVE_RECOVER | wallet RCV1 (`receiveRecover`) | implemented Sweep 10 T16 |
 | 66 | OP_PAY_IDENT | — | RESERVED (T18 PeerPay/DID; W9 proposal 61 superseded) |
 | 67 | OP_CHIRP_URI | — | RESERVED (T19 CHIRP; W9 proposal 62 superseded) |
-| 68 | OP_WALLET_DOCUMENT | — | RESERVED (T23 BRC-38 document; W9 proposal 63 superseded) |
+| 68 | OP_WALLET_DOCUMENT | - | RESERVED (T23 BRC-38 document; W9 proposal 63 superseded) |
+| 69 | OP_WALLET_RECEIVE_GAP | wallet RCV1/GAP1 (`receiveGap`) | implemented Sweep 18 (incremental BRC-155 gap completion) |
 
 Collision history: W9 `consumer/N21-N23-FINDINGS.md` proposed 61–65 for receive
 decide/finish/prune/deep/recover; W9 `peerpay/proposed-consumer-patch.md`

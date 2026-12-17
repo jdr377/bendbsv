@@ -11417,6 +11417,38 @@ def Laws.bsv_plan_cat_receive_discovery_storage_retry(state, index, op):
 def Laws.bsv_plan_cat_receive_discovery_storage_cursor(event, state):
   {==}
 
+def Laws.bsv_plan_cat_receive_discovery_gap_hit_resets(next, misses, hits, gap_limit):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_unavailable_preserves(p):
+  match p:
+    case Rcv.GapScanning{next, misses, hits, gap_limit}: {==}
+    case Rcv.GapStopped{stop, hits}: {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_stopped_ignores(stop, hits, obs):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_fold_stopped(stop, hits, obs, rest):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_exact_stop():
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_incomplete_cannot_finalize(next, misses, hits, gap_limit, state, frontier):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_stopped_finalize(stop, hits, state, force, frontier):
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_zero_limit():
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_prefix_8_incomplete():
+  {==}
+
+def Laws.bsv_plan_cat_receive_discovery_gap_prefix_9_stops():
+  {==}
+
 def Laws.bsv_plan_wallet_brc100_permissions_no_seek(reason):
   {==}
 

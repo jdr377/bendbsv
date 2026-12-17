@@ -33,12 +33,13 @@ IMPLEMENTED = {
     63: "OP_WALLET_RECEIVE_PRUNE",
     64: "OP_WALLET_RECEIVE_DEEP_RESURRECT",
     65: "OP_WALLET_RECEIVE_RECOVER",
+    69: "OP_WALLET_RECEIVE_GAP",
 }
 RESERVED = {31: "OP_HTTP402", 66: "OP_PAY_IDENT", 67: "OP_CHIRP_URI", 68: "OP_WALLET_DOCUMENT"}
 NEW_SYMBOLS = [
     "bendbsv_wallet_receive_decide", "bendbsv_wallet_receive_finish",
     "bendbsv_wallet_receive_prune", "bendbsv_wallet_receive_deep_resurrect",
-    "bendbsv_wallet_receive_recover",
+    "bendbsv_wallet_receive_recover", "bendbsv_wallet_receive_gap",
 ]
 
 
@@ -127,12 +128,12 @@ def check(texts):
             fails.append(f"capabilities missing symbol {sym}")
     declared = set(re.findall(r"bendbsv_status\s+(bendbsv_[a-z0-9_]+)\s*\(", header))
     # Pre-sweep baselines (HEAD 5333943): c_symbol_count=138 published,
-    # 170 bendbsv_status declarations in bendbsv.h. +5 ops = +10 symbols
-    # (oneshot+session each) and +10 declarations. Pin both deltas exactly.
-    if caps["exports"]["c_symbol_count"] != 148:
-        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 148 (138 baseline + 10)")
-    if len(declared) != 180:
-        fails.append(f"bendbsv.h declarations {len(declared)} != 180 (170 baseline + 10)")
+    # 170 bendbsv_status declarations in bendbsv.h. +6 ops = +12 symbols
+    # (oneshot+session each) and +12 declarations. Pin both deltas exactly.
+    if caps["exports"]["c_symbol_count"] != 150:
+        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 150 (138 baseline + 12)")
+    if len(declared) != 182:
+        fails.append(f"bendbsv.h declarations {len(declared)} != 182 (170 baseline + 12)")
     for sym in syms:
         if sym not in declared:
             fails.append(f"capabilities symbol not declared in bendbsv.h {sym}")
@@ -162,7 +163,7 @@ def main():
             fails.append("self-test mismatched-dispatch NOT detected")
         # Reserved advertised injection must fail.
         res = dict(texts)
-        res["capabilities.json"] = texts["capabilities.json"].replace("61, 62, 63, 64, 65", "61, 62, 63, 64, 65, 66")
+        res["capabilities.json"] = texts["capabilities.json"].replace("61, 62, 63, 64, 65, 69", "61, 62, 63, 64, 65, 66")
         if not any("reserved" in f for f in check(res)):
             fails.append("self-test reserved-advertised NOT detected")
     if fails:

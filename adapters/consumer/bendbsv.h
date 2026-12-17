@@ -840,6 +840,21 @@ bendbsv_status bendbsv_wallet_receive_recover(const char *wallet_worker,
                                            uint64_t counter,
                                            uint32_t count,
                                            uint8_t *out, size_t out_cap, size_t *out_len);
+/* Sweep 18 (op 69, BRC-155 line 71 gap completion). progress is GAP1
+ * (magic "GAP1" | tag 0/1 | cursor u64 | misses u16 | gap_limit u16 |
+ * n_hits u16 | hits u64 each); an empty progress starts from
+ * gap_begin(gap_limit), otherwise gap_limit is ignored. observations is one
+ * byte per scanned address: 0 empty, 1 activity, 2 unavailable. force 0/1,
+ * frontier u64. Reply payload: [0] + enc_blob(next GAP1) incomplete,
+ * [1] + enc_blob(recovered RCV1), [2] refused. Malformed/truncated/trailing
+ * input yields a failure status with no usable output. */bendbsv_status bendbsv_wallet_receive_gap(const char *wallet_worker,
+                                           const uint8_t *state, size_t state_len,
+                                           int force,
+                                           const uint8_t *progress, size_t progress_len,
+                                           uint32_t gap_limit,
+                                           const uint8_t *observations, size_t observations_len,
+                                           uint64_t frontier,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
 
 enum {
     BENDBSV_WIRE100_EXT_SPENDABLE = 1,
@@ -1329,6 +1344,14 @@ bendbsv_status bendbsv_session_wallet_receive_recover(bendbsv_session *session,
                                                    int force,
                                                    uint64_t counter,
                                                    uint32_t count,
+                                                   uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_receive_gap(bendbsv_session *session,
+                                                   const uint8_t *state, size_t state_len,
+                                                   int force,
+                                                   const uint8_t *progress, size_t progress_len,
+                                                   uint32_t gap_limit,
+                                                   const uint8_t *observations, size_t observations_len,
+                                                   uint64_t frontier,
                                                    uint8_t *out, size_t out_cap, size_t *out_len);
 bendbsv_status bendbsv_session_wallet_wire100_request(bendbsv_session *session,
                                                       const uint8_t *frame, size_t frame_len,

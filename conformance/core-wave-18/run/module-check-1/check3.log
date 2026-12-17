@@ -1,0 +1,14 @@
+SOME PROOFS FAIL
+Error:
+- expected : a call smaller than gap_fold(p, o <> rest) (arguments are read left to right: each passed unchanged until one shrinks)
+- observed : gap_fold(gap_step(p, o), rest)
+Context:
+- p    : GapProgress
+- o    : GapObservation
+- rest : List<&2, GapObservation>
+Location: gap_fold
+729 |     case o <> rest:
+730>|       gap_fold(gap_step(p, o), rest)
+    |       ^^^^^^^^
+731 | 
+--> /mnt/e/bendbsv/pkgs/protocols/receive_discovery.bend:730:7

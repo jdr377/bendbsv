@@ -1,0 +1,8 @@
+ALL PROOFS CHECK
+Use --verdict for mathematical validity.
+library.bend transitive closure: 101 modules
+cli/verify_core.bend transitive closure: 51 modules
+forbidden legacy/toy set absent (20 retired modules confirmed removed) and all imports resolve: OK
+capability evidence: 231 bound capabilities, 1694 refs (999 fixtures, 695 laws, 0 kernel refs)
+EVIDENCE CHECK FAILED (1 problem(s)):
+ - BRC-155 cl-155-cursor: stale law fingerprint 'bsv_plan_cat_receive_discovery_storage_cursor'

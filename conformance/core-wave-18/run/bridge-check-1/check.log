@@ -1,0 +1,9 @@
+SOME PROOFS FAIL
+Error:
+- message  : a parameter or field scrutinee (a match cannot scrutinize a computed value: give it its own def)
+Location:
+4068 |     case Some{ReadGapHits{rev, xs}}:
+4069>|       match read_u64(xs):
+     |             ^^^^^^^^^^^^
+4070 |         case None{}:
+--> /mnt/e/bendbsv/adapters/consumer/wallet_bridge.bend:4069:13
