@@ -1,0 +1,21 @@
+diff --git a/src/runtime/wallet_runtime.mjs b/src/runtime/wallet_runtime.mjs
+--- a/src/runtime/wallet_runtime.mjs
++++ b/src/runtime/wallet_runtime.mjs
+@@ -2061,12 +2061,17 @@
+       }
+ 
+       // Persist full recovered range 0..highestObserved-1 so late payments are never orphaned.
+       const snap = await this.store.load();
+       const curReg = readRegistryFromMetadata(snap.metadata, this._registryDefaults());
+       let dirty = false;
++      if (force) {
++        if (role === 'receive') { curReg.nextReceiveIndex = 0; curReg.receiveEntries = []; }
++        else { curReg.nextChangeIndex = 0; curReg.changeEntries = []; }
++        dirty = true;
++      }
+       if (role === 'receive') {
+         if (curReg.nextReceiveIndex < highestObserved) {
+           curReg.nextReceiveIndex = highestObserved;
+           dirty = true;
+         }
+         const existingSet = new Set(curReg.receiveEntries.map((e) => e.index));

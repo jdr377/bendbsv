@@ -85,6 +85,11 @@ def main():
             [sys.executable, "-B", HERE / "A/wallet_replay.py", build, manifest,
              "--receipts", run_dir / "wallet-receipts.jsonl"],
             expect="W16_A_WALLET_OK")
+    # --- B: wallet gap-scan loop, scoped repair and failing control -------
+    run("b-wallet-gap-scan",
+        [sys.executable, "-B", HERE / "B/wallet_gap_check.py", build, manifest,
+         "--receipts", run_dir / "b-wallet-receipts.jsonl"],
+        expect="W16_B_WALLET_OK")
     # --- W15 C/JS export lane, receipts redirected ------------------------
     run("w15-c-js-lane",
         [sys.executable, "-B", W15 / "B/b_check.py", build,

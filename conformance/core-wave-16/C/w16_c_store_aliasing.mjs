@@ -114,6 +114,23 @@ try {
     assert.equal(raw.stateWst1Hex, committed.toString(16).padStart(2, '0'));
   }, 'snapshot aliasing and filesystem aliasing are different layers');
 
+  // --- 4b. supplied state/metadata mutation after commit ----------------
+  const suppliedPath = path.join(dir, 'wallet-supplied.cas.json');
+  const supplied = new FileCasStore(suppliedPath);
+  const argv = supplied.load().version;
+  const nextState = bytes(11);
+  const nextMetadata = { marker: 1 };
+  supplied.commitCas(argv, nextState, [], nextMetadata);
+  nextState[0] = 12;
+  nextMetadata.marker = 2;
+  check('supplied-state-mutation-not-aliased', () => {
+    const durable = new FileCasStore(suppliedPath).load();
+    assert.equal(durable.stateBytes[0], 11,
+      'mutating the supplied state array after commit never reaches the document');
+    assert.equal(durable.metadata.marker, 1,
+      'mutating the supplied metadata object after commit never reaches the document');
+  });
+
   // --- 5. mixed writer generations: CAS is the backstop ------------------
   const legacy = path.join(dir, 'wallet-legacy.cas.json');
   const modern = new FileCasStore(legacy);

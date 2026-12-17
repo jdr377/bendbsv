@@ -1,0 +1,17 @@
+{
+  "build": "/mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build",
+  "manifest": "/mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/manifest.json",
+  "core_head": "08be34b62d2911dfa7851e9ce0e37ca185e6f266",
+  "steps": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ]
+}
