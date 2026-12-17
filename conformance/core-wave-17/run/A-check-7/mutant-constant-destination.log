@@ -1,0 +1,42 @@
+PASS vectors-unique
+PASS vectors-independent-derivation
+FAIL gap-ordered-lookups Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
++   '1BitcoinEaterAddressDontSendf59kuE',
++   '1BitcoinEaterAddressDontSendf59kuE',
++   '1BitcoinEaterAddressDontSendf59kuE',
++   '1BitcoinEaterAddressDontSendf59kuE',
++   '1BitcoinEaterAddressDontSendf59kuE',
++   '1BitcoinEaterAddressDontSendf59kuE'
+-   '1PMmoJ3v1Xg8RUtWqPTvTNng3zHWaJLroy',
+-   '13pVnAfvV4WtiWfoerhg5F19mLobgCatkH',
+-   '12tTTTPmRQFVSkafSsZrsL81dMuBJjEt5V',
+-   '1NGcWMNodBgNzhanLC8cJexruxA6iTEctf',
+-   '19XRz1CdRbWHhd5dKT3DZq7KvhKeziTYYa',
+-   '19CzC5QFUaJ1RGpDb79sLnJvWy59B81hLM',
+-   '1B6w8uu5z2KMd4JC4BcFWGMfak8ouX5GtG',
+-   '14nK7Dhc35Z5P1ir4C8h1UZMUaFg2QiN63',
+-   '1epNzwbxn1LPGMMXPSciDvFeb8wS4yiBL',
+-   '1HmPTChSLk5ZLskNeFnhkeWsqzdxrmiRFM',
+-   '1NFbEreG8vef4vbsAPeDtGTDSmpHMrH1d',
+-   '19mJ6zakogCSWrF4Jf7DGerT1y6LAxaUdo'
+  ]
+
+FAIL gap-unique-destinations no address is looked up twice
+
+1 !== 6
+
+PASS gap-progress-before-each-lookup
+FAIL gap-progress-fields progress 0 names the lookup address
++ actual - expected
+
++ '1PMmoJ3v1Xg8RUtWqPTvTNng3zHWaJLroy'
+- '1BitcoinEaterAddressDontSendf59kuE'
+
+PASS gap-role-monotone
+FAIL gap-index-step undefined is not iterable (cannot read property Symbol(Symbol.iterator))
+PASS gap-throwing-progress-does-not-abort
+PASS gap-credits-nothing-without-proof
+W17_A_ORACLE_FAIL gap-ordered-lookups,gap-unique-destinations,gap-progress-fields,gap-index-step

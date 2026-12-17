@@ -38,6 +38,8 @@ MUTANTS = [
         "expected_failures": [
             "gap-ordered-lookups",
             "gap-unique-destinations",
+            "gap-progress-fields",
+            "gap-index-step",
         ],
     },
     {
@@ -47,9 +49,7 @@ MUTANTS = [
         "expected_failures": [
             "gap-ordered-lookups",
             "gap-progress-fields",
-            "gap-sparse-entries-preserved",
-            "gap-restart",
-            "gap-discover-scans-recovered-entries",
+            "gap-index-step",
         ],
     },
     {
@@ -60,9 +60,8 @@ MUTANTS = [
                 "deriv: derived.deriv })"),
         "expected_failures": [
             "gap-ordered-lookups",
-            "gap-sparse-entries-preserved",
-            "gap-restart",
-            "gap-discover-scans-recovered-entries",
+            "gap-progress-fields",
+            "gap-role-monotone",
         ],
     },
     {
@@ -150,7 +149,9 @@ def main():
     # --- before: W16 series only, final test unchanged ---------------------
     stage_archive(with_w17=False)
     code, log = run_test()
-    before = failures_of(log) or (["<aborted>"] if code != 0 else [])
+    before = failures_of(log)
+    if code != 0 and ("Node.js v" in log or not before):
+        before = before + ["<aborted>"]
     (out / "before-w16-only.log").write_text(log, encoding="utf8")
     print(f"BEFORE w16-only exit={code} failures={before}")
     receipt("w16-only-before", "wallet recovery failures", before, code,
@@ -168,6 +169,15 @@ def main():
     receipt("after-w17-full", "W17_A_ORACLE_OK", after or log.strip().splitlines()[-1:], code,
             "node test/w17_a_address_oracle.mjs (W16 series + W17 C patch)")
 
+    # --- oracle-only baseline: minimal surface for exact mutants ----------
+    code, log = run_test({"W17_CASES": "oracle"})
+    oracle_ok = code == 0 and "W17_A_ORACLE_OK mode=oracle" in log
+    print(f"{'PASS' if oracle_ok else 'FAIL'} after-w17-oracle exit={code}")
+    if not oracle_ok:
+        failures.append("after-w17-oracle")
+    receipt("after-w17-oracle", "W17_A_ORACLE_OK mode=oracle", failures_of(log) or log.strip().splitlines()[-1:], code,
+            "W17_CASES=oracle node test/w17_a_address_oracle.mjs")
+
     # --- exact mutants ----------------------------------------------------
     runtime = stage / RUNTIME
     pristine = runtime.read_text(encoding="utf8")
@@ -178,7 +188,7 @@ def main():
             continue
         runtime.write_text(pristine.replace(mutant["old"], mutant["new"], 1), encoding="utf8")
         try:
-            code, log = run_test()
+            code, log = run_test({"W17_CASES": "oracle"})
         finally:
             runtime.write_text(pristine, encoding="utf8")
         observed = failures_of(log)

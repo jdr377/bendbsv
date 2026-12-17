@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Sweep 17 bounded one-command replay (lead integration).
+
+Runs the retained W17 wallet oracle controls (lane A), the sparse recovery
+corpus (lane B), and the strict validator/export controls (legacy lanes) in
+one process. Every receipt-producing command is redirected into a fresh run
+directory; no tracked evidence file is written.
+
+    python3 -B conformance/core-wave-17/replay \
+        --build <build-dir> --manifest <manifest.json> \
+        --run-dir <fresh-directory> [--skip-legacy]
+
+<build-dir> is a consumer artifact build (js/esm, c/include, c/lib,
+c/libexec). No verify.ps1, no --verdict, no network, no live wallets, no
+installs.
+"""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+W15 = ROOT / "conformance/core-wave-15"
+results = []
+
+
+def run(label, argv, expect_exit=0, expect=None):
+    print(f"$ {' '.join(str(a) for a in argv)}", flush=True)
+    r = subprocess.run([str(a) for a in argv], cwd=ROOT, text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    ok = r.returncode == expect_exit and (expect is None or expect in r.stdout)
+    print(f"{'PASS' if ok else 'FAIL'} {label} exit={r.returncode}", flush=True)
+    if not ok:
+        print(r.stdout[-4000:], flush=True)
+    results.append({"label": label, "ok": ok, "exit": r.returncode})
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--build", type=Path, required=True)
+    ap.add_argument("--manifest", type=Path, required=True)
+    ap.add_argument("--run-dir", type=Path, required=True)
+    ap.add_argument("--skip-legacy", action="store_true")
+    ap.add_argument("--legacy-manifest", type=Path, default=None,
+                    help="manifest bound to the retained W14 delta (defaults to --manifest)")
+    args = ap.parse_args()
+    build = args.build.resolve()
+    manifest = args.manifest.resolve()
+    legacy_manifest = (args.legacy_manifest or args.manifest).resolve()
+    run_dir = args.run_dir.resolve()
+    if run_dir.exists() and any(run_dir.iterdir()):
+        print(f"FAIL run-dir-not-fresh {run_dir}")
+        return 1
+    run_dir.mkdir(parents=True, exist_ok=True)
+    print(f"RUN_DIR {run_dir}", flush=True)
+
+    def status():
+        r = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain",
+                            "--untracked-files=no", "--", "conformance"],
+                           text=True, stdout=subprocess.PIPE)
+        return r.stdout
+
+    tracked_before = status()
+
+    # --- A: address-keyed oracle, exact mutants, retained before ----------
+    run("a-oracle-controls",
+        [sys.executable, "-B", HERE / "A/w17_a_check.py", build, manifest,
+         "--run-dir", run_dir / "A"],
+        expect="W17_A_OK")
+    # --- B: sparse recovery corpus and adjudication lanes ------------------
+    run("b-recovery",
+        [sys.executable, "-B", HERE / "B/w17_b_check.py", build,
+         "--manifest", manifest, "--receipts", run_dir / "b-receipts.jsonl"],
+        expect="W17_B_RECOVERY_OK")
+    # --- legacy strict controls (unchanged W15 harnesses) -----------------
+    if not args.skip_legacy:
+        run("legacy-validator-tests",
+            [sys.executable, "-B", W15 / "C/test_validate_evidence.py",
+             "--manifest", legacy_manifest,
+             "--receipts-out", run_dir / "validator-tests-receipts.jsonl"],
+            expect="VALIDATOR_TESTS_OK 15")
+        run("legacy-export-lane",
+            [sys.executable, "-B", W15 / "B/b_check.py", build,
+             "--receipts", run_dir / "w15-b-receipts.jsonl"],
+            expect="W15_B_EXPORT_OK")
+
+    tracked_after = status()
+    same = tracked_before == tracked_after
+    print(f"{'PASS' if same else 'FAIL'} tracked-evidence-unchanged", flush=True)
+    if not same:
+        print(f"before:\n{tracked_before}\nafter:\n{tracked_after}", flush=True)
+    results.append({"label": "tracked-evidence-unchanged", "ok": same})
+
+    (run_dir / "replay-summary.json").write_text(json.dumps({
+        "build": str(build), "manifest": str(manifest),
+        "core_head": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                                    text=True, stdout=subprocess.PIPE).stdout.strip(),
+        "steps": results,
+    }, indent=2) + "\n", encoding="utf8")
+
+    if all(s["ok"] for s in results):
+        print("W17_REPLAY_OK lanes=a,b,legacy oracle=address-keyed "
+              "recovery=sparse controls=exact tracked=clean")
+        return 0
+    print("W17_REPLAY_FAIL")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

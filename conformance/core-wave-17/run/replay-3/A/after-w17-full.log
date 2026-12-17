@@ -4,6 +4,8 @@ PASS gap-ordered-lookups
 PASS gap-unique-destinations
 PASS gap-progress-before-each-lookup
 PASS gap-progress-fields
+PASS gap-role-monotone
+PASS gap-index-step
 PASS gap-throwing-progress-does-not-abort
 PASS gap-credits-nothing-without-proof
 PASS gap-sparse-entries-preserved
@@ -28,14 +30,6 @@ PASS restore-existing-interrupted-rejects
 PASS restore-existing-interrupted-unchanged
 PASS restore-credit-interrupted-rejects
 PASS restore-credit-seen-preserved
-file:///mnt/e/bendbsv/.scratch/w17/A/stage-0006/src/runtime/wallet_runtime.mjs:1989
-      throw new WalletError('invalid-transition', 'refusing to recover into non-empty wallet without force=true');
-            ^
-
-WalletError: invalid-transition: refusing to recover into non-empty wallet without force=true
-    at WalletRuntime.recoverFromChain (file:///mnt/e/bendbsv/.scratch/w17/A/stage-0006/src/runtime/wallet_runtime.mjs:1989:13)
-    at async file:///mnt/e/bendbsv/.scratch/w17/A/stage-0006/test/w17_a_address_oracle.mjs:563:7 {
-  status: 'invalid-transition'
-}
-
-Node.js v22.23.5
+PASS restore-credit-retry-no-duplicate
+PASS force-preserves-concurrent-allocation
+W17_A_ORACLE_OK mode=all lookups=address-keyed progress=separate proofs=credited-once gaps=sparse

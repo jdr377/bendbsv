@@ -122,11 +122,13 @@ def normalize_c_alloc(stdout):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("build", type=Path)
+    ap.add_argument("--manifest", type=Path, default=None,
+                    help="consumer manifest JSON (defaults to <build>/build.json)")
     ap.add_argument("--receipts", type=Path, default=HERE / "receipts.jsonl")
     args = ap.parse_args()
     build = args.build.resolve()
     corpus = json.loads(CORPUS.read_text(encoding="utf8"))
-    manifest_path = build / "build.json"
+    manifest_path = args.manifest.resolve() if args.manifest else build / "build.json"
     if not manifest_path.exists():
         manifest_path = build.parent / "build.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf8").splitlines()[-1])
@@ -239,6 +241,24 @@ def main():
     print(f"{'PASS' if ok else 'FAIL'} CONTROL w17-b-mutated-expectation", flush=True)
     if not ok:
         failures.append("mutated-expectation")
+
+    # Mutants are checked independently on each applicable surface that
+    # actually runs the case (Bend decision, JS codec/allocation, C caller).
+    for surface, cid in (("bend", "w17-b-absent-counter-hits-0-2-5"),
+                        ("js", "w17-b-roundtrip-sparse"),
+                        ("c", "w17-b-explicit-six-full-range")):
+        case = next(c for c in corpus["cases"] if c["id"] == cid)
+        expected = (case.get("expected_by_surface") or {}).get(surface, case["expected"])
+        mutated = json.loads(json.dumps(expected))
+        if "state" in mutated:
+            mutated["state"]["entries"][0]["index"] = "999"
+        else:
+            mutated["index"] = "999"
+        actual = lanes[surface].get(cid)
+        ok = actual == expected and actual != mutated
+        print(f"{'PASS' if ok else 'FAIL'} CONTROL w17-b-mutant-{surface}-{cid}", flush=True)
+        if not ok:
+            failures.append(f"mutant-{surface}-{cid}")
 
     args.receipts.parent.mkdir(parents=True, exist_ok=True)
     args.receipts.write_text("\n".join(json.dumps(x) for x in receipts) + "\n", encoding="utf8")

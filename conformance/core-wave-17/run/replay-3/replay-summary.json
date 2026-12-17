@@ -1,0 +1,31 @@
+{
+  "build": "/mnt/e/bendbsv/.scratch/w17/consumer-build",
+  "manifest": "/mnt/e/bendbsv/conformance/core-wave-17/run/build-2/manifest.json",
+  "core_head": "f2d14b112838c71852dc7cfcd194ae07b1304986",
+  "steps": [
+    {
+      "label": "a-oracle-controls",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "b-recovery",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "legacy-validator-tests",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "legacy-export-lane",
+      "ok": true,
+      "exit": 0
+    },
+    {
+      "label": "tracked-evidence-unchanged",
+      "ok": true
+    }
+  ]
+}

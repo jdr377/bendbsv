@@ -1,0 +1,35 @@
+PASS vectors-unique
+PASS vectors-independent-derivation
+FAIL gap-ordered-lookups Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
++   '1HmPTChSLk5ZLskNeFnhkeWsqzdxrmiRFM',
++   '1NFbEreG8vef4vbsAPeDtGTDSmpHMrH1d',
++   '19mJ6zakogCSWrF4Jf7DGerT1y6LAxaUdo',
+    '1PMmoJ3v1Xg8RUtWqPTvTNng3zHWaJLroy',
+    '13pVnAfvV4WtiWfoerhg5F19mLobgCatkH',
+    '12tTTTPmRQFVSkafSsZrsL81dMuBJjEt5V',
+    '1NGcWMNodBgNzhanLC8cJexruxA6iTEctf',
+    '19XRz1CdRbWHhd5dKT3DZq7KvhKeziTYYa',
+...
+    '1epNzwbxn1LPGMMXPSciDvFeb8wS4yiBL',
+-   '1HmPTChSLk5ZLskNeFnhkeWsqzdxrmiRFM',
+-   '1NFbEreG8vef4vbsAPeDtGTDSmpHMrH1d',
+-   '19mJ6zakogCSWrF4Jf7DGerT1y6LAxaUdo'
+  ]
+
+PASS gap-unique-destinations
+PASS gap-progress-before-each-lookup
+FAIL gap-progress-fields progress 0 names the lookup address
++ actual - expected
+
++ '1PMmoJ3v1Xg8RUtWqPTvTNng3zHWaJLroy'
+- '1HmPTChSLk5ZLskNeFnhkeWsqzdxrmiRFM'
+
+FAIL gap-role-monotone roles change,change,change,receive,receive,receive,receive,receive,receive,receive,receive,receive
+PASS gap-index-step
+PASS gap-throwing-progress-does-not-abort
+PASS gap-credits-nothing-without-proof
+W17_A_ORACLE_FAIL gap-ordered-lookups,gap-progress-fields,gap-role-monotone

@@ -28,6 +28,9 @@ import {
 
 const IDENTITY_PRIV = Uint8Array.from(Buffer.from('00'.repeat(31) + '65', 'hex'));
 const PROTOCOL = '3241645161d8';
+// 'oracle' runs only the address-keyed lookup/progress assertions so mutant
+// controls have an exact, minimal failure set. 'all' (default) runs everything.
+const MODE = process.env.W17_CASES ?? 'all';
 
 // Fixed vectors for the fixed identity key (BRC-42, security level 2,
 // counterparty 'anyone', keyID `<recv|chg> <index>`). Literal on purpose: the
@@ -297,16 +300,46 @@ try {
       ...[0, 1, 2].map((i) => V('change', i)),
     ];
     check('gap-ordered-lookups', () => assert.deepEqual(ordered(events), expectedLookups));
-    check('gap-unique-destinations', () => assert.equal(new Set(ordered(events)).size, expectedLookups.length));
+    check('gap-unique-destinations', () => {
+      const lookups = ordered(events);
+      assert.equal(new Set(lookups).size, lookups.length, 'no address is looked up twice');
+    });
     check('gap-progress-before-each-lookup', () => {
-      assert.deepEqual(events.map((e) => e.kind), expectedLookups.flatMap(() => ['progress', 'lookup']));
+      const kinds = events.map((e) => e.kind);
+      assert.equal(kinds.length % 2, 0);
+      for (let i = 0; i < kinds.length; i += 2) {
+        assert.equal(kinds[i], 'progress', `event ${i} is progress`);
+        assert.equal(kinds[i + 1], 'lookup', `event ${i + 1} is lookup`);
+      }
     });
     check('gap-progress-fields', () => {
-      assert.deepEqual(
-        progressRows(events).map(({ role, index, address }) => ({ role, index, address })),
-        [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => ({ role: 'receive', index: i, address: V('receive', i) }))
-          .concat([0, 1, 2].map((i) => ({ role: 'change', index: i, address: V('change', i) }))),
-      );
+      const rows = progressRows(events);
+      const lookups = ordered(events);
+      assert.equal(rows.length, lookups.length);
+      rows.forEach((row, i) => {
+        assert.equal(row.address, lookups[i], `progress ${i} names the lookup address`);
+        assert.equal(row.address, independentAddress(row.role, row.index), `progress ${i} role/index`);
+      });
+    });
+    check('gap-role-monotone', () => {
+      const roleOf = new Map(Object.entries(VECTORS).map(([k, a]) => [a, k.split(':')[0]]));
+      const roles = ordered(events).map((a) => roleOf.get(a));
+      const firstChange = roles.indexOf('change');
+      assert.ok(firstChange === -1 || roles.slice(firstChange).every((r) => r === 'change'),
+        `roles ${roles.join(',')}`);
+    });
+    check('gap-index-step', () => {
+      const idOf = new Map(Object.entries(VECTORS).map(([k, a]) => [a, k.split(':').map((v, i) => (i ? Number(v) : v))]));
+      const byRole = new Map();
+      for (const address of ordered(events)) {
+        const [role, index] = idOf.get(address);
+        const list = byRole.get(role) ?? [];
+        list.push(index);
+        byRole.set(role, list);
+      }
+      for (const [role, list] of byRole) {
+        assert.deepEqual(list, list.map((_, i) => i), `${role} indices ${list.join(',')}`);
+      }
     });
     check('gap-throwing-progress-does-not-abort', () => assert.equal(threw, true));
     check('gap-credits-nothing-without-proof', () => {
@@ -314,6 +347,7 @@ try {
       assert.equal(result.balanceSatoshis, 0n);
     });
 
+    if (MODE === 'all') {
     const registry = await runtime.getDerivationRegistry();
     check('gap-sparse-entries-preserved', () => {
       assert.deepEqual(registry.receiveEntries.map((e) => e.index), [0, 2, 5]);
@@ -356,10 +390,11 @@ try {
       assert.equal(allocated.index, 6);
       assert.equal(allocated.address, V('receive', 6));
     });
+    }
   }
 
   // ============ scenario 2: proof-backed deposit and hint discipline =====
-  {
+  if (MODE === 'all') {
     const sim = createSimChain();
     const headerStore = new MemoryHeaderStore({ checkpoint: sim.checkpoint });
 
@@ -456,7 +491,7 @@ try {
     });
   }
   // ===== scenario 3: interrupted restore and retry (lane C contract) =====
-  {
+  if (MODE === 'all') {
     const changeAddresses = new Set([0, 1, 2].map((i) => V('change', i)));
     const failingChangeIndexer = (events, onReceive) => ({
       async getUtxosByScriptHash(address) {
@@ -474,6 +509,7 @@ try {
     {
       const store = new FileCasStore(path.join(dir, 'restore-a.cas.json'));
       const runtime = makeRuntime(store, new MemoryHeaderStore());
+      const versionBefore = (await store.load()).version;
       const events = [];
       let failed = null;
       try {
@@ -484,11 +520,14 @@ try {
       } catch (error) { failed = error; }
       check('restore-interrupted-rejects', () => assert.ok(failed));
       const reg = await runtime.getDerivationRegistry();
+      const interruptedSnap = await store.load();
       check('restore-interrupted-no-partial-entries', () => {
         assert.deepEqual(reg.receiveEntries, []);
         assert.deepEqual(reg.changeEntries, []);
         assert.equal(reg.nextReceiveIndex, 0);
         assert.equal(reg.nextChangeIndex, 0);
+        assert.equal(interruptedSnap.version, versionBefore, 'no registry commit during the interrupted run');
+        assert.deepEqual(Object.keys(reg.scriptDerivations ?? {}), [], 'no derivation records');
       });
       const funded = new Map([
         [V('receive', 0), [{ txidHex: 'aa'.repeat(32), vout: 0 }]],
@@ -514,6 +553,7 @@ try {
       await runtime.createReceiveAddress({});
       await runtime.createReceiveAddress({});
       const before = await runtime.getDerivationRegistry();
+      const versionBefore = (await store.load()).version;
       let failed = null;
       try {
         await runtime.recoverFromChain({
@@ -524,9 +564,11 @@ try {
       } catch (error) { failed = error; }
       check('restore-existing-interrupted-rejects', () => assert.ok(failed));
       const after = await runtime.getDerivationRegistry();
+      const versionAfter = (await store.load()).version;
       check('restore-existing-interrupted-unchanged', () => {
         assert.deepEqual(after.receiveEntries.map((e) => e.index), before.receiveEntries.map((e) => e.index));
         assert.equal(after.nextReceiveIndex, before.nextReceiveIndex);
+        assert.equal(versionAfter, versionBefore, 'no forced rebuild commit');
       });
     }
 
@@ -575,10 +617,11 @@ try {
   }
 
   // ===== scenario 4: allocation committed during a forced rebuild ========
-  {
+  if (MODE === 'all') {
     const store = new FileCasStore(path.join(dir, 'concurrent.cas.json'));
     const runtime = makeRuntime(store, new MemoryHeaderStore());
     for (let i = 0; i < 6; i += 1) await runtime.createReceiveAddress({});
+    const versionBefore = (await store.load()).version;
     let allocated = null;
     const indexer = {
       async getUtxosByScriptHash(address) {
@@ -595,12 +638,16 @@ try {
       highestReceiveIndex: 2, highestChangeIndex: 0, force: true,
     });
     const reg = await runtime.getDerivationRegistry();
+    const versionAfter = (await store.load()).version;
     check('force-preserves-concurrent-allocation', () => {
       assert.ok(allocated, 'allocation ran during the scan');
       assert.equal(allocated.index, 6);
+      assert.equal(allocated.address, V('receive', 6));
       assert.ok(reg.receiveEntries.some((e) => e.index === 6), 'allocated entry survives');
       assert.ok(reg.nextReceiveIndex >= 7, `frontier ${reg.nextReceiveIndex} covers the allocation`);
       assert.deepEqual(reg.receiveEntries.map((e) => e.index), [0, 1, 6]);
+      assert.equal(new Set(reg.receiveEntries.map((e) => e.index)).size, reg.receiveEntries.length);
+      assert.ok(versionAfter > versionBefore, `version ${versionBefore} -> ${versionAfter}`);
     });
   }
 } finally {
@@ -611,4 +658,4 @@ if (failures.length) {
   console.log(`W17_A_ORACLE_FAIL ${failures.join(',')}`);
   process.exit(1);
 }
-console.log('W17_A_ORACLE_OK lookups=address-keyed progress=separate proofs=credited-once gaps=sparse');
+console.log(`W17_A_ORACLE_OK mode=${MODE} lookups=address-keyed progress=separate proofs=credited-once gaps=sparse`);

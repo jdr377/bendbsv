@@ -4,6 +4,8 @@ PASS gap-ordered-lookups
 PASS gap-unique-destinations
 PASS gap-progress-before-each-lookup
 PASS gap-progress-fields
+PASS gap-role-monotone
+PASS gap-index-step
 PASS gap-throwing-progress-does-not-abort
 PASS gap-credits-nothing-without-proof
 PASS gap-sparse-entries-preserved
@@ -13,7 +15,7 @@ PASS gap-restart
 PASS gap-discover-scans-recovered-entries
 PASS gap-next-allocation
 PASS proof-exact-lookups
-FAIL proof-backed-credited-exactly-once Do not know how to serialize a BigInt
+PASS proof-backed-credited-exactly-once
 PASS proof-full-range-entries
 PASS proof-seen-only-on-credited-entry
 PASS proof-restart-balance
@@ -21,4 +23,13 @@ PASS proof-discover-no-double-credit
 PASS proof-discover-seen-unchanged
 PASS proof-next-allocation
 PASS proof-rerun-no-duplicate-credit
-W17_A_ORACLE_FAIL proof-backed-credited-exactly-once
+PASS restore-interrupted-rejects
+PASS restore-interrupted-no-partial-entries
+PASS restore-retry-sparse-identities
+PASS restore-existing-interrupted-rejects
+PASS restore-existing-interrupted-unchanged
+PASS restore-credit-interrupted-rejects
+PASS restore-credit-seen-preserved
+PASS restore-credit-retry-no-duplicate
+PASS force-preserves-concurrent-allocation
+W17_A_ORACLE_OK mode=all lookups=address-keyed progress=separate proofs=credited-once gaps=sparse

@@ -1,10 +1,12 @@
 diff --git a/src/runtime/wallet_runtime.mjs b/src/runtime/wallet_runtime.mjs
-index 7194b43..862cb93 100644
+index 7194b43..41ede50 100644
 --- a/src/runtime/wallet_runtime.mjs
 +++ b/src/runtime/wallet_runtime.mjs
-@@ -1754,11 +1754,47 @@ export class WalletRuntime {
+@@ -1753,12 +1753,50 @@ export class WalletRuntime {
+         existing.everFunded = true;
          // Status transitions belong to the Bend prune/deep-resurrect decisions;
          // internalize only records the durable funding and seen mark.
++        if (!Array.isArray(existing.seen)) existing.seen = [];
          if (!existing.seen.includes(opKey)) existing.seen.push(opKey);
 +      } else {
 +        // The durable credit's entry must exist even during a rebuild scan,
@@ -30,6 +32,7 @@ index 7194b43..862cb93 100644
        }
 +      const existing = registry.changeEntries.find((e) => e.index === deriv.index);
 +      if (existing) {
++        if (!Array.isArray(existing.seen)) existing.seen = [];
 +        if (!existing.seen.includes(opKey)) existing.seen.push(opKey);
 +      } else {
 +        const derived = this._deriveIndexedAddress('change', deriv.index);
@@ -50,7 +53,7 @@ index 7194b43..862cb93 100644
      }
  
      let stateBytes = this._observeInternalized(prior ? snap.stateBytes : ok.nextStateBytes, atomicBeef, spv);
-@@ -1930,6 +1966,7 @@ export class WalletRuntime {
+@@ -1930,6 +1968,7 @@ export class WalletRuntime {
      gapLimit = 20,
      force = false,
      onProgress,
@@ -58,7 +61,7 @@ index 7194b43..862cb93 100644
      spvFlags = 25,
      scriptWork = 4096,
      origin = this.defaultOrigin,
-@@ -1987,64 +2024,76 @@ export class WalletRuntime {
+@@ -1987,64 +2026,76 @@ export class WalletRuntime {
          }
          if (tracked.has(opKey)) continue;
  
@@ -186,7 +189,7 @@ index 7194b43..862cb93 100644
        while (explicitCount != null ? i < explicitCount : emptyRun < gapLimit) {
          const derived = this._deriveIndexedAddress(role, i);
          await notifyDiscovery(onProgress, { role, index: i, address: derived.address });
-@@ -2053,79 +2102,22 @@ export class WalletRuntime {
+@@ -2053,79 +2104,22 @@ export class WalletRuntime {
          const { foundAny } = await scanAndAbsorb({ address: derived.address, deriv: derived.deriv });
          if (foundAny) {
            emptyRun = 0;
@@ -274,7 +277,7 @@ index 7194b43..862cb93 100644
  
      // Scan persisted BRC-29 push payments (requires backup metadata!)
      for (const p of reg.brc29Payments ?? []) {
-@@ -2138,6 +2130,80 @@ export class WalletRuntime {
+@@ -2138,6 +2132,85 @@ export class WalletRuntime {
        await scanAndAbsorb({ address: p.address, deriv });
      }
  
@@ -319,20 +322,25 @@ index 7194b43..862cb93 100644
 +          });
 +          baseSet.add(idx);
 +        }
-+        for (const entry of base) {
-+          const old = existing.get(entry.index);
-+          if (old) {
-+            entry.seen = old.seen.slice();
-+            entry.everFunded = old.everFunded;
-+            if (!force) entry.status = old.status;
-+          }
-+          if (force && wanted.includes(entry.index)) entry.status = 'active';
-+        }
 +        // An allocation committed while the scan was running is preserved.
 +        for (const entry of current) {
 +          if (start.has(entry.index) || baseSet.has(entry.index)) continue;
 +          base.push(entry);
 +          baseSet.add(entry.index);
++        }
++        // Preserve durable marks and normalize every entry to the full schema
++        // (older change entries carried no status/everFunded/seen fields).
++        for (const entry of base) {
++          const old = existing.get(entry.index);
++          if (old) {
++            entry.seen = Array.isArray(old.seen) ? old.seen.slice() : [];
++            entry.everFunded = old.everFunded === true;
++            if (!force) entry.status = old.status ?? 'active';
++          }
++          if (entry.status === undefined) entry.status = 'active';
++          if (entry.everFunded === undefined) entry.everFunded = false;
++          if (!Array.isArray(entry.seen)) entry.seen = [];
++          if (force && wanted.includes(entry.index)) entry.status = 'active';
 +        }
 +        base.sort((a, b) => a.index - b.index);
 +        let frontier = explicitCount != null
