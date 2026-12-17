@@ -1,0 +1,44 @@
+{
+  "wave": 16,
+  "base_revision": "8fdd612",
+  "intake_head": "88de8239c3b3e8047c8535448997ac2105b8633f",
+  "pin": {
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc"
+  },
+  "build_revision": "1824326cef3686a911e21376dddf5515ebee06b8",
+  "wallet_revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+  "cohort": {
+    "cases": 14,
+    "per_surface": {"bend": 12, "js": 14, "c": 14},
+    "case_surface_pairs": 40,
+    "denominator_rule": "fixed from the pinned corpus and explicit surface applicability before results; unchanged under failure"
+  },
+  "before": {
+    "case": "w15-b-b-alloc-existing-bend actual.state.next_index replaced by \"999\" before selection",
+    "observed": "EVIDENCE_OK entries=2 receipts=35",
+    "exit": 0,
+    "marker": "INTEGRATION_C_OK actual=validated altered=rejected-exact",
+    "defect": "the adapter dropped the disagreeing receipt and shrank the denominator"
+  },
+  "after": {
+    "positive": "EVIDENCE_OK entries=2 receipts=40",
+    "controls": 10,
+    "integration_marker": "INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed",
+    "replay_marker": "W16_REPLAY_OK lanes=a,b,c wallet=0006 baseline=retained integration=strict tracked=clean",
+    "run_dir": "conformance/core-wave-16/run/replay-1"
+  },
+  "lanes": {
+    "A": {"validator_tests": 15, "wallet_suites": 9, "single_save_cases": 10},
+    "B": {"cases": 18, "pure": 17, "js": 8, "c": 8, "controls": 2},
+    "C": {"sequence": "retained", "aliasing": "challenged", "mutant": "rejected"}
+  },
+  "evidence_tiers": {
+    "contract": "pinned BRC-155 text and review inventory",
+    "vectors": "W16 B corpus, W16 C store challenge, retained W15 baseline",
+    "general_proof": "existing quantified BRC-155 laws; no new law",
+    "kernel": "NOT RUN",
+    "installed_wallet": "nothing installed",
+    "field": "NOT RUN"
+  }
+}

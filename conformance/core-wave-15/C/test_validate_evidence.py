@@ -6,8 +6,12 @@ of the Sweep 14 evidence directory or a small synthetic repository, and
 requires the exact intended verdict. Every case appends a JSONL receipt
 (conformance/core-wave-15/CONTRACT.md schema) to --receipts-out.
 
-    python -B conformance/core-wave-15/C/test_validate_evidence.py
-    python -B conformance/core-wave-15/C/test_validate_evidence.py --receipts-out conformance/core-wave-15/C/receipts.jsonl
+    python -B conformance/core-wave-15/C/test_validate_evidence.py \
+        --manifest <build manifest.json>
+    python -B conformance/core-wave-15/C/test_validate_evidence.py \
+        --manifest <build manifest.json> --receipts-out <fresh-run-dir>/receipts.jsonl
+
+The manifest is an explicit input: this driver has no .scratch default.
 """
 import argparse
 import hashlib
@@ -21,7 +25,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 W14 = ROOT / "conformance/core-wave-14"
-MANIFEST = ROOT / ".scratch/wallet11/run.WjEcuSc6/manifest.json"
+MANIFEST = None  # explicit --manifest input; never a hardcoded .scratch path
 SOURCE_HASHES = HERE / "source-hashes-w14.json"
 VALIDATOR = HERE / "validate_evidence.py"
 
@@ -283,9 +287,13 @@ case("w15-c-w14-migration", "BRC-0155-R009", ("ok", "UNKNOWN receipts"), w14_mig
 
 
 def main():
+    global MANIFEST
     ap = argparse.ArgumentParser()
+    ap.add_argument("--manifest", type=Path, required=True,
+                    help="verified build manifest.json for the W14-based cases")
     ap.add_argument("--receipts-out", type=Path)
     args = ap.parse_args()
+    MANIFEST = args.manifest.resolve()
     tested = {"core": git("rev-parse", "HEAD", cwd=ROOT),
               "wallet": git("rev-parse", "HEAD", cwd=ROOT.parent / "bendbsv-wallet"),
               "build": "1824326cef3686a911e21376dddf5515ebee06b8"}

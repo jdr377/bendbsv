@@ -20,16 +20,32 @@ Usage:
       [--receipts receipts.jsonl]... [--root REPO] [--wallet WALLET] \
       [--inventory REQUIREMENTS.jsonl]
 
+  python -B validate_evidence.py --strict --cohort COHORT.json ... \
+      --receipts receipts.jsonl [--bind FILE]...
+
 Exit 0 when the structure is consistent (execution may be UNKNOWN without
 receipts); exit 1 on any FAIL. Suite-level markers are never promoted to
 per-case results. Historic inventory files are read-only inputs.
+
+--strict is a separate execution check: the cohort fixes the expected
+(case, surface) set before receipts are read; every expected pair must have
+exactly one receipt whose actual equals the independently specified
+expectation, with no extra rows, and every receipt is bound to the tested
+source revisions, the requested manifest and the listed runner files. The
+per-surface denominator never shrinks when a receipt fails. Strict success is
+printed as the exact line `EVIDENCE_OK entries=N receipts=M`; the historical
+structure-only verdict `EVIDENCE_OK_STRUCTURE_EXECUTION_UNKNOWN` is never
+accepted as strict success.
 """
 import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
+
+GENERIC_MARKERS = {"UNKNOWN", "OK", "PASS", "FAIL", "TODO", "N/A"}
 
 LANE_PREFIX = {"bend": "x14-bend-", "js": "x14-js-", "c": "x14-c-"}
 ZERO = "0" * 40
@@ -120,6 +136,12 @@ def main():
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[3])
     ap.add_argument("--wallet", type=Path)
     ap.add_argument("--inventory", type=Path)
+    ap.add_argument("--strict", action="store_true",
+                    help="require the exact cohort and one matching receipt per expected pair")
+    ap.add_argument("--cohort", type=Path,
+                    help="explicit [{case,surface,requirement_id,expected}] list for strict mode")
+    ap.add_argument("--bind", type=Path, action="append", default=[],
+                    help="file every strict receipt must hash-bind to (manifest, runner)")
     args = ap.parse_args()
 
     root = args.root.resolve()
@@ -250,6 +272,9 @@ def main():
               f"host_assumptions={len(entry.get('host_assumptions', []))} "
               f"unresolved_conflicts={len(entry.get('unresolved_conflicts', []))}")
 
+    if args.strict:
+        return strict_execution(args, delta, corpus, rev, entries, root)
+
     # ---- receipts ---------------------------------------------------------
     receipts = []
     for path in args.receipts:
@@ -360,6 +385,14 @@ def root_is_dirty(root, path):
     return bool(r.stdout.strip())
 
 
+def marker_token_present(marker, text):
+    """Exact token occurrence: `UNKNOWN`/`OK` style generic words never count."""
+    if not marker or marker in GENERIC_MARKERS:
+        return False
+    return re.search(r"(?<![A-Za-z0-9_])" + re.escape(marker) + r"(?![A-Za-z0-9_])",
+                     text) is not None
+
+
 def suite_id_supported(test_id, artifacts, wallet):
     """A suite ID `file:marker` needs a real file and a marker it contains."""
     if ":" in test_id:
@@ -368,8 +401,196 @@ def suite_id_supported(test_id, artifacts, wallet):
         text = source.read_text(encoding="utf8", errors="ignore") if source.exists() else ""
         if not text and fname in artifacts:
             text = artifacts
-        return bool(text) and (marker in text or marker in artifacts)
-    return test_id in artifacts
+        return bool(text) and (marker_token_present(marker, text)
+                               or marker_token_present(marker, artifacts))
+    return marker_token_present(test_id, artifacts)
+
+
+def cohort_from_corpus(corpus):
+    rows = []
+    for case in corpus["cases"]:
+        for surface in case.get("lanes", ["bend", "js", "c"]):
+            rows.append({"case": case["id"], "surface": surface,
+                         "requirement_id": case["requirement_id"],
+                         "expected": case["expected"]})
+    return rows
+
+
+def load_cohort(path, corpus):
+    if path is None:
+        return cohort_from_corpus(corpus)
+    data = json.loads(path.read_text(encoding="utf8"))
+    return data["rows"] if isinstance(data, dict) else data
+
+
+def resolve_input(name, root, receipts_dir):
+    target = Path(name)
+    if target.is_absolute():
+        return target
+    candidate = root / name
+    if candidate.exists():
+        return candidate
+    return receipts_dir / name
+
+
+def strict_execution(args, delta, corpus, rev, entries, root):
+    """Exact execution check: fixed cohort, one matching receipt per pair."""
+    surfaces = ("bend", "js", "c", "wallet")
+    cohort = load_cohort(args.cohort, corpus)
+    cases = {c["id"]: c for c in corpus["cases"]}
+    expected_by_pair = {}
+    for row in cohort:
+        key = (row["surface"], row["case"])
+        if key in expected_by_pair:
+            emit("FAIL", f"cohort-duplicate-{key[0]}-{key[1]}")
+        expected_by_pair[key] = row
+        case = cases.get(row["case"])
+        if case is None:
+            emit("FAIL", f"cohort-case-missing-{row['case']}")
+            continue
+        if case["requirement_id"] != row["requirement_id"]:
+            emit("FAIL", f"cohort-requirement-{key[0]}-{key[1]}",
+                 f"{row['requirement_id']} != {case['requirement_id']}")
+        if row["surface"] not in case.get("lanes", ["bend", "js", "c"]):
+            emit("FAIL", f"cohort-surface-inapplicable-{key[0]}-{key[1]}")
+    for case in corpus["cases"]:
+        for surface in case.get("lanes", ["bend", "js", "c"]):
+            if (surface, case["id"]) not in expected_by_pair:
+                emit("FAIL", f"cohort-incomplete-{surface}-{case['id']}")
+    if not expected_by_pair:
+        emit("FAIL", "cohort-empty", "a strict check needs at least one expected pair")
+
+    receipts = []
+    for path in args.receipts:
+        receipts.extend(read_jsonl(path))
+    receipts_dir = args.receipts[0].parent if args.receipts else Path(".")
+    by_pair = {}
+    for r in receipts:
+        key = (r.get("surface"), r.get("case"))
+        if key in by_pair:
+            emit("FAIL", f"receipt-duplicate-{key[0]}-{key[1]}",
+                 f"exit {by_pair[key].get('exit')} vs {r.get('exit')}")
+        by_pair[key] = r
+    if not receipts:
+        emit("FAIL", "strict-receipts-required", "no receipts supplied; execution cannot be claimed")
+    for key in sorted(set(by_pair) - set(expected_by_pair)):
+        emit("FAIL", f"receipt-unexpected-{key[0]}-{key[1]}", "not in the fixed cohort")
+
+    req_counts = {}
+    surf_counts = {s: {"expected": 0, "executed": 0, "passed": 0, "failed": 0}
+                   for s in surfaces}
+    for surface, case_id in expected_by_pair:
+        surf_counts[surface]["expected"] += 1
+        row = expected_by_pair[(surface, case_id)]
+        req = req_counts.setdefault(row["requirement_id"],
+                                    {"expected": 0, "executed": 0, "passed": 0, "failed": 0})
+        req["expected"] += 1
+
+    executed = passed = failed = 0
+    binds = [Path(b).resolve() for b in args.bind]
+    for key in sorted(expected_by_pair):
+        surface, case_id = key
+        row = expected_by_pair[key]
+        test_id = f"x14-{surface}-{case_id}"
+        r = by_pair.get(key)
+        if r is None:
+            emit("FAIL", f"receipt-missing-{test_id}", "fixed cohort row has no receipt")
+            continue
+        executed += 1
+        surf_counts[surface]["executed"] += 1
+        req_counts[row["requirement_id"]]["executed"] += 1
+        before = len(status["fail"])
+        for field in ("lane", "case", "requirement", "surface", "expected",
+                      "actual", "exit", "tested_revision"):
+            if field not in r:
+                emit("FAIL", f"receipt-field-{test_id}-{field}", "missing")
+        if r.get("requirement") != row["requirement_id"]:
+            emit("FAIL", f"receipt-requirement-{test_id}", str(r.get("requirement")))
+        if not deep_eq(r.get("expected"), row["expected"]):
+            emit("FAIL", f"receipt-expected-{test_id}",
+                 f"{r.get('expected')} != cohort {row['expected']}")
+        if not deep_eq(r.get("actual"), row["expected"]):
+            emit("FAIL", f"receipt-actual-{test_id}",
+                 f"{r.get('actual')} != cohort {row['expected']}")
+        if r.get("exit") != 0:
+            emit("FAIL", f"receipt-exit-{test_id}", f"exit {r.get('exit')} for an expected success")
+        trev = r.get("tested_revision") or {}
+        if trev.get("core") != rev.get("core"):
+            emit("FAIL", f"receipt-revision-core-{test_id}",
+                 f"{trev.get('core')} != delta {rev.get('core')}")
+        if trev.get("build") != rev.get("build"):
+            emit("FAIL", f"receipt-revision-build-{test_id}",
+                 f"{trev.get('build')} != delta {rev.get('build')}")
+        if rev.get("wallet") and trev.get("wallet") != rev.get("wallet"):
+            emit("FAIL", f"receipt-revision-wallet-{test_id}",
+                 f"{trev.get('wallet')} != delta {rev.get('wallet')}")
+        hashes = r.get("input_hashes") or {}
+        if not hashes:
+            emit("FAIL", f"receipt-input-hashes-empty-{test_id}", "no bound inputs")
+        resolved = {}
+        for name, h in sorted(hashes.items()):
+            target = resolve_input(name, root, receipts_dir)
+            resolved[target.resolve()] = h
+            if not target.exists() or sha256_file(target) != h:
+                emit("FAIL", f"receipt-input-hash-{test_id}-{name}",
+                     "stale hash or missing input")
+        for bind in binds:
+            if bind not in resolved:
+                emit("FAIL", f"receipt-bind-{test_id}-{bind.name}", "not hash-bound")
+            elif sha256_file(bind) != resolved[bind]:
+                emit("FAIL", f"receipt-bind-{test_id}-{bind.name}", "hash differs from bound file")
+        if len(status["fail"]) == before:
+            passed += 1
+            surf_counts[surface]["passed"] += 1
+            req_counts[row["requirement_id"]]["passed"] += 1
+        else:
+            failed += 1
+            surf_counts[surface]["failed"] += 1
+            req_counts[row["requirement_id"]]["failed"] += 1
+
+    inapplicable = 0
+    inapplicable_surface = {}
+    for surface in ("bend", "js", "c"):
+        n = sum(1 for case in corpus["cases"]
+                if surface not in case.get("lanes", ["bend", "js", "c"]))
+        inapplicable_surface[surface] = n
+        inapplicable += n
+    inapplicable_surface["wallet"] = 0
+    expected = len(expected_by_pair)
+    unknown = expected - executed
+
+    # Counts are printed before any verdict, also on errors.
+    print(f"COUNTS expected={expected} executed={executed} passed={passed} "
+          f"failed={failed} unknown={unknown} inapplicable={inapplicable}")
+    for surface in surfaces:
+        c = surf_counts[surface]
+        print(f"COUNTS surface {surface} expected={c['expected']} executed={c['executed']} "
+              f"passed={c['passed']} failed={c['failed']} "
+              f"unknown={c['expected'] - c['executed']} inapplicable={inapplicable_surface[surface]}")
+    for req in sorted(req_counts):
+        c = req_counts[req]
+        print(f"COUNTS requirement {req} expected={c['expected']} executed={c['executed']} "
+              f"passed={c['passed']} failed={c['failed']} "
+              f"unknown={c['expected'] - c['executed']}")
+
+    claimed = delta.get("cohort_counts", {})
+    for key in ("reviewed", "eligible"):
+        recomputed = len(entries)
+        if claimed.get(key) != recomputed:
+            emit("FAIL", f"counts-{key}", f"claimed={claimed.get(key)} recomputed={recomputed}")
+    for surface in surfaces:
+        c = claimed.get("per_surface", {}).get(surface, {})
+        actual = surf_counts[surface]
+        if c.get("tested") != actual["expected"] or c.get("passing") != actual["passed"]:
+            emit("FAIL", f"counts-surface-{surface}",
+                 f"claimed={c} expected={actual['expected']} passed={actual['passed']}")
+
+    if status["fail"] or unknown or failed:
+        print(f"EVIDENCE_FAIL failures={len(status['fail'])} expected={expected} "
+              f"executed={executed} passed={passed} failed={failed} unknown={unknown}")
+        return 1
+    print(f"EVIDENCE_OK entries={len(entries)} receipts={len(receipts)}")
+    return 0
 
 
 if __name__ == "__main__":

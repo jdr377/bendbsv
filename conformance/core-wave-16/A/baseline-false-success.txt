@@ -1,0 +1,28 @@
+PASS delta-ids-unique ['BRC-0155-R007', 'BRC-0155-R013']
+PASS delta-ids-in-inventory []
+PASS pin-hash-file ReferenceRepos/BRCs/wallet/0155.md
+PASS pin-hash-coverage ['ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc']
+PASS corpus-pin-matches-delta
+PASS build-revision-correspondence delta=1824326cef3686a911e21376dddf5515ebee06b8 manifest=1824326cef3686a911e21376dddf5515ebee06b8
+PASS core-revision-exists c41f4c8c11f8a56f07a348d22db57e037be9742e
+REPORT core-revision-relation ancestor-of-head
+PASS source-hash-adapters/consumer/host.c at c41f4c8c11f8a56f07a348d22db57e037be9742e: 3f12583244b53519e20a7a22a3593281c73e527815da93591564b635377dc178 recorded: 3f12583244b53519e20a7a22a3593281c73e527815da93591564b635377dc178
+PASS source-hash-adapters/consumer/protocol.h at c41f4c8c11f8a56f07a348d22db57e037be9742e: 8ba17c299381084dd5f9f441a894fc0a208d8e975bf871e87cd5a03746eb2849 recorded: 8ba17c299381084dd5f9f441a894fc0a208d8e975bf871e87cd5a03746eb2849
+PASS source-hash-adapters/consumer/wallet.mjs at c41f4c8c11f8a56f07a348d22db57e037be9742e: c2917716ab6092e4cb9a2c8671e4fa23e8d0d91c876d15f24b535901b8e734c4 recorded: c2917716ab6092e4cb9a2c8671e4fa23e8d0d91c876d15f24b535901b8e734c4
+PASS source-hash-adapters/consumer/wallet_bridge.bend at c41f4c8c11f8a56f07a348d22db57e037be9742e: 995515e9e16cd69f1c7a11eaaf175aec6ea3f7568ded3d0a5851679149228d03 recorded: 995515e9e16cd69f1c7a11eaaf175aec6ea3f7568ded3d0a5851679149228d03
+PASS source-hash-pkgs/protocols/receive_discovery.bend at c41f4c8c11f8a56f07a348d22db57e037be9742e: 7372b933ac8022d6cf0b86f4ba8b9580ed479ee4481596162867ad4d03e6946d recorded: 7372b933ac8022d6cf0b86f4ba8b9580ed479ee4481596162867ad4d03e6946d
+PASS wallet-revision-exists 0c2ba702319e7bc243fb93a7f182d04ce8af745b
+PASS corpus-case-ids-unique
+VISIBLE BRC-0155-R007 missing_surfaces=1 host_assumptions=1 unresolved_conflicts=0
+VISIBLE BRC-0155-R013 missing_surfaces=1 host_assumptions=1 unresolved_conflicts=0
+PASS counts-reviewed claimed=2 recomputed=2
+PASS counts-eligible claimed=2 recomputed=2
+PASS counts-surface-bend claimed={'passing': 2, 'tested': 2} recomputed={'passing': 2, 'tested': 2}
+PASS counts-surface-js claimed={'passing': 2, 'tested': 2} recomputed={'passing': 2, 'tested': 2}
+PASS counts-surface-c claimed={'passing': 2, 'tested': 2} recomputed={'passing': 2, 'tested': 2}
+PASS counts-surface-wallet claimed={'passing': 0, 'tested': 0} recomputed={'passing': 0, 'tested': 0}
+EVIDENCE_OK entries=2 receipts=35
+
+PASS integration-actual-receipts
+PASS integration-altered-receipt-rejected case=x14-bend-b-alloc-empty
+INTEGRATION_C_OK actual=validated altered=rejected-exact

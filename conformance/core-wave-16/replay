@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Sweep 16 bounded one-command replay (lead integration).
+
+Runs the retained W15 false-success baseline, the repaired strict integration,
+the prior validator tests, the affected wallet suites on the 0006 candidate,
+the W15 C/JS export lane, native S08/S13, then the W16 recovery and store
+challenge lanes. Every receipt-producing command is redirected into a fresh
+run directory; no tracked evidence file is written.
+
+    python3 -B conformance/core-wave-16/replay \
+        --build <build-dir> --manifest <manifest.json> \
+        [--run-dir <fresh-dir>] [--skip-wallet]
+
+<build-dir> is a verified adapter build (js/esm, c/include, c/lib, c/libexec).
+No verify.ps1, no --verdict, no network, no live wallets, no installs.
+"""
+import argparse
+import datetime
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+W15 = ROOT / "conformance/core-wave-15"
+W11 = ROOT / "conformance/core-wave-11"
+results = []
+
+
+def run(label, argv, expect_exit=0, expect=None):
+    print(f"$ {' '.join(str(a) for a in argv)}", flush=True)
+    r = subprocess.run([str(a) for a in argv], cwd=ROOT, text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    ok = r.returncode == expect_exit and (expect is None or expect in r.stdout)
+    print(f"{'PASS' if ok else 'FAIL'} {label} exit={r.returncode}", flush=True)
+    if not ok:
+        print(r.stdout[-4000:], flush=True)
+    results.append(ok)
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--build", type=Path, required=True)
+    ap.add_argument("--manifest", type=Path, required=True)
+    ap.add_argument("--run-dir", type=Path)
+    ap.add_argument("--skip-wallet", action="store_true")
+    args = ap.parse_args()
+    build = args.build.resolve()
+    manifest = args.manifest.resolve()
+    run_dir = (args.run_dir or ROOT / ".scratch/w16-replay" /
+               datetime.datetime.now().strftime("run.%Y%m%d-%H%M%S")).resolve()
+    run_dir.mkdir(parents=True, exist_ok=True)
+    print(f"RUN_DIR {run_dir}", flush=True)
+
+    def status():
+        r = subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain", "--",
+                            "conformance"], text=True, stdout=subprocess.PIPE)
+        return r.stdout
+
+    tracked_before = status()
+
+    # --- A: retained false-success baseline (historical script) -----------
+    run("a-false-success-baseline",
+        [sys.executable, "-B", HERE / "A/reproduce_false_success.py",
+         "--manifest", manifest, "--out", run_dir / "baseline-false-success.txt"],
+        expect="PASS baseline-false-success")
+    # --- A: repaired strict integration over all B receipts + controls ----
+    run("a-strict-integration",
+        [sys.executable, "-B", W15 / "integration_c_check.py",
+         "--manifest", manifest, "--controls", "all"],
+        expect="INTEGRATION_C_OK")
+    # --- A: prior 15 validator tests (fresh receipts) ---------------------
+    run("a-prior-validator-tests",
+        [sys.executable, "-B", W15 / "C/test_validate_evidence.py",
+         "--manifest", manifest,
+         "--receipts-out", run_dir / "validator-tests-receipts.jsonl"],
+        expect="VALIDATOR_TESTS_OK 15")
+    # --- affected wallet suites on the 0006 candidate ---------------------
+    if not args.skip_wallet:
+        run("a-wallet-replay",
+            [sys.executable, "-B", HERE / "A/wallet_replay.py", build, manifest,
+             "--receipts", run_dir / "wallet-receipts.jsonl"],
+            expect="W16_A_WALLET_OK")
+    # --- W15 C/JS export lane, receipts redirected ------------------------
+    run("w15-c-js-lane",
+        [sys.executable, "-B", W15 / "B/b_check.py", build,
+         "--receipts", run_dir / "w15-b-receipts.jsonl"],
+        expect="W15_B_EXPORT_OK")
+    # --- native S08/S13 ---------------------------------------------------
+    run("native-s08-s13", [sys.executable, "-B", W11 / "native_replay.py", build, manifest],
+        expect="RESULT ok")
+    # --- B: recovery beyond the known counter -----------------------------
+    run("b-recovery",
+        [sys.executable, "-B", HERE / "B/b16_check.py", build,
+         "--receipts", run_dir / "b16-receipts.jsonl"],
+        expect="W16_B_RECOVERY_OK")
+    # --- C: challenge the 0006 candidate ----------------------------------
+    run("c-challenge",
+        [sys.executable, "-B", HERE / "C/c_challenge.py", build, manifest,
+         "--receipts", run_dir / "c16-receipts.jsonl",
+         "--stage", ROOT / ".scratch/w16-c/stage-replay"],
+        expect="W16_C_OK")
+
+    tracked_after = status()
+    same = tracked_before == tracked_after
+    print(f"{'PASS' if same else 'FAIL'} tracked-evidence-unchanged", flush=True)
+    if not same:
+        print(f"before:\n{tracked_before}\nafter:\n{tracked_after}", flush=True)
+    results.append(same)
+
+    (run_dir / "replay-summary.json").write_text(json.dumps({
+        "build": str(build), "manifest": str(manifest),
+        "core_head": subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"],
+                                    text=True, stdout=subprocess.PIPE).stdout.strip(),
+        "steps": [r for r in results],
+    }, indent=2) + "\n", encoding="utf8")
+
+    if all(results):
+        print("W16_REPLAY_OK lanes=a,b,c wallet=0006 baseline=retained "
+              "integration=strict tracked=clean")
+        return 0
+    print("W16_REPLAY_FAIL")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
