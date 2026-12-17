@@ -1,0 +1,7 @@
+{
+  "pkgs/protocols/receive_discovery.bend": "7372b933ac8022d6cf0b86f4ba8b9580ed479ee4481596162867ad4d03e6946d",
+  "adapters/consumer/wallet_bridge.bend": "995515e9e16cd69f1c7a11eaaf175aec6ea3f7568ded3d0a5851679149228d03",
+  "adapters/consumer/wallet.mjs": "c2917716ab6092e4cb9a2c8671e4fa23e8d0d91c876d15f24b535901b8e734c4",
+  "adapters/consumer/protocol.h": "8ba17c299381084dd5f9f441a894fc0a208d8e975bf871e87cd5a03746eb2849",
+  "adapters/consumer/host.c": "3f12583244b53519e20a7a22a3593281c73e527815da93591564b635377dc178"
+}

@@ -1,0 +1,159 @@
+{
+  "corpus_id": "sweep15-brc155-allocation-recovery",
+  "pin": {
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc"
+  },
+  "notes": [
+    "Expected values are derived by hand from pinned BRC-155 line 65 (nextAddress) and line 71 (recover), not captured from any implementation output.",
+    "uint64 fields are decimal strings so 2^64-1 stays exact through JSON.",
+    "The pure transition returns index+state for allocation and state for recovery; derive()/address/keyID, scan results, funding flags, progress callbacks and clocks are host facts and never enter these expectations.",
+    "ingestion/funding: a funded flag is an untrusted scan fact. recover rebuilds from scratch, so seen marks and funding never appear in the rebuilt state (line 71).",
+    "Malformed byte encodings are bridge/JS/C lane cases only: the pure Bend lane receives a decoded ReceiptState, so it is marked absent there.",
+    "Implementation limits (not BRC text): recover requires count == the synced counter and a counter below 2^32 (single-word counters); allocation stops at the 2^64-1 sentinel."
+  ],
+  "cases": [
+    {
+      "id": "b-alloc-empty", "requirement_id": "BRC-0155-R007", "op": "alloc",
+      "input": {"next_index": "0", "entries": []},
+      "expected": {"result": "allocated", "index": "0",
+        "state": {"next_index": "1", "entries": [{"index": "0", "active": true, "seen": []}]}},
+      "host_inputs": ["derive(0) -> {address,keyID} is a host capability (line 56); the pure transition returns index and state only"],
+      "note": "Line 65: allocate index=nextIndex, append an active entry, increment the counter."
+    },
+    {
+      "id": "b-alloc-existing", "requirement_id": "BRC-0155-R007", "op": "alloc",
+      "input": {"next_index": "2", "entries": [
+        {"index": "0", "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"]},
+        {"index": "1", "active": false, "seen": []}]},
+      "expected": {"result": "allocated", "index": "2",
+        "state": {"next_index": "3", "entries": [
+          {"index": "0", "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"]},
+          {"index": "1", "active": false, "seen": []},
+          {"index": "2", "active": true, "seen": []}]}},
+      "host_inputs": [],
+      "note": "Allocation preserves every existing entry (status, seen marks) and appends exactly one active entry."
+    },
+    {
+      "id": "b-alloc-repeated", "requirement_id": "BRC-0155-R007", "op": "alloc",
+      "input": {"next_index": "1", "entries": [{"index": "0", "active": true, "seen": []}]},
+      "expected": {"result": "allocated", "index": "1",
+        "state": {"next_index": "2", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "1", "active": true, "seen": []}]}},
+      "host_inputs": [],
+      "note": "Second allocation of a sequence (modelled as its input state): the counter increments, the index is never reused."
+    },
+    {
+      "id": "b-alloc-metadata", "requirement_id": "BRC-0155-R007", "op": "alloc",
+      "input": {"next_index": "7", "entries": [
+        {"index": "0", "active": true, "seen": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"]},
+        {"index": "3", "active": false, "seen": []}]},
+      "expected": {"result": "allocated", "index": "7",
+        "state": {"next_index": "8", "entries": [
+          {"index": "0", "active": true, "seen": [
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0",
+            "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"]},
+          {"index": "3", "active": false, "seen": []},
+          {"index": "7", "active": true, "seen": []}]}},
+      "host_inputs": [],
+      "note": "Metadata preservation: multi-outpoint seen lists and pruned status survive allocation byte-for-byte."
+    },
+    {
+      "id": "b-alloc-exhausted", "requirement_id": "BRC-0155-R007", "op": "alloc",
+      "input": {"next_index": "18446744073709551615", "entries": []},
+      "expected": {"result": "exhausted"},
+      "host_inputs": [],
+      "note": "Implementation limit: the maximum counter value is an exhaustion sentinel and is never handed out (no wrap to 0)."
+    },
+    {
+      "id": "b-alloc-invalid", "requirement_id": "BRC-0155-R007", "op": "alloc",
+      "input_hex": "5243563100",
+      "expected": {"result": "malformed"},
+      "lanes": ["js", "c"],
+      "host_inputs": [],
+      "note": "Truncated RCV1: the bridge reply is the generic malformed marker; JS names it runtime-failed, C returns OK with no state. Pure lane absent (decoded state, not bytes)."
+    },
+    {
+      "id": "b-recover-zero", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input": {"next_index": "0", "entries": []},
+      "force": false, "counter": "0", "count": 0,
+      "expected": {"result": "recovered",
+        "state": {"next_index": "0", "entries": []}},
+      "host_inputs": [],
+      "note": "Line 71: counter 0 rebuilds the empty range 0..-1."
+    },
+    {
+      "id": "b-recover-nonzero-unfunded", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input": {"next_index": "0", "entries": []},
+      "force": false, "counter": "3", "count": 3,
+      "expected": {"result": "recovered",
+        "state": {"next_index": "3", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "1", "active": true, "seen": []},
+          {"index": "2", "active": true, "seen": []}]}},
+      "host_inputs": ["funded flags for 0..2 come from a host scan; they do not enter the pure transition"],
+      "note": "Line 71: the full handed-out range 0..N-1 is re-added, funded or not, so a late payment is still caught by discover."
+    },
+    {
+      "id": "b-recover-nonzero-funded", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input": {"next_index": "0", "entries": []},
+      "force": false, "counter": "2", "count": 2,
+      "host_funding": [true, true],
+      "expected": {"result": "recovered",
+        "state": {"next_index": "2", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "1", "active": true, "seen": []}]}},
+      "host_inputs": ["the chain says both addresses are funded; the rebuilt state still carries no seen marks"],
+      "note": "Rebuild is from scratch: funding is a host fact, seen marks are not reconstructable (line 71), discover re-checks."
+    },
+    {
+      "id": "b-recover-refuses-nonempty", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input": {"next_index": "1", "entries": [
+        {"index": "0", "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"]}]},
+      "force": false, "counter": "2", "count": 2,
+      "expected": {"result": "refused"},
+      "host_inputs": [],
+      "note": "Line 71: an implementation SHOULD refuse or warn on non-empty state; this reference refuses without force and leaves the live state unchanged."
+    },
+    {
+      "id": "b-recover-forced", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input": {"next_index": "1", "entries": [
+        {"index": "0", "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"]}]},
+      "force": true, "counter": "2", "count": 2,
+      "expected": {"result": "recovered",
+        "state": {"next_index": "2", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "1", "active": true, "seen": []}]}},
+      "host_inputs": [],
+      "note": "Forced rebuild discards seen marks and prior status (line 71: they are not reconstructable)."
+    },
+    {
+      "id": "b-recover-invalid-mismatch", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input": {"next_index": "0", "entries": []},
+      "force": false, "counter": "3", "count": 2,
+      "expected": {"result": "refused"},
+      "host_inputs": [],
+      "note": "Implementation limit: the structural count must equal the synced counter; mismatch refuses (even with force)."
+    },
+    {
+      "id": "b-recover-invalid-over32", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input": {"next_index": "0", "entries": []},
+      "force": false, "counter": "4294967296", "count": 0,
+      "expected": {"result": "refused"},
+      "host_inputs": [],
+      "note": "Implementation limit: single-word counters only, so 2^32 refuses rather than wrapping."
+    },
+    {
+      "id": "b-recover-invalid-state", "requirement_id": "BRC-0155-R013", "op": "recover",
+      "input_hex": "5243563101",
+      "force": false, "counter": "0", "count": 0,
+      "expected": {"result": "malformed"},
+      "lanes": ["js", "c"],
+      "host_inputs": [],
+      "note": "Malformed RCV1: generic malformed bridge marker; JS runtime-failed, C OK with no state. Pure lane absent."
+    }
+  ]
+}

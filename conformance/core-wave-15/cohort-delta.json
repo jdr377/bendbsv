@@ -1,0 +1,108 @@
+{
+  "delta_id": "sweep15-wallet-single-save-and-op59-65",
+  "pin": {
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+    "verified_against": "planning/brc-coverage.json"
+  },
+  "tested_source_revision": {
+    "core": "c41f4c8c11f8a56f07a348d22db57e037be9742e",
+    "wallet": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "build": "1824326cef3686a911e21376dddf5515ebee06b8"
+  },
+  "report_revision": "conformance/core-wave-15 (this directory; commits add only evidence)",
+  "patches": {
+    "0006": {
+      "path": "conformance/core-wave-15/A/patches/0006-w15-single-save-receive-publication.patch",
+      "sha256": "90f2fdbddd5ab23abc9171e2e74e8343d0af5ce0c7b5c3d4df07c49c73f359df",
+      "base": "0c2ba70 + core-wave-13 series 0001-0004 + core-wave-14 patch 0005",
+      "clean_apply": "verified on a fresh disposable archive; replayed tree byte-identical for all 7 touched files"
+    }
+  },
+  "entries": [
+    {
+      "requirement_id": "BRC-0155-R017",
+      "clause_lines": [91, 95],
+      "surface": "wallet-host-store",
+      "status": "checked-cohort",
+      "evidence_tier": "Vectors",
+      "command": "python3 -B conformance/core-wave-15/A/a_replay.py .scratch/wallet11/run.WjEcuSc6/build .scratch/wallet11/run.WjEcuSc6/build.json",
+      "cases": ["w15-a-trace", "w15-a-gated-reader", "w15-a-exit-before-publication",
+                "w15-a-redelivery-original-hint", "w15-a-rejected-final-save",
+                "w15-a-second-address-failure", "w15-a-concurrent-allocation",
+                "w15-a-restart-no-hint", "w15-a-duplicate-delivery",
+                "w15-a-premature-publication-mutant", "w15-a-w12-historical-trace"],
+      "actual": "single durable write publishes credit+adoption (trace versions [2,3]); historical pre-0006 trace 2->3->4->4 reproduced on series 0001-0005",
+      "remaining": "power loss NOT RUN; by-reference alias adapter not exercised in this suite; cross-device/network filesystems unsupported (W14 boundary); mixed generation only simulated via the unchanged commit path",
+      "first_unmet_criterion": "power-loss durability of the single write is not exercised"
+    },
+    {
+      "requirement_id": "BRC-0155-R007",
+      "clause_lines": [65, 65],
+      "surface": "bend,js,c",
+      "status": "checked-cohort",
+      "evidence_tier": "Vectors",
+      "command": "python3 -B conformance/core-wave-15/B/b_check.py .scratch/wallet11/run.WjEcuSc6/build",
+      "cases": ["w15-b-b-alloc-empty", "w15-b-b-alloc-existing", "w15-b-b-alloc-repeated",
+                "w15-b-b-alloc-metadata", "w15-b-b-alloc-exhausted", "w15-b-b-alloc-invalid"],
+      "actual": "index=nextIndex, one active entry appended, counter incremented, existing entries preserved, exhaustion sentinel never handed out; malformed RCV1 refused on js (bad-argument) and c (BENDBSV_BAD_ARGUMENT)",
+      "remaining": "derive(index)->{address,keyID} is host-only; gap-scan and progress are host loops; the pure lane has no byte-decode boundary",
+      "first_unmet_criterion": "no Bend surface exposes nextAddress end-to-end including derivation"
+    },
+    {
+      "requirement_id": "BRC-0155-R013",
+      "clause_lines": [71, 73],
+      "surface": "bend,js,c",
+      "status": "checked-cohort",
+      "evidence_tier": "Vectors",
+      "command": "python3 -B conformance/core-wave-15/B/b_check.py .scratch/wallet11/run.WjEcuSc6/build",
+      "cases": ["w15-b-b-recover-zero", "w15-b-b-recover-nonzero-unfunded",
+                "w15-b-b-recover-nonzero-funded", "w15-b-b-recover-refuses-nonempty",
+                "w15-b-b-recover-forced", "w15-b-b-recover-invalid-mismatch",
+                "w15-b-b-recover-invalid-over32", "w15-b-b-recover-invalid-state"],
+      "actual": "full 0..N-1 rebuild active+unseen, refusal on non-empty without force, forced rebuild discards seen/metadata; identical across compiled Bend, public JS and independent C",
+      "remaining": "gap-scan mode is a host scan loop; count must equal the counter and counter < 2^32 (implementation limit); chain/proof/header facts are host inputs",
+      "first_unmet_criterion": "counter-less gap-scan recovery is not a pure transition and is not exercised here"
+    },
+    {
+      "requirement_id": "BRC-0155-R005",
+      "clause_lines": [58, 58],
+      "surface": "wallet-host-store",
+      "status": "checked-cohort",
+      "evidence_tier": "Vectors",
+      "command": "node test/test_receive_single_save.mjs (staged 0006)",
+      "cases": ["w15-a-duplicate-delivery", "w15-a-restart-no-hint"],
+      "actual": "duplicate delivery credits once with no extra version; a durable credit recovers without a new hint",
+      "remaining": "SPV proof-source completeness and header-store availability remain host facts",
+      "first_unmet_criterion": "none within the exercised offline scope"
+    },
+    {
+      "requirement_id": "BRC-0155-R016",
+      "clause_lines": [97, 99],
+      "surface": "wallet-host-store",
+      "status": "checked-cohort",
+      "evidence_tier": "Vectors",
+      "command": "node test/test_store_writer_exclusion.mjs; node test/test_store_writer_ownership.mjs (staged 0006)",
+      "cases": ["w15-a-w14-suite-store_writer_exclusion", "w15-a-w14-suite-store_writer_ownership",
+                "w15-a-concurrent-allocation"],
+      "actual": "kernel-arbitrated single-writer exclusion retained after 0006; concurrent allocation preserved at the barrier",
+      "remaining": "cross-device writers and network filesystems unsupported; hosts without node:sqlite fail closed",
+      "first_unmet_criterion": "cross-device/network-filesystem contention is not claimed"
+    }
+  ],
+  "cohort_counts": {
+    "reviewed": 5,
+    "eligible": 5,
+    "note": "This cohort only. No project-wide percentage is claimed."
+  },
+  "absent_or_unsupported": [
+    "malformed RCV1 bytes on the pure Bend lane (the pure transition takes a decoded state)",
+    "wallet surface for the op 59/65 corpus (no per-case wallet receipt)",
+    "W14 per-case execution receipts (migration reports execution UNKNOWN)"
+  ],
+  "host_obligations": [
+    "derive(index), scan(address), SPV proof source and header chain, clocks, pruneAgeMs, gapLimit",
+    "durable CAS store with kernel-arbitrated single-writer exclusion",
+    "power-loss durability of the data file (fsync+rename) is pre-existing and NOT RUN this sweep"
+  ]
+}

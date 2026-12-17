@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Sweep 15 bounded one-command replay (lead integration).
+
+Runs the three lanes and the retained independent checks against one verified
+consumer build. No verify.ps1, no --verdict, no network, no live wallets.
+
+    python3 -B conformance/core-wave-15/replay --build <build-dir> \
+        --manifest <manifest.json> [--full-npm]
+
+<build-dir> is a verified adapter build (js/esm, c/include, c/lib,
+c/libexec). --manifest is the build manifest JSON. --full-npm additionally
+runs the sibling's full offline npm scope on A's staged candidate.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+W14 = ROOT / "conformance/core-wave-14"
+results = []
+
+
+def run(label, argv, expect_exit=0, expect=None, cwd=ROOT):
+    r = subprocess.run([str(a) for a in argv], cwd=cwd, text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    ok = r.returncode == expect_exit and (expect is None or expect in r.stdout)
+    print(f"{'PASS' if ok else 'FAIL'} {label} exit={r.returncode}", flush=True)
+    if not ok:
+        print(r.stdout[-4000:], flush=True)
+    results.append(ok)
+    return r
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--build", type=Path, required=True)
+    ap.add_argument("--manifest", type=Path, required=True)
+    ap.add_argument("--full-npm", action="store_true")
+    args = ap.parse_args()
+    build = args.build.resolve()
+    manifest = args.manifest.resolve()
+
+    # Lane C: evidence-integrity validator and its 15 exact cases.
+    run("lane-c", [sys.executable, "-B", HERE / "C/test_validate_evidence.py"],
+        expect="VALIDATOR_TESTS_OK")
+    # Lane B: ops 59/65 on compiled Bend, public JS and independent C.
+    run("lane-b", [sys.executable, "-B", HERE / "B/b_check.py", build],
+        expect="W15_B_EXPORT_OK")
+    # Lane A: historical W12 trace on the pre-0006 series, then 0006 + nine suites.
+    run("lane-a", [sys.executable, "-B", HERE / "A/a_replay.py", build, manifest],
+        expect="W15_A_REPLAY_OK")
+    # C over B's actual outputs, one altered receipt rejected exactly.
+    run("lane-c-integration", [sys.executable, "-B", HERE / "integration_c_check.py"],
+        expect="INTEGRATION_C_OK")
+    # Retained independent checks on the same verified build.
+    run("w13-historical-failure",
+        [sys.executable, "-B", W14 / "replay.py", build, manifest, "--audit-lock"],
+        expect_exit=1, expect="COUNTEREXAMPLE both writers acknowledged version 1, Q update lost")
+    run("w14-export", [sys.executable, "-B", W14 / "export_check.py", build],
+        expect="EXPORT_OK")
+    run("native-s08-s13",
+        [sys.executable, "-B", ROOT / "conformance/core-wave-11/native_replay.py", build, manifest],
+        expect="RESULT ok")
+    run("w10-c-js-demo",
+        [sys.executable, "-B", ROOT / "conformance/core-wave-10/demo.py",
+         "--esm", build / "js/esm", "--manifest", manifest],
+        expect="RESULT ok")
+    if args.full_npm:
+        run("full-npm", ["bash", "-c",
+                         "cd .scratch/w15-a/replay-stage && npm test"],
+            expect="BRC100_OUTPUTS_OK")
+    # Inventory validator is a Windows-host step: under WSL it reports path
+    # translation artifacts, so the replay only records that it was skipped.
+    if "microsoft" in Path("/proc/version").read_text().lower():
+        print("HOST inventory-validator skipped under WSL (run on Windows: "
+              "python planning/brc-formalization/scripts/validate.py -> errors=15)")
+    else:
+        r = subprocess.run([sys.executable, "planning/brc-formalization/scripts/validate.py"],
+                           cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        m = re.search(r"errors=(\d+) warnings=(\d+)", r.stdout)
+        ok = bool(m) and m.group(1) == "15" and m.group(2) == "0"
+        print(f"{'PASS' if ok else 'FAIL'} inventory-validator errors={m.group(1) if m else '?'}", flush=True)
+        results.append(ok)
+
+    if all(results):
+        print("W15_REPLAY_OK lanes=a,b,c retained=w13,w14,native,w10")
+        return 0
+    print("W15_REPLAY_FAIL")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
