@@ -92,9 +92,11 @@ Wire contract (documented at each surface):
 
 The fresh build (`run/build-1/manifest.json`, revision `ea48767`, 23
 artifacts) was used. `B/w18_b_check.py` runs the shared corpus through
-compiled Bend, public JS and an independent C caller with an absolute worker
-path: 51/51 steps, fixed denominator, cohort guards and one mutated
-expectation rejected on each lane. Covered: prefixes 6/8/9, resume across two
+compiled Bend, public JS (`wallet.mjs`, which imports the compiled
+`wallet_core.mjs` directly) and an independent C caller (`host.c` entrypoints in
+`libbendbsv.a`, spawning the wallet worker at an absolute path): 51/51 steps,
+fixed denominator, cohort guards and one mutated expectation rejected on each
+lane. Covered: prefixes 6/8/9, resume across two
 calls, hit reset, exact stop, sparse RCV1 input, forced nonempty, nonempty
 refusal, frontier refusal, zero limit, unavailable-not-empty, truncated and
 trailing GAP1, bad observation byte, explicit 6 full range, explicit zero and

@@ -940,10 +940,12 @@ export function receiveRecover({ state, force, counter, count } = {}) {
 
 // GAP1 progress wire for op 69 (incremental BRC-155 gap completion):
 // magic "GAP1" | u8 tag (0 scanning, 1 stopped) | u64 cursor | u16 misses |
-// u16 gap_limit | u16 n_hits | per hit u64le. A stopped progress carries
-// cursor=stop, misses=0, gap_limit=0; a scanning one keeps misses < gap_limit.
-// These are wire marshals only: the stop rule and the sparse selection stay in
-// Bend (receiveGap).
+// u16 gap_limit | u16 n_hits | per hit u64le. Exact canonical form: tag is 0
+// or 1 only; a stopped progress carries cursor=stop, misses=0, gap_limit=0;
+// a scanning one keeps misses < gap_limit. The compiled Bend bridge enforces
+// the same contract, and bounds the resumed body so the u16 length cannot
+// wrap. These are wire marshals only: the stop rule and the sparse selection
+// stay in Bend (receiveGap).
 export function gapProgressBytes({ done = false, cursor, misses = 0, gapLimit = 0, hits = [] } = {}) {
   if (!isU64(cursor) || !isU32(misses) || misses > 0xffff ||
       !isU32(gapLimit) || gapLimit > 0xffff ||
@@ -971,6 +973,9 @@ export function decodeGapProgress(bytes) {
   const hits = [];
   for (let i = 0; i < count; ++i) hits.push(r.u64());
   if (!r.done()) throw new Error('trailing GAP1 bytes');
+  if (tag === 1 ? (misses !== 0 || gapLimit !== 0) : !(misses < gapLimit)) {
+    throw new Error('non-canonical GAP1 fields');
+  }
   return { done: tag === 1, cursor, misses, gapLimit, hits };
 }
 

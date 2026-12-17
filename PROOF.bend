@@ -11434,6 +11434,9 @@ def Laws.bsv_plan_cat_receive_discovery_gap_fold_stopped(stop, hits, obs, rest):
 def Laws.bsv_plan_cat_receive_discovery_gap_exact_stop():
   {==}
 
+def Laws.bsv_plan_cat_receive_discovery_gap_before_stop():
+  {==}
+
 def Laws.bsv_plan_cat_receive_discovery_gap_incomplete_cannot_finalize(next, misses, hits, gap_limit, state, frontier):
   {==}
 

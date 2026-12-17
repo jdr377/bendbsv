@@ -16148,13 +16148,20 @@ law bsv_plan_cat_receive_discovery_gap_fold_stopped:
   for +rest: +List<Rcv.GapObservation>
   {Rcv.gap_fold(Rcv.GapStopped{stop, hits}, Con{obs, rest}) == Rcv.gap_fold(Rcv.GapStopped{stop, hits}, rest) : Rcv.GapProgress}
 
-# Exact stop at the gapLimit-th consecutive miss: two prior misses and limit
-# three, so the third empty must stop at index 2 and collect nothing further.
+# Exact stop at the gapLimit-th consecutive miss: two prior misses with the
+# cursor already at index 2 and limit three, so the third empty must stop at
+# index 2 (the address just scanned, not 3) and collect nothing further.
 # (The general form over an arbitrary miss count needs an arithmetic lemma
 # that this proof format cannot rewrite into the transition; the corpus
 # covers the 6/8/9 prefixes and this closed law pins the boundary.)
 law bsv_plan_cat_receive_discovery_gap_exact_stop:
-  {Rcv.gap_step(Rcv.GapScanning{U64.U64{0, 0}, 2n, Nil{}, 3n}, Rcv.GapEmpty{}) == Rcv.GapStopped{U64.U64{0, 0}, Nil{}} : Rcv.GapProgress}
+  {Rcv.gap_step(Rcv.GapScanning{U64.U64{2, 0}, 2n, Nil{}, 3n}, Rcv.GapEmpty{}) == Rcv.GapStopped{U64.U64{2, 0}, Nil{}} : Rcv.GapProgress}
+
+# One miss short of the boundary stays scanning: the same cursor 2 with one
+# prior miss advances to index 3 and two misses, so the canonical
+# misses < gap_limit invariant still holds.
+law bsv_plan_cat_receive_discovery_gap_before_stop:
+  {Rcv.gap_step(Rcv.GapScanning{U64.U64{2, 0}, 1n, Nil{}, 3n}, Rcv.GapEmpty{}) == Rcv.GapScanning{U64.U64{3, 0}, 2n, Nil{}, 3n} : Rcv.GapProgress}
 
 # A partial scan can never publish final state.
 law bsv_plan_cat_receive_discovery_gap_incomplete_cannot_finalize:

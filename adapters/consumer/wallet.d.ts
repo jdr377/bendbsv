@@ -384,9 +384,12 @@ export declare function receiveRecover(request: {
 
 /** GAP1 wire helpers and the incremental BRC-155 gap-completion decision
  * (op 69). `gapProgressBytes` returns null on invalid structured input;
- * `decodeGapProgress` throws on malformed/truncated/trailing bytes.
- * `receiveGap` folds the supplied observations and returns either resumable
- * progress (a partial scan is never published) or the final decision. */
+ * `decodeGapProgress` throws on malformed/truncated/trailing bytes and on
+ * non-canonical fields (unknown tag, stopped with misses/gapLimit set, or
+ * scanning with misses >= gapLimit). `receiveGap` folds the supplied
+ * observations and returns either resumable progress (a partial scan is
+ * never published) or the final decision; the compiled bridge rejects the
+ * same non-canonical frames. */
 export declare function gapProgressBytes(request: {
   done?: boolean;
   cursor: bigint;
