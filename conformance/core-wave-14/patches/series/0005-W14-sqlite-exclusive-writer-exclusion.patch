@@ -1,0 +1,910 @@
+diff --git a/src/adapters/store_file_cas.mjs b/src/adapters/store_file_cas.mjs
+index 48c6aec..d0f5681 100644
+--- a/src/adapters/store_file_cas.mjs
++++ b/src/adapters/store_file_cas.mjs
+@@ -1,6 +1,5 @@
+-import crypto from 'node:crypto';
++import { createRequire } from 'node:module';
+ import fs from 'node:fs';
+-import os from 'node:os';
+ import path from 'node:path';
+ import * as wallet from '@bendbsv/core/wallet';
+ import { CasConflictError } from '../runtime/wallet_runtime.mjs';
+@@ -9,16 +8,57 @@ const toHex = (b) => Buffer.from(b).toString('hex');
+ const fromHex = (h) => Uint8Array.from(Buffer.from(h, 'hex'));
+ 
+ let _tmpSeq = 0;
+-let _lockSeq = 0;
++let _databaseSync = null;
++let _databaseSyncError = null;
++
++function loadDatabaseSync() {
++  if (_databaseSync) return _databaseSync;
++  if (_databaseSyncError) throw _databaseSyncError;
++  try {
++    const require = createRequire(import.meta.url);
++    // node:sqlite is experimental in Node 22 and emits an
++    // ExperimentalWarning on first load. Suppress exactly that warning
++    // for this synchronous require so hosts and test harnesses keep clean
++    // stderr; every other warning passes through untouched.
++    const originalEmitWarning = process.emitWarning;
++    process.emitWarning = (warning, ...rest) => {
++      const text = typeof warning === 'string' ? warning : String(warning?.message ?? '');
++      if (text.includes('SQLite is an experimental feature')) return undefined;
++      return originalEmitWarning.call(process, warning, ...rest);
++    };
++    let mod;
++    try {
++      mod = require('node:sqlite');
++    } finally {
++      process.emitWarning = originalEmitWarning;
++    }
++    if (!mod || typeof mod.DatabaseSync !== 'function') {
++      throw new Error('node:sqlite DatabaseSync unavailable');
++    }
++    _databaseSync = mod.DatabaseSync;
++    return _databaseSync;
++  } catch (err) {
++    _databaseSyncError = new StoreOwnershipError(
++      `wallet store lock requires node:sqlite (Node >= 22.5): ${err?.message ?? err}`,
++      'STORE_LOCK_UNSUPPORTED',
++    );
++    throw _databaseSyncError;
++  }
++}
++
++function isBusyError(err) {
++  return err?.errcode === 5 || err?.errcode === 6 ||
++    /database is locked|database table is locked|database is busy/i.test(err?.message ?? '');
++}
+ 
+ /**
+  * A mutation could not start because another live process owns the store.
+  * This is an explicit refusal, never a silent wait that later overwrites it.
+  */
+ export class StoreBusyError extends Error {
+-  constructor(lockPath, owner) {
+-    const who = owner && Number.isSafeInteger(owner.pid) ? `pid ${owner.pid}` : 'an unreadable owner';
+-    super(`wallet store is owned by ${who}: ${lockPath}`);
++  constructor(lockPath, owner, detail = '') {
++    const who = owner && Number.isSafeInteger(owner.pid) ? `pid ${owner.pid}` : 'another live writer';
++    super(`wallet store is owned by ${who}${detail ? ` (${detail})` : ''}: ${lockPath}`);
+     this.name = 'StoreBusyError';
+     this.code = 'STORE_BUSY';
+     this.lockPath = lockPath;
+@@ -27,87 +67,52 @@ export class StoreBusyError extends Error {
+ }
+ 
+ /**
+- * The lock file was removed or replaced while this instance held it. The
++ * This instance no longer holds (or cannot obtain) store ownership. The
+  * mutation must stop before writing rather than run without exclusion.
+  */
+ export class StoreOwnershipError extends Error {
+-  constructor(message) {
++  constructor(message, code = 'STORE_OWNERSHIP_LOST') {
+     super(message);
+     this.name = 'StoreOwnershipError';
+-    this.code = 'STORE_OWNERSHIP_LOST';
++    this.code = code;
+   }
+ }
+ 
+-function readBootId() {
+-  try {
+-    return fs.readFileSync('/proc/sys/kernel/random/boot_id', 'utf8').trim() || null;
+-  } catch {
+-    return null;
+-  }
+-}
+-
+-// Linux /proc start time (field 22) distinguishes a live owner from a reused
+-// PID. Other platforms fall back to PID existence only, which fails closed.
+-function processStartTime(pid) {
+-  try {
+-    const stat = fs.readFileSync(`/proc/${pid}/stat`, 'utf8');
+-    const close = stat.lastIndexOf(')');
+-    if (close < 0) return null;
+-    const fields = stat.slice(close + 2).trim().split(/\s+/);
+-    return fields[19] ?? null;
+-  } catch {
+-    return null;
+-  }
+-}
+-
+-function ownerIsProvablyDead(owner) {
+-  // Unknown content is never treated as stale: a human must remove it.
+-  if (!owner || owner.schema !== 1 || !Number.isSafeInteger(owner.pid) || owner.pid <= 0) return false;
+-  if (owner.hostname !== os.hostname()) return false;
+-  const bootId = readBootId();
+-  if (owner.bootId && bootId && owner.bootId !== bootId) return true;
+-  const start = processStartTime(owner.pid);
+-  if (start !== null) {
+-    if (owner.startTime == null) return false;
+-    return start !== owner.startTime;
+-  }
+-  try {
+-    process.kill(owner.pid, 0);
+-    return false;
+-  } catch (err) {
+-    return err?.code === 'ESRCH';
+-  }
+-}
+-
+-function makeOwner() {
+-  return {
+-    schema: 1,
+-    pid: process.pid,
+-    hostname: os.hostname(),
+-    bootId: readBootId(),
+-    startTime: processStartTime(process.pid),
+-    nonce: crypto.randomBytes(16).toString('hex'),
+-    createdAt: new Date().toISOString(),
+-  };
+-}
+-
+ /**
+- * Crash-safe atomic temp-file + fsync + rename CAS store for Node / Linux
+- * desktop wallets, with enforceable single-writer ownership.
++ * Crash-safe atomic temp-file + fsync + rename CAS store for Node desktop
++ * wallets, with OS-enforced single-writer exclusion.
++ *
++ * Serialization point: a successful `BEGIN EXCLUSIVE` on the permanent
++ * `<store>.lockdb` SQLite sidecar. SQLite's VFS advisory lock (POSIX fcntl
++ * locks on Linux/macOS, LockFileEx on Windows) is arbitrated by the kernel
++ * and is tied to this writer's open connection for the whole mutation,
++ * including the data rename inside `_atomicWrite`. Exactly one writer can
++ * hold it; every other writer is refused with `STORE_BUSY` at its deadline
++ * and never waits past it into an overwrite.
++ *
++ * There is no stale-lock recovery code and no lock breaking by age: no code
++ * path in this module renames, replaces or unlinks the lockdb. A killed
++ * owner's connection death releases the kernel lock automatically, so the
++ * next writer acquires cleanly once the process is gone (process-death
++ * recovery, exercised with SIGKILL). A corrupt lockdb (not a database) is
++ * refused fail-closed with its bytes untouched; manual *offline* recovery
++ * is: stop every writer, confirm none is live, remove `<store>.lockdb`
++ * (and any `-journal`/`-wal`/`-shm` sidecars), then the next writer
++ * recreates it. The lockdb file's mere existence is never ownership.
+  *
+- * Supported deployment: one local wallet directory on a local filesystem
+- * (ext4 and NTFS tested), one durable writer process at a time. Ownership is a
+- * `<store>.lock` hard link carrying pid, boot id and process start time; every
+- * mutation verifies the held inode before it writes. A lock whose owner is
+- * provably dead (same boot, same host, PID gone or start time changed) is
+- * recovered. A live or unreadable owner is refused, never broken by age. A
+- * stale lock on another host or an unreadable lock file requires operator
+- * removal; the lock path and owner record are in the error.
++ * Supported deployment: Node with `node:sqlite` (>= 22.5; exercised on
++ * Node 22.23.5 / Linux), one local wallet directory on a local filesystem,
++ * one durable writer process at a time. Hosts without `node:sqlite` fail
++ * closed with `STORE_LOCK_UNSUPPORTED` rather than falling back to a
++ * second, mutually unaware locking scheme. Shared network filesystems are
++ * unsupported (SQLite locking is unreliable there), as are cross-device
++ * writers sharing one identity (BRC-155 offers device ranges / a lease
++ * coordinator for that topology, not this store).
+  */
+ export class FileCasStore {
+   constructor(filePath, initialState = wallet.emptyWalletState(), initialMetadata = null) {
+     this.filePath = path.resolve(filePath);
+-    this._lockPath = this.filePath + '.lock';
++    this._lockPath = this.filePath + '.lockdb';
+     this._held = null;
+     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
+     if (!fs.existsSync(this.filePath)) {
+@@ -132,88 +137,58 @@ export class FileCasStore {
+     return JSON.parse(fs.readFileSync(this.filePath, 'utf-8'));
+   }
+ 
+-  _readOwner() {
+-    try {
+-      return JSON.parse(fs.readFileSync(this._lockPath, 'utf8'));
+-    } catch {
+-      return null;
+-    }
+-  }
+-
+   _acquire(waitMs = 0) {
+     if (this._held) {
+       this._held.depth += 1;
+       this._assertOwned();
+       return;
+     }
+-    const owner = makeOwner();
+-    const deadline = Date.now() + waitMs;
++    const DatabaseSync = loadDatabaseSync();
++    // A short minimum retry grace separates "lost the race at this instant"
++    // (including SQLite's shared-to-exclusive upgrade contention between
++    // two simultaneous BEGIN EXCLUSIVE attempts, where both can observe
++    // BUSY) from "a live owner holds the store": the loser retries on a
++    // fresh connection until the deadline, then is refused explicitly.
++    const deadline = Date.now() + Math.max(waitMs, 50);
+     for (;;) {
+-      const temp = `${this._lockPath}.owner.${process.pid}.${++_lockSeq}.${owner.nonce}`;
+-      const fd = fs.openSync(temp, 'wx', 0o600);
++      let db = null;
+       try {
+-        fs.writeSync(fd, JSON.stringify(owner) + '\n', 0, 'utf-8');
+-        fs.fsyncSync(fd);
+-      } finally {
+-        fs.closeSync(fd);
+-      }
+-      try {
+-        // The hard link publishes the complete owner record atomically, so a
+-        // crash can never leave a half-written lock.
+-        fs.linkSync(temp, this._lockPath);
+-        const stat = fs.statSync(this._lockPath, { bigint: true });
+-        this._held = { depth: 1, dev: stat.dev, ino: stat.ino, owner };
++        db = new DatabaseSync(this._lockPath);
++        db.exec('BEGIN EXCLUSIVE');
++        this._held = { depth: 1, db };
+         return;
+       } catch (err) {
+-        if (err?.code !== 'EEXIST') throw err;
+-      } finally {
+-        try { fs.unlinkSync(temp); } catch {}
+-      }
+-      const existing = this._readOwner();
+-      if (ownerIsProvablyDead(existing)) {
+-        this._recoverStale(existing);
+-        continue;
++        try { db?.close(); } catch {}
++        if (isBusyError(err)) {
++          if (Date.now() < deadline) {
++            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2);
++            continue;
++          }
++          throw new StoreBusyError(this._lockPath, null);
++        }
++        if (err instanceof StoreOwnershipError) throw err;
++        // Corrupt/unknown lockdb: fail closed, touch nothing. Recovery is
++        // the documented manual offline removal above, never a rename or
++        // unlink performed on behalf of a possibly live successor.
++        throw new StoreBusyError(
++          this._lockPath, null,
++          `lock file is unreadable (${err?.message ?? err}); manual offline recovery required`,
++        );
+       }
+-      if (Date.now() >= deadline) throw new StoreBusyError(this._lockPath, existing);
+-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+-    }
+-  }
+-
+-  _recoverStale(existing) {
+-    const tomb = `${this._lockPath}.stale.${process.pid}.${++_lockSeq}`;
+-    try {
+-      fs.renameSync(this._lockPath, tomb);
+-    } catch (err) {
+-      if (err?.code === 'ENOENT') return;
+-      throw err;
+-    }
+-    let moved = null;
+-    try {
+-      moved = JSON.parse(fs.readFileSync(tomb, 'utf8'));
+-    } catch {}
+-    if (existing && moved && moved.nonce === existing.nonce) {
+-      try { fs.unlinkSync(tomb); } catch {}
+-      return;
+     }
+-    // The record changed after inspection. Put it back if the path is free;
+-    // its owner verifies the inode before every write, so a failed restore is
+-    // a spurious refusal, never a second writer.
+-    try { fs.linkSync(tomb, this._lockPath); } catch {}
+-    try { fs.unlinkSync(tomb); } catch {}
+-    throw new StoreBusyError(this._lockPath, moved);
+   }
+ 
+   _assertOwned() {
+-    if (!this._held) {
++    if (!this._held || !this._held.db) {
+       throw new StoreOwnershipError('wallet store mutation requires ownership');
+     }
+-    let stat;
++    let inTransaction;
+     try {
+-      stat = fs.statSync(this._lockPath, { bigint: true });
++      inTransaction = this._held.db.isTransaction;
+     } catch {
+-      throw new StoreOwnershipError('wallet store lock disappeared during a mutation');
++      throw new StoreOwnershipError('wallet store ownership check failed during a mutation');
+     }
+-    if (stat.dev !== this._held.dev || stat.ino !== this._held.ino) {
++    if (inTransaction === false) {
+       throw new StoreOwnershipError('wallet store ownership changed during a mutation');
+     }
+   }
+@@ -224,10 +199,13 @@ export class FileCasStore {
+     held.depth -= 1;
+     if (held.depth > 0) return;
+     this._held = null;
++    // Release is transaction rollback + close on the permanent lockdb.
++    // There is deliberately no unlink (and no check-then-unlink window):
++    // the lockdb path and inode are never removed or replaced by this code.
+     try {
+-      const stat = fs.statSync(this._lockPath, { bigint: true });
+-      if (stat.dev === held.dev && stat.ino === held.ino) fs.unlinkSync(this._lockPath);
++      if (held.db.isTransaction) held.db.exec('ROLLBACK');
+     } catch {}
++    try { held.db.close(); } catch {}
+   }
+ 
+   _withWriteLock(fn, waitMs = 0) {
+diff --git a/test/test_store_writer_exclusion.mjs b/test/test_store_writer_exclusion.mjs
+new file mode 100755
+index 0000000..3adf0c1
+--- /dev/null
++++ b/test/test_store_writer_exclusion.mjs
+@@ -0,0 +1,465 @@
++#!/usr/bin/env node
++// Sweep 14: deterministic writer-exclusion schedules for FileCasStore.
++//
++// The W13 hard-link lock let a stale recoverer rename a live successor's
++// lock (conformance/core-wave-13/audit-lock-adoption.mjs). The W14 design
++// removes that actor entirely: ownership is a kernel-arbitrated
++// BEGIN EXCLUSIVE on the permanent <store>.lockdb, held across the whole
++// mutation including the data rename, and no code path renames, replaces
++// or unlinks the lockdb. Barriers below are placed at the corresponding
++// W14 decision points:
++//   - stale observer resumes its acquire attempt while P holds;
++//   - successor attempts while P is paused after the last ownership
++//     check, immediately before the data rename;
++//   - successor attempts while P is paused at release, before rollback;
++//   - two recoverers after a SIGKILLed owner, then a recoverer that is
++//     itself killed while holding.
++// Every child is joined; its exit code, signal, stderr and last completed
++// barrier are asserted or recorded, never inferred from a timeout.
++import fs from 'node:fs';
++import os from 'node:os';
++import path from 'node:path';
++import { spawn } from 'node:child_process';
++import { once } from 'node:events';
++import { fileURLToPath } from 'node:url';
++import { FileCasStore } from '../index.mjs';
++
++const SELF = fileURLToPath(import.meta.url);
++const WAIT_LIMIT_MS = 60000;
++
++const check = (id, condition, detail = '') => {
++  const line = `${condition ? 'PASS' : 'FAIL'} ${id}${detail ? ' ' + detail : ''}`;
++  console.log(line);
++  if (!condition) throw new Error(line);
++};
++
++async function waitForFile(file, label) {
++  const limit = Date.now() + WAIT_LIMIT_MS;
++  while (!fs.existsSync(file)) {
++    if (Date.now() > limit) throw new Error(`barrier timeout waiting for ${label || file}`);
++    await new Promise((resolve) => setTimeout(resolve, 5));
++  }
++}
++
++function waitSyncFor(file) {
++  const limit = Date.now() + WAIT_LIMIT_MS;
++  const wait = new Int32Array(new SharedArrayBuffer(4));
++  while (!fs.existsSync(file)) {
++    if (Date.now() > limit) throw new Error(`sync barrier timeout waiting for ${file}`);
++    Atomics.wait(wait, 0, 0, 5);
++  }
++}
++
++function spawnChild(args) {
++  return spawn(process.execPath, [SELF, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
++}
++
++async function collect(child) {
++  let stdout = '';
++  let stderr = '';
++  child.stdout.on('data', (chunk) => { stdout += chunk; });
++  child.stderr.on('data', (chunk) => { stderr += chunk; });
++  const [code, signal] = await once(child, 'exit');
++  return { code, signal, stdout: stdout.trim(), stderr: stderr.trim() };
++}
++
++const unexpectedStderr = (row) => row.stderr.split('\n').filter((line) =>
++  line && !line.includes('ExperimentalWarning') && !line.includes('trace-warnings')).join(' | ');
++
++function lockIno(file) {
++  const stat = fs.statSync(file + '.lockdb', { bigint: true });
++  return `${stat.dev}:${stat.ino}`;
++}
++
++async function childMain(mode, args) {
++  const [file, directory, name] = args;
++  const store = new FileCasStore(file);
++
++  if (mode === 'hold-write') {
++    const original = store._atomicWrite.bind(store);
++    let paused = false;
++    store._atomicWrite = (record) => {
++      if (!paused) {
++        paused = true;
++        fs.writeFileSync(path.join(directory, `holding.${name}`), '1');
++        waitSyncFor(path.join(directory, 'release'));
++      }
++      return original(record);
++    };
++    const before = store.load();
++    const version = store.commitCas(before.version, before.stateBytes, [{ kind: name }],
++      { ...before.metadata, writer: name });
++    console.log(`DONE name=${name} op=commit version=${version}`);
++    return;
++  }
++
++  if (mode === 'hold-rename') {
++    const target = path.resolve(file);
++    const realRename = fs.renameSync.bind(fs);
++    let paused = false;
++    fs.renameSync = (from, to, ...rest) => {
++      if (!paused && String(to) === target) {
++        paused = true;
++        fs.writeFileSync(path.join(directory, `at-rename.${name}`), '1');
++        waitSyncFor(path.join(directory, 'release-rename'));
++      }
++      return realRename(from, to, ...rest);
++    };
++    const before = store.load();
++    const version = store.commitCas(before.version, before.stateBytes, [{ kind: name }],
++      { ...before.metadata, writer: name });
++    console.log(`DONE name=${name} op=commit version=${version}`);
++    return;
++  }
++
++  if (mode === 'hold-release') {
++    const originalRelease = store._release.bind(store);
++    let paused = false;
++    store._release = () => {
++      if (!paused) {
++        paused = true;
++        fs.writeFileSync(path.join(directory, `at-release.${name}`), '1');
++        waitSyncFor(path.join(directory, 'release-now'));
++      }
++      return originalRelease();
++    };
++    const before = store.load();
++    const version = store.commitCas(before.version, before.stateBytes, [{ kind: name }],
++      { ...before.metadata, writer: name });
++    console.log(`DONE name=${name} op=commit version=${version}`);
++    return;
++  }
++
++  if (mode === 'stale') {
++    const before = store.load();
++    fs.writeFileSync(path.join(directory, `stale-read.${name}.json`),
++      JSON.stringify({ version: before.version, writer: before.metadata?.writer ?? null }));
++    await waitForFile(path.join(directory, 'go-stale'), 'go-stale');
++    try {
++      const version = store.commitCas(before.version, before.stateBytes, [{ kind: name }],
++        { ...before.metadata, writer: name });
++      console.log(`STALE name=${name} ok=true version=${version}`);
++    } catch (error) {
++      console.log(`STALE name=${name} ok=false code=${error?.code ?? error?.name}`);
++    }
++    return;
++  }
++
++  if (mode === 'read-contend' || mode === 'read-contend-nolock') {
++    if (mode === 'read-contend-nolock') {
++      // Failing control: exclusion explicitly disabled in this child only.
++      store._withWriteLock = (fn) => fn();
++      store._assertOwned = () => {};
++    }
++    const before = store.load();
++    fs.writeFileSync(path.join(directory, `read.${name}.json`),
++      JSON.stringify({ version: before.version }));
++    await waitForFile(path.join(directory, 'go'), 'go');
++    try {
++      const version = store.commitCas(before.version, before.stateBytes, [{ kind: name }],
++        { ...before.metadata, writer: name });
++      console.log(`RESULT name=${name} ok=true version=${version}`);
++    } catch (error) {
++      console.log(`RESULT name=${name} ok=false code=${error?.code ?? error?.name}`);
++    }
++    return;
++  }
++
++  if (mode === 'refuse-commit') {
++    const before = store.load();
++    try {
++      const version = store.commitCas(before.version, before.stateBytes, [{ kind: name }],
++        { ...before.metadata, writer: name });
++      console.log(`UNEXPECTED name=${name} ok=true version=${version}`);
++      process.exitCode = 9;
++    } catch (error) {
++      console.log(`REFUSED name=${name} code=${error?.code ?? error?.name}`);
++    }
++    return;
++  }
++
++  if (mode === 'refuse-deliver') {
++    try {
++      store.markDelivered(1);
++      console.log(`UNEXPECTED name=${name} deliver ok=true`);
++      process.exitCode = 9;
++    } catch (error) {
++      console.log(`REFUSED name=${name} code=${error?.code ?? error?.name}`);
++    }
++    return;
++  }
++
++  if (mode === 'retry-commit') {
++    const before = store.load();
++    const version = store.commitCas(before.version, before.stateBytes, [{ kind: name }],
++      { ...before.metadata, writer: name });
++    console.log(`RETRY name=${name} ok=true version=${version}`);
++    return;
++  }
++
++  if (mode === 'retry-deliver') {
++    store.markDelivered(1);
++    console.log(`RETRY name=${name} op=deliver ok=true`);
++    return;
++  }
++
++  throw new Error(`unknown child mode ${mode}`);
++}
++
++async function joined(child, label) {
++  const row = await collect(child);
++  check(`w14-${label}-joined`, row.signal === null,
++    `${label} code=${row.code} signal=${row.signal} stderr=${JSON.stringify(unexpectedStderr(row))} out=${JSON.stringify(row.stdout)}`);
++  return row;
++}
++
++async function parentMain() {
++  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'bendbsv-store-exclusion-'));
++  try {
++    // S1: adapted stale-recoverer schedule. A stale observer that read v0
++    // resumes its acquire attempt while P holds the store mid-write; Q
++    // also attempts. Both must be refused explicitly; neither may
++    // displace P's ownership. P commits v1; stale fresh-retries to v2.
++    {
++      const file = path.join(root, 'stale.json');
++      const barrier = path.join(root, 'stale.d');
++      fs.mkdirSync(barrier);
++      const seed = new FileCasStore(file, undefined, { keep: 'seed', counter: 7 });
++      const inoBefore = lockIno(file);
++      const staleChild = spawnChild(['stale', file, barrier, 'stale']);
++      const staleDone = collect(staleChild);
++      await waitForFile(path.join(barrier, 'stale-read.stale.json'), 'stale read');
++      const pChild = spawnChild(['hold-write', file, barrier, 'P']);
++      const pDone = collect(pChild);
++      await waitForFile(path.join(barrier, 'holding.P'), 'P holds');
++      check('w14-stale-p-holds', seed.load().version === 0);
++      fs.writeFileSync(path.join(barrier, 'go-stale'), '1');
++      const staleRow = await staleDone;
++      check('w14-stale-resumed-refused',
++        staleRow.code === 0 && /STALE name=stale ok=false code=STORE_BUSY/.test(staleRow.stdout),
++        staleRow.stdout || staleRow.stderr);
++      check('w14-stale-no-write-while-held', seed.load().version === 0);
++      const qRow = await joined(spawnChild(['refuse-commit', file, barrier, 'Q']), 'stale-q');
++      check('w14-stale-q-refused', qRow.code === 0 && /REFUSED name=Q code=STORE_BUSY/.test(qRow.stdout),
++        qRow.stdout);
++      check('w14-stale-foreign-lock-intact',
++        lockIno(file) === inoBefore && !fs.existsSync(file + '.lock'),
++        `ino ${lockIno(file)} vs ${inoBefore}`);
++      fs.writeFileSync(path.join(barrier, 'release'), '1');
++      const pRow = await pDone;
++      check('w14-stale-p-commits', pRow.code === 0 && /DONE name=P op=commit version=1/.test(pRow.stdout),
++        pRow.stdout);
++      const retryRow = await joined(spawnChild(['retry-commit', file, barrier, 'stale']), 'stale-retry');
++      check('w14-stale-fresh-retry', retryRow.code === 0 && /RETRY name=stale ok=true version=2/.test(retryRow.stdout),
++        retryRow.stdout);
++      const final = seed.load();
++      check('w14-stale-durable-both',
++        final.version === 2 && final.metadata?.writer === 'stale' && final.metadata?.keep === 'seed' &&
++          final.metadata?.counter === 7 &&
++          final.outbox.map((e) => e.kind).join(',') === 'P,stale' &&
++          new Set(final.outbox.map((e) => e.id)).size === 2,
++        JSON.stringify({ version: final.version, metadata: final.metadata, kinds: final.outbox.map((e) => e.kind) }));
++    }
++
++    // S2: successor attempts after P's last ownership check, paused
++    // immediately before the data rename. The held transaction spans the
++    // rename, so Q is refused and P's commit lands first.
++    {
++      const file = path.join(root, 'rename.json');
++      const barrier = path.join(root, 'rename.d');
++      fs.mkdirSync(barrier);
++      const seed = new FileCasStore(file, undefined, { keep: 'seed2' });
++      const pChild = spawnChild(['hold-rename', file, barrier, 'P']);
++      const pDone = collect(pChild);
++      await waitForFile(path.join(barrier, 'at-rename.P'), 'P at rename');
++      const qRow = await joined(spawnChild(['refuse-commit', file, barrier, 'Q']), 'rename-q');
++      check('w14-rename-contender-refused',
++        qRow.code === 0 && /REFUSED name=Q code=STORE_BUSY/.test(qRow.stdout), qRow.stdout);
++      check('w14-rename-no-write-yet', seed.load().version === 0);
++      fs.writeFileSync(path.join(barrier, 'release-rename'), '1');
++      const pRow = await pDone;
++      check('w14-rename-owner-commits', pRow.code === 0 && /DONE name=P op=commit version=1/.test(pRow.stdout),
++        pRow.stdout);
++      const retryRow = await joined(spawnChild(['retry-commit', file, barrier, 'Q']), 'rename-retry');
++      const final = seed.load();
++      check('w14-rename-retry-preserves-both',
++        retryRow.code === 0 && final.version === 2 && final.metadata?.keep === 'seed2' &&
++          final.outbox.map((e) => e.kind).join(',') === 'P,Q',
++        JSON.stringify({ retry: retryRow.stdout, kinds: final.outbox.map((e) => e.kind) }));
++    }
++
++    // S3: successor attempts while P is paused at release, before the
++    // rollback/close. W14 release has no unlink step at all: the
++    // permanent lockdb inode must be identical before and after.
++    {
++      const file = path.join(root, 'release.json');
++      const barrier = path.join(root, 'release.d');
++      fs.mkdirSync(barrier);
++      const seed = new FileCasStore(file, undefined, { keep: 'seed3' });
++      const inoBefore = lockIno(file);
++      const pChild = spawnChild(['hold-release', file, barrier, 'P']);
++      const pDone = collect(pChild);
++      await waitForFile(path.join(barrier, 'at-release.P'), 'P at release');
++      check('w14-release-data-already-committed', seed.load().version === 1);
++      const qRow = await joined(spawnChild(['refuse-commit', file, barrier, 'Q']), 'release-q');
++      check('w14-release-contender-refused',
++        qRow.code === 0 && /REFUSED name=Q code=STORE_BUSY/.test(qRow.stdout), qRow.stdout);
++      check('w14-release-lockdb-intact', lockIno(file) === inoBefore);
++      fs.writeFileSync(path.join(barrier, 'release-now'), '1');
++      const pRow = await pDone;
++      check('w14-release-owner-done', pRow.code === 0 && /version=1/.test(pRow.stdout), pRow.stdout);
++      check('w14-release-no-unlink-window',
++        lockIno(file) === inoBefore && !fs.existsSync(file + '.lock') && !fs.existsSync(file + '.lockdb-journal'));
++      const retryRow = await joined(spawnChild(['retry-commit', file, barrier, 'Q']), 'release-retry');
++      const final = seed.load();
++      check('w14-release-retry-preserves-both',
++        retryRow.code === 0 && final.version === 2 && final.metadata?.keep === 'seed3' &&
++          final.outbox.map((e) => e.kind).join(',') === 'P,Q');
++    }
++
++    // S4: killed owner, then two simultaneous recoverers, then a
++    // recoverer that is itself killed while holding. Recovery needs no
++    // stale-file handling: each death releases the kernel lock.
++    {
++      const file = path.join(root, 'death.json');
++      const barrier = path.join(root, 'death.d');
++      fs.mkdirSync(barrier);
++      const seed = new FileCasStore(file, undefined, { keep: 'seed4' });
++      const inoBefore = lockIno(file);
++      const holder = spawnChild(['hold-write', file, barrier, 'killed']);
++      const holderDone = collect(holder);
++      await waitForFile(path.join(barrier, 'holding.killed'), 'killed holds');
++      holder.kill('SIGKILL');
++      const killed = await holderDone;
++      check('w14-death-holder-killed',
++        killed.signal === 'SIGKILL' && killed.code === null &&
++          fs.existsSync(path.join(barrier, 'holding.killed')),
++        `code=${killed.code} signal=${killed.signal} stderr=${JSON.stringify(unexpectedStderr(killed))} lastBarrier=holding.killed`);
++      check('w14-death-no-write', seed.load().version === 0);
++      check('w14-death-lockdb-intact', lockIno(file) === inoBefore);
++
++      const recBarrier = path.join(root, 'death-rec.d');
++      fs.mkdirSync(recBarrier);
++      const recChildren = ['R1', 'R2'].map((name) => spawnChild(['read-contend', file, recBarrier, name]));
++      const recDone = recChildren.map((c) => collect(c));
++      for (const name of ['R1', 'R2']) await waitForFile(path.join(recBarrier, `read.${name}.json`), `recoverer ${name} read`);
++      fs.writeFileSync(path.join(recBarrier, 'go'), '1');
++      const recResults = await Promise.all(recDone);
++      const parsed = recResults.map((row) => {
++        const line = row.stdout.split('\n').find((l) => l.startsWith('RESULT'));
++        return Object.fromEntries((line ?? '').split(' ').slice(1).map((f) => f.split('=')));
++      });
++      const winners = parsed.filter((r) => r.ok === 'true');
++      const losers = parsed.filter((r) => r.ok === 'false');
++      check('w14-death-two-recoverers-exactly-one',
++        recResults.every((r) => r.signal === null) && winners.length === 1 && losers.length === 1 &&
++          ['STORE_BUSY', 'CAS_CONFLICT'].includes(losers[0].code),
++        JSON.stringify(parsed));
++      check('w14-death-durable-winner',
++        seed.load().version === 1 && seed.load().metadata?.writer === winners[0].name);
++      const loserRetry = await joined(
++        spawnChild(['retry-commit', file, recBarrier, losers[0].name]), 'death-loser-retry');
++      check('w14-death-loser-retry-preserves-both',
++        loserRetry.code === 0 && seed.load().version === 2 &&
++          new Set(seed.load().outbox.map((e) => e.id)).size === 2 && seed.load().metadata?.keep === 'seed4',
++        loserRetry.stdout);
++
++      // Recovery itself dies: a post-recovery holder is killed mid-write;
++      // the next writer still acquires cleanly and nothing is lost.
++      const rec2Barrier = path.join(root, 'death-rec2.d');
++      fs.mkdirSync(rec2Barrier);
++      const holder2 = spawnChild(['hold-write', file, rec2Barrier, 'rec-killed']);
++      const holder2Done = collect(holder2);
++      await waitForFile(path.join(rec2Barrier, 'holding.rec-killed'), 'second holder holds');
++      holder2.kill('SIGKILL');
++      const killed2 = await holder2Done;
++      check('w14-death-recoverer-killed',
++        killed2.signal === 'SIGKILL' && killed2.code === null &&
++          unexpectedStderr(killed2) === '',
++        `code=${killed2.code} signal=${killed2.signal} stderr=${JSON.stringify(unexpectedStderr(killed2))} lastBarrier=holding.rec-killed`);
++      const survivorRow = await joined(spawnChild(['retry-commit', file, rec2Barrier, 'survivor']), 'death-survivor');
++      const final = seed.load();
++      check('w14-death-survivor-commits',
++        survivorRow.code === 0 && /version=3/.test(survivorRow.stdout) && final.version === 3 &&
++          final.outbox.length === 3 && new Set(final.outbox.map((e) => e.id)).size === 3 &&
++          lockIno(file) === inoBefore,
++        JSON.stringify({ out: survivorRow.stdout, kinds: final.outbox.map((e) => e.kind) }));
++    }
++
++    // S5: allocation (holder commit) races delivery (markDelivered) and a
++    // credit commit. Both contenders are refused while the allocation
++    // holds; fresh retries preserve every entry and the delivered flag.
++    {
++      const file = path.join(root, 'race3.json');
++      const barrier = path.join(root, 'race3.d');
++      fs.mkdirSync(barrier);
++      const seed = new FileCasStore(file, undefined, { keep: 'seed5' });
++      seed.commitCas(0, seed.load().stateBytes, [{ kind: 'pending' }], { keep: 'seed5' });
++      const holder = spawnChild(['hold-write', file, barrier, 'alloc']);
++      const holderDone = collect(holder);
++      await waitForFile(path.join(barrier, 'holding.alloc'), 'alloc holds');
++      const creditRow = await joined(spawnChild(['refuse-commit', file, barrier, 'credit']), 'race3-credit');
++      check('w14-race3-credit-refused',
++        creditRow.code === 0 && /REFUSED name=credit code=STORE_BUSY/.test(creditRow.stdout), creditRow.stdout);
++      const deliverRow = await joined(spawnChild(['refuse-deliver', file, barrier, 'deliver']), 'race3-deliver');
++      check('w14-race3-delivery-refused',
++        deliverRow.code === 0 && /REFUSED name=deliver code=STORE_BUSY/.test(deliverRow.stdout), deliverRow.stdout);
++      check('w14-race3-no-write-while-held', seed.load().version === 1 && seed.load().outbox[0].delivered === false);
++      fs.writeFileSync(path.join(barrier, 'release'), '1');
++      const allocRow = await holderDone;
++      check('w14-race3-alloc-commits', allocRow.code === 0 && /op=commit version=2/.test(allocRow.stdout),
++        allocRow.stdout);
++      const creditRetry = await joined(spawnChild(['retry-commit', file, barrier, 'credit']), 'race3-credit-retry');
++      check('w14-race3-credit-retry', creditRetry.code === 0 && /version=3/.test(creditRetry.stdout),
++        creditRetry.stdout);
++      const deliverRetry = await joined(spawnChild(['retry-deliver', file, barrier, 'deliver']), 'race3-deliver-retry');
++      const final = seed.load();
++      const finalRaw = JSON.parse(fs.readFileSync(file, 'utf8'));
++      check('w14-race3-all-preserved',
++        deliverRetry.code === 0 && final.version === 3 && final.metadata?.keep === 'seed5' &&
++          final.outbox.map((e) => e.kind).join(',') === 'pending,alloc,credit' &&
++          final.outbox[0].delivered === true && final.outbox[1].delivered === false &&
++          final.outbox[2].delivered === false &&
++          new Set(final.outbox.map((e) => e.id)).size === 3 && finalRaw.nextOutboxId === 4,
++        JSON.stringify(final.outbox));
++    }
++
++    // S6: failing control with exclusion disabled (child-local bypass of
++    // _withWriteLock/_assertOwned only). Both writers read v0 and both
++    // acknowledge v1; exactly one update survives. This reproduces the
++    // historical failure shape and proves the barriers above are
++    // sensitive to the lock, not to scheduling luck.
++    {
++      const file = path.join(root, 'control.json');
++      const barrier = path.join(root, 'control.d');
++      fs.mkdirSync(barrier);
++      const seed = new FileCasStore(file, undefined, { keep: 'seed6' });
++      const children = ['A', 'B'].map((name) =>
++        spawnChild(['read-contend-nolock', file, barrier, name]));
++      const done = children.map((c) => collect(c));
++      for (const name of ['A', 'B']) await waitForFile(path.join(barrier, `read.${name}.json`), `control ${name} read`);
++      fs.writeFileSync(path.join(barrier, 'go'), '1');
++      const results = await Promise.all(done);
++      const acks = results.map((row) => row.stdout).join('\n');
++      const final = seed.load();
++      check('w14-control-disabled-double-ack',
++        results.every((r) => r.code === 0 && r.signal === null) &&
++          (acks.match(/ok=true version=1/g) ?? []).length === 2,
++        acks);
++      check('w14-control-disabled-one-lost',
++        final.version === 1 && final.outbox.length === 1,
++        `durable version=${final.version} kinds=${final.outbox.map((e) => e.kind).join(',')}`);
++      console.log(`CONTROL disabled-exclusion both-acknowledged=1 durable-writer=${final.metadata?.writer} lost-update-reproduced`);
++    }
++
++    console.log('STORE_WRITER_EXCLUSION_OK stale=refused rename=held-across release=no-unlink death=kernel-released-twice race3=preserved control=double-ack-reproduced');
++  } finally {
++    fs.rmSync(root, { recursive: true, force: true });
++  }
++}
++
++if (process.argv[2]) {
++  await childMain(process.argv[2], process.argv.slice(3));
++} else {
++  await parentMain();
++}
+diff --git a/test/test_store_writer_ownership.mjs b/test/test_store_writer_ownership.mjs
+index 8c7b6e3..7b73ad8 100644
+--- a/test/test_store_writer_ownership.mjs
++++ b/test/test_store_writer_ownership.mjs
+@@ -1,5 +1,6 @@
+ #!/usr/bin/env node
+-// Sweep 13 W02/W03: enforceable single-writer ownership for FileCasStore.
++// Sweep 13 W02/W03, adapted in Sweep 14: enforceable single-writer ownership
++// for FileCasStore via kernel-arbitrated BEGIN EXCLUSIVE on <store>.lockdb.
+ // Every scenario uses disposable synthetic metadata and bounded child
+ // processes. Contention is arranged with barriers, not sleeps or serialized
+ // child execution.
+@@ -205,7 +206,9 @@ async function parentMain() {
+           new FileCasStore(file).load().version === 0);
+       check('w03-init-race-no-owner-residue',
+         !fs.existsSync(file + '.lock') &&
+-          fs.readdirSync(path.dirname(file)).every((name) => !name.includes('.owner.')));
++          fs.readdirSync(path.dirname(file)).every((name) => !name.includes('.owner.') &&
++            !name.endsWith('.lockdb-journal') && !name.endsWith('.lockdb-wal') && !name.endsWith('.lockdb-shm')),
++        'permanent .lockdb may remain; no transient lock sidecars');
+     }
+ 
+     // W03: same-version contention in both spawn orders. Both processes read
+@@ -241,7 +244,9 @@ async function parentMain() {
+         final.outbox.map((row) => row.kind).join(',') === 'owner,contender' &&
+           new Set(final.outbox.map((row) => row.id)).size === 2);
+       check('w03-held-no-duplicate-allocation', finalRaw.nextOutboxId === 3);
+-      check('w03-held-lock-released', !fs.existsSync(file + '.lock'));
++      check('w03-held-lock-released',
++        !fs.existsSync(file + '.lock') && !fs.existsSync(file + '.lockdb-journal') &&
++          fs.statSync(file + '.lockdb').isFile());
+     }
+ 
+     // W03: markDelivered contends with a normal wallet commit; neither the
+@@ -271,8 +276,12 @@ async function parentMain() {
+       check('w03-deliver-version', final.version === 2, `version=${final.version}`);
+     }
+ 
+-    // W03: process death. A killed owner leaves a lock that is recovered only
+-    // after its PID is provably gone; the next mutation succeeds.
++    // W03 (adapted for W14): process death. The permanent lockdb remains,
++    // but the kernel releases the dead writer's SQLite lock when its
++    // connection dies; the next mutation acquires without any file being
++    // renamed, replaced or unlinked. Child status, signal, stderr and the
++    // last completed barrier are recorded and asserted, never inferred
++    // from a timeout or an empty stream.
+     {
+       const file = path.join(root, 'death.json');
+       const barrier = path.join(root, 'death.d');
+@@ -281,22 +290,36 @@ async function parentMain() {
+       const child = spawnChild(['hold-until-killed', file, barrier, 'killed']);
+       const done = collect(child);
+       await waitForFile(path.join(barrier, 'holding.killed'), 'killed holds');
+-      check('w03-death-lock-present', fs.existsSync(file + '.lock'));
+-      child.kill();
++      const lockStatBefore = fs.statSync(file + '.lockdb', { bigint: true });
++      check('w03-death-lock-present', fs.existsSync(file + '.lockdb'));
++      child.kill('SIGKILL');
+       const result = await done;
++      const unexpectedStderr = result.stderr.split('\n').filter((line) =>
++        line && !line.includes('ExperimentalWarning') && !line.includes('trace-warnings'));
+       check('w03-death-child-terminated', result.code !== 0 || result.signal != null,
++        `code=${result.code} signal=${result.signal} stderr=${JSON.stringify(result.stderr)} lastBarrier=holding.killed`);
++      check('w03-death-child-signal', result.signal === 'SIGKILL',
+         `code=${result.code} signal=${result.signal}`);
+-      check('w03-death-lock-survives-crash', fs.existsSync(file + '.lock'));
++      check('w03-death-no-unexpected-stderr', unexpectedStderr.length === 0,
++        JSON.stringify(unexpectedStderr));
++      check('w03-death-last-barrier', fs.existsSync(path.join(barrier, 'holding.killed')));
++      check('w03-death-lock-survives-crash', fs.existsSync(file + '.lockdb'));
+       const recovered = seed.commitCas(0, seed.load().stateBytes, [], { writer: 'survivor' });
+       check('w03-death-ownership-recovered', recovered === 1);
+-      check('w03-death-lock-cleared', !fs.existsSync(file + '.lock'));
++      const lockStatAfter = fs.statSync(file + '.lockdb', { bigint: true });
++      check('w03-death-lock-cleared', !fs.existsSync(file + '.lock') &&
++        lockStatAfter.dev === lockStatBefore.dev && lockStatAfter.ino === lockStatBefore.ino &&
++        !fs.existsSync(file + '.lockdb-journal'),
++        'kernel released the lock; the permanent lockdb inode was never removed or replaced');
+     }
+ 
+-    // W03: an unreadable lock is refused, not broken by age.
++    // W03 (adapted for W14): an unreadable (corrupt) lockdb is refused
++    // fail-closed; its bytes are untouched. Only manual offline recovery
++    // (no live writer; operator removes the lockdb) unblocks.
+     {
+       const file = path.join(root, 'garbage-lock.json');
+       const seed = new FileCasStore(file);
+-      fs.writeFileSync(file + '.lock', 'not an owner record');
++      fs.writeFileSync(file + '.lockdb', 'not a database');
+       let refused = null;
+       try {
+         seed.commitCas(0, seed.load().stateBytes);
+@@ -305,12 +328,12 @@ async function parentMain() {
+       }
+       check('w03-unreadable-lock-refused', refused instanceof StoreBusyError, refused?.name);
+       check('w03-unreadable-lock-not-stolen',
+-        seed.load().version === 0 && fs.readFileSync(file + '.lock', 'utf8') === 'not an owner record');
+-      fs.unlinkSync(file + '.lock');
++        seed.load().version === 0 && fs.readFileSync(file + '.lockdb', 'utf8') === 'not a database');
++      fs.unlinkSync(file + '.lockdb');
+       check('w03-manual-recovery-unblocks', seed.commitCas(0, seed.load().stateBytes) === 1);
+     }
+ 
+-    console.log('STORE_WRITER_OK init=single-document contention=explicit-refusal owner=inode-checked death=recovered markDelivered=preserved allocation=unique');
++    console.log('STORE_WRITER_OK init=single-document contention=explicit-refusal owner=sqlite-exclusive death=kernel-released markDelivered=preserved allocation=unique');
+   } finally {
+     fs.rmSync(root, { recursive: true, force: true });
+   }

@@ -1,0 +1,383 @@
+{
+  "corpus_id": "sweep14-brc155-unsee-prune-deep",
+  "pin": {
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc"
+  },
+  "notes": [
+    "Expected decoded fields below are derived by hand from the pinned BRC-155 clauses cited per case, not captured from any implementation output.",
+    "seen entries are outpoint strings '<64-hex txid>.<vout>'; on the wire a seen outpoint is the UTF-8 bytes of that string inside RCV1 (enc_blobs).",
+    "ingestion: 0 = verification failed, 1 = persistence failed, 2 = internalized durably (host supplies 2 only after durable internalize).",
+    "Derived local policy (not BRC-155 text): a stale+funded+active prune entry without InternalizedDurably discards the whole prune candidate; unsee of a present mark on a pruned entry resurrects it to active (pure transition + R012 laws); flag-list length mismatch discards the prune candidate unchanged."
+  ],
+  "cases": [
+    {
+      "id": "x14-unsee-positive",
+      "requirement_id": "BRC-0155-R012",
+      "op": "unsee",
+      "index": 0,
+      "outpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0",
+      "input": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": true, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] },
+          { "index": 2, "active": false, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] },
+          { "index": 2, "active": false, "seen": [] }
+        ]
+      },
+      "note": "BRC-155 line 70: unsee reverses the seen mark for the target only; the unrelated entry's mark is preserved."
+    },
+    {
+      "id": "x14-unsee-absent-duplicate",
+      "requirement_id": "BRC-0155-R012",
+      "op": "unsee",
+      "index": 0,
+      "outpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0",
+      "input": {
+        "next_index": 2,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] }
+        ]
+      },
+      "expected": {
+        "next_index": 2,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] }
+        ]
+      },
+      "note": "Duplicate unsee of an absent mark changes nothing and creates no phantom (line 70; duplicate returns no-op)."
+    },
+    {
+      "id": "x14-unsee-wrong-target",
+      "requirement_id": "BRC-0155-R012",
+      "op": "unsee",
+      "index": 1,
+      "outpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0",
+      "input": {
+        "next_index": 2,
+        "entries": [
+          { "index": 0, "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": true, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] }
+        ]
+      },
+      "expected": {
+        "next_index": 2,
+        "entries": [
+          { "index": 0, "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": true, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] }
+        ]
+      },
+      "note": "Wrong target: the outpoint is seen at index 0, not at the addressed index 1; no mark is reversed anywhere."
+    },
+    {
+      "id": "x14-unsee-pruned-resurrects",
+      "requirement_id": "BRC-0155-R012",
+      "op": "unsee",
+      "index": 2,
+      "outpoint": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2",
+      "input": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": ["cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2"] }
+        ]
+      },
+      "expected": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Derived transition behavior (Rcv.unsee_entry present case; laws bsv_av1e_brc155_unsee_*): unseeing a present mark on a pruned entry clears it and resurrects the entry so discover can re-check it."
+    },
+    {
+      "id": "x14-unsee-malformed-state",
+      "requirement_id": "BRC-0155-R012",
+      "op": "unsee",
+      "index": 0,
+      "outpoint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0",
+      "input_hex": "524356310300",
+      "expected_error": "bad-argument",
+      "surfaces": { "bend": "na-byte-decode" },
+      "note": "Malformed/truncated RCV1 state bytes are refused with a typed error and adopt nothing (JS surface status bad-argument; C surface any nonzero bendbsv_status with no output). The byte-decode boundary does not exist in the pure Bend lane. The wallet runtime's adoption layer maps altered replies to invalid-format (W13 i04-unsee-altered-refused); that is a different layer."
+    },
+    {
+      "id": "x14-prune-retires-stale-unfunded",
+      "requirement_id": "BRC-0155-R009",
+      "op": "prune",
+      "stale": [true, false, false, false],
+      "funded": [false, false, false, false],
+      "ingestion": 0,
+      "input": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "note": "BRC-155 line 67: stale (fresh scan confirms no live UTXOs) + unfunded retires by status flip only; seen marks and entries are never deleted."
+    },
+    {
+      "id": "x14-prune-absorbs-stale-funded",
+      "requirement_id": "BRC-0155-R009",
+      "op": "prune",
+      "stale": [true, false, false, false],
+      "funded": [true, false, false, false],
+      "ingestion": 2,
+      "input": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Line 67: an address still holding live UTXOs is internalized (absorbed) and kept active; pruning never strands a just-observed deposit. Recording the seen mark is the discover step after durable internalize, not prune itself."
+    },
+    {
+      "id": "x14-prune-funded-not-durable-blocks-all",
+      "requirement_id": "BRC-0155-R009",
+      "op": "prune",
+      "stale": [true, true, false, false],
+      "funded": [false, true, false, false],
+      "ingestion": 0,
+      "input": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Derived local policy (prune_funded_ok): absorbing a stale funded entry without InternalizedDurably discards the WHOLE prune candidate, so the unrelated stale entry 0 is not retired either."
+    },
+    {
+      "id": "x14-prune-drained-retires-pruned-stays",
+      "requirement_id": "BRC-0155-R009",
+      "op": "prune",
+      "stale": [false, true, true, false],
+      "funded": [false, false, false, false],
+      "ingestion": 1,
+      "input": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] },
+          { "index": 2, "active": false, "seen": ["cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2"] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": false, "seen": ["bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1"] },
+          { "index": 2, "active": false, "seen": ["cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc.2"] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Line 67: a merely drained active address retires like a never-funded one (seen preserved); an already-pruned entry is untouched and remains recoverable via deepScan."
+    },
+    {
+      "id": "x14-prune-flag-length-mismatch",
+      "requirement_id": "BRC-0155-R009",
+      "op": "prune",
+      "stale": [true, false],
+      "funded": [false, false, false, false],
+      "ingestion": 2,
+      "input": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 4,
+        "entries": [
+          { "index": 0, "active": true, "seen": [] },
+          { "index": 1, "active": true, "seen": [] },
+          { "index": 2, "active": false, "seen": [] },
+          { "index": 3, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Malformed input: positional flag lists must match entry count exactly; a mismatch discards the candidate and leaves state unchanged."
+    },
+    {
+      "id": "x14-deep-funded-resurrects",
+      "requirement_id": "BRC-0155-R010",
+      "op": "deep",
+      "index": 0,
+      "funded": true,
+      "ingestion": 2,
+      "input": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "note": "BRC-155 line 68: a pruned address found funded is internalized and resurrected to active; its seen marks are preserved and unrelated entries untouched. Warning/rate-limiting (onProgress) is a host duty outside this transition."
+    },
+    {
+      "id": "x14-deep-absent-funding",
+      "requirement_id": "BRC-0155-R010",
+      "op": "deep",
+      "index": 0,
+      "funded": false,
+      "ingestion": 2,
+      "input": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Absent funding: a pruned address the fresh scan finds empty stays pruned."
+    },
+    {
+      "id": "x14-deep-failed-ingestion",
+      "requirement_id": "BRC-0155-R010",
+      "op": "deep",
+      "index": 0,
+      "funded": true,
+      "ingestion": 0,
+      "input": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Failed ingestion: resurrection requires InternalizedDurably; a verification failure leaves the pruned entry pruned and retryable."
+    },
+    {
+      "id": "x14-deep-wrong-target",
+      "requirement_id": "BRC-0155-R010",
+      "op": "deep",
+      "index": 9,
+      "funded": true,
+      "ingestion": 2,
+      "input": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": false, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Wrong/unknown target index changes nothing; no unrelated entry is resurrected."
+    },
+    {
+      "id": "x14-deep-duplicate-active",
+      "requirement_id": "BRC-0155-R010",
+      "op": "deep",
+      "index": 0,
+      "funded": true,
+      "ingestion": 2,
+      "input": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "expected": {
+        "next_index": 3,
+        "entries": [
+          { "index": 0, "active": true, "seen": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0"] },
+          { "index": 1, "active": false, "seen": [] },
+          { "index": 2, "active": true, "seen": [] }
+        ]
+      },
+      "note": "Duplicate deep-resurrect on an already-active entry is a no-op (idempotent)."
+    }
+  ],
+  "mutants": [
+    { "case_id": "x14-unsee-positive", "field": "entries[0].active", "derived": "flip expected active true->false" },
+    { "case_id": "x14-prune-retires-stale-unfunded", "field": "entries[0].active", "derived": "flip expected active false->true" },
+    { "case_id": "x14-deep-funded-resurrects", "field": "entries[0].active", "derived": "flip expected active true->false" }
+  ]
+}

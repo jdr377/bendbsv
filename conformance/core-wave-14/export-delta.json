@@ -1,0 +1,327 @@
+{
+  "delta_id": "sweep14-brc155-export-cohort",
+  "scope": "Requirement-level evidence delta for the BRC-155 unsee/prune/deep-resurrection cohort only. This does not overwrite historic inventory judgments and claims no verdict beyond the executed lanes below.",
+  "pin": {
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc"
+  },
+  "command": "bash scripts/agent_job.sh job -- python3 -B scripts/run_bounded.py --label w14-export -- python3 -B conformance/core-wave-14/export_check.py .scratch/wallet11/run.WjEcuSc6/build",
+  "tested_source_revision": {
+    "core": "449c803d27daf057867e25be587b24b04b227cf0",
+    "wallet": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "build": "1824326cef3686a911e21376dddf5515ebee06b8"
+  },
+  "input_hashes": {
+    "export-corpus.json": "e78661d5777420b59ddf65afaed67969ee80478be1ac6db74b73f04bd90b71f9",
+    "export_bend_runner.mjs": "f04fb6997da115f9180a4c387e97595b68ce76b087617d2f339febb7505524fa",
+    "export_js_runner.mjs": "c00a9119c76cb06ae7526235a70d4d533b779860e07030ca9480df5d24bc1858",
+    "export_caller.c": "244f49038653458d0ae938044d8705a6bfa5f9e25bcd8480741f0e4decef9d81",
+    "export_check.py": "5641d6ac2978af62bfb52a72f2c92bae9fc31462e6a565e17d51c5729f49eba5",
+    "validate_delta.py": "986fe61c2e29dc6d8667307f30188677402cf111409c8079b18f361c9d61198f",
+    "patches/series/0005-W14-sqlite-exclusive-writer-exclusion.patch": "b57eecad75c55ecb0851a9c0dfaadfd70bbe80c0248bc29a17868d5a756af1c5"
+  },
+  "cohort_counts": {
+    "reviewed": 3,
+    "eligible": 3,
+    "per_surface": {
+      "bend": {
+        "passing": 3,
+        "tested": 3
+      },
+      "js": {
+        "passing": 3,
+        "tested": 3
+      },
+      "c": {
+        "passing": 3,
+        "tested": 3
+      },
+      "wallet": {
+        "passing": 3,
+        "tested": 3
+      }
+    },
+    "note": "Counts are this cohort only (R009/R010/R012 of 23 BRC-155 requirements). Bend cases passing 14/14 (malformed-bytes case is not applicable to the pure lane); JS 15/15; C 15/15. Wallet passing is suite-level (test_recoverable_flow.mjs rerun in W14 replay), not corpus execution."
+  },
+  "entries": [
+    {
+      "requirement_id": "BRC-0155-R009",
+      "original_assessment": {
+        "verdict": "PARTIALLY_SATISFIED",
+        "normative_strength": "MUST",
+        "surfaces": {
+          "bend": "MISSING",
+          "c": "MISSING",
+          "cli": "MISSING",
+          "js": "MISSING",
+          "js_wallet": "AVAILABLE",
+          "library": "MISSING",
+          "native_wallet": "PARTIAL"
+        },
+        "source": "planning/brc-formalization/reviews/0155.md (audit at core 61f4305 / wallet 992d7e1)"
+      },
+      "clause": {
+        "lines": [
+          67,
+          67
+        ],
+        "strength": "MUST",
+        "text": "prune retires stale addresses only after a fresh scan confirms no live UTXOs; live UTXOs are internalized and kept active; drained addresses retire; retiring flips status only (entries never deleted)."
+      },
+      "derived_local_policy": [
+        "stale/funded positional flag lists and the ingestion token are host-supplied facts (fresh scan, clocks, durable internalize are host duties); the pure transition decides given them",
+        "a stale+funded+active entry without InternalizedDurably discards the whole prune candidate (prune_funded_ok), including unrelated retirements",
+        "flag-list length mismatch against entry count discards the candidate unchanged"
+      ],
+      "trace": {
+        "pure_transition": "prune_state/prune_entry, pkgs/protocols/receive_discovery.bend lines 484-550",
+        "law": "none located for prune_state in LAWS.bend at the tested core revision",
+        "fixture": "export-corpus.json x14-prune-* executed via compiled Bend (export_bend_runner.mjs)",
+        "opcode": 63,
+        "js_method": "receivePrune (build js/esm/wallet.mjs)",
+        "c_call": "bendbsv_wallet_receive_prune (build c/include/bendbsv.h)",
+        "wallet_effect": "WalletReconciler.prune over fresh scans; executed BRC-155 prune/absorb/drained scenario in sibling test/test_recoverable_flow.mjs, rerun by W14 replay (marker RECOVERABLE_FLOW_OK brc155_discovery=ok)"
+      },
+      "evidence_tiers": {
+        "bend": "Vectors: compiled-Bend corpus lane, 5/5 prune cases pass",
+        "js": "Vectors: public JS op 63, 5/5 cases pass",
+        "c": "Vectors: bendbsv_wallet_receive_prune via independent export_caller.c, 5/5 cases pass (driver-side independent RCV1 codec)",
+        "wallet": "Vectors (suite-level): retained recoverable_flow BRC-155 scenario rerun on the W14-patched snapshot; no per-case prune IDs retained"
+      },
+      "test_ids": [
+        "x14-bend-x14-prune-retires-stale-unfunded",
+        "x14-bend-x14-prune-absorbs-stale-funded",
+        "x14-bend-x14-prune-funded-not-durable-blocks-all",
+        "x14-bend-x14-prune-drained-retires-pruned-stays",
+        "x14-bend-x14-prune-flag-length-mismatch",
+        "x14-js-x14-prune-retires-stale-unfunded",
+        "x14-js-x14-prune-absorbs-stale-funded",
+        "x14-js-x14-prune-funded-not-durable-blocks-all",
+        "x14-js-x14-prune-drained-retires-pruned-stays",
+        "x14-js-x14-prune-flag-length-mismatch",
+        "x14-c-x14-prune-retires-stale-unfunded",
+        "x14-c-x14-prune-absorbs-stale-funded",
+        "x14-c-x14-prune-funded-not-durable-blocks-all",
+        "x14-c-x14-prune-drained-retires-pruned-stays",
+        "x14-c-x14-prune-flag-length-mismatch",
+        "test_recoverable_flow.mjs:brc155_discovery=ok"
+      ],
+      "corpus_cases": [
+        "x14-prune-retires-stale-unfunded",
+        "x14-prune-absorbs-stale-funded",
+        "x14-prune-funded-not-durable-blocks-all",
+        "x14-prune-drained-retires-pruned-stays",
+        "x14-prune-flag-length-mismatch"
+      ],
+      "outcome": "pass: prune retire/absorb/block-all/drained/mismatch expectations match on Bend, JS and C lanes; wallet scenario rerun passes",
+      "host_assumptions": [
+        "fresh scan at prune time and pruneAgeMs/expiresAt clocks are host facts supplied as flags (0155 lines 61-67)",
+        "ingestion=2 is supplied only after the absorbed deposit is durably internalized"
+      ],
+      "missing_surfaces": [
+        "cli: no CLI discovery surface",
+        "library: no library.bend BRC-155 capability",
+        "native_wallet: external discovery program, not exercised offline"
+      ],
+      "unresolved_conflicts": [
+        "Line 67 absorb wording spans two transitions: prune keeps a funded stale entry active and the following discover records its seen mark; the pure prune lane alone does not record seen. The combined flow is covered only at wallet-lane suite level."
+      ],
+      "evidence_paths": {
+        "pure_transition": "pkgs/protocols/receive_discovery.bend",
+        "corpus": "conformance/core-wave-14/export-corpus.json",
+        "bend_runner": "conformance/core-wave-14/export_bend_runner.mjs",
+        "js_runner": "conformance/core-wave-14/export_js_runner.mjs",
+        "c_caller": "conformance/core-wave-14/export_caller.c",
+        "wallet": "bendbsv-wallet/src/runtime/wallet_reconciler.mjs"
+      }
+    },
+    {
+      "requirement_id": "BRC-0155-R010",
+      "original_assessment": {
+        "verdict": "PARTIALLY_SATISFIED",
+        "normative_strength": "MUST",
+        "surfaces": {
+          "bend": "MISSING",
+          "c": "MISSING",
+          "cli": "MISSING",
+          "js": "MISSING",
+          "js_wallet": "AVAILABLE",
+          "library": "MISSING",
+          "native_wallet": "PARTIAL"
+        },
+        "source": "planning/brc-formalization/reviews/0155.md (audit at core 61f4305 / wallet 992d7e1)"
+      },
+      "clause": {
+        "lines": [
+          68,
+          68
+        ],
+        "strength": "MUST",
+        "text": "deepScan is the explicit, warned, rate-limited scan over pruned addresses; a pruned address found funded is internalized and resurrected to active; onProgress is invoked before each address."
+      },
+      "derived_local_policy": [
+        "resurrection requires funded=true AND ingestion=InternalizedDurably; the host supplies funded only from its fresh deep scan and the token only after durable internalize",
+        "warned/rate-limited/onProgress-before-each is a host callback duty, not part of the pure transition"
+      ],
+      "trace": {
+        "pure_transition": "deep_resurrect/deep_entry, pkgs/protocols/receive_discovery.bend lines 552-569",
+        "law": "none located for deep_resurrect in LAWS.bend at the tested core revision",
+        "fixture": "export-corpus.json x14-deep-* executed via compiled Bend (export_bend_runner.mjs)",
+        "opcode": 64,
+        "js_method": "receiveDeepResurrect (build js/esm/wallet.mjs)",
+        "c_call": "bendbsv_wallet_receive_deep_resurrect (build c/include/bendbsv.h)",
+        "wallet_effect": "WalletReconciler.deepScan; W13 retained controls i04-deep-funded-real-resurrects / i04-deep-funded-real-balance / i04-deep-unrelated-stays-pruned plus mutant i04-deep-mutant-fails-original-funded-assertion, rerun by W14 replay in test_recoverable_flow.mjs"
+      },
+      "evidence_tiers": {
+        "bend": "Vectors: compiled-Bend corpus lane, 5/5 deep cases pass",
+        "js": "Vectors: public JS op 64, 5/5 cases pass",
+        "c": "Vectors: bendbsv_wallet_receive_deep_resurrect via independent export_caller.c, 5/5 cases pass",
+        "wallet": "Vectors: retained i04-deep-* controls rerun on the W14-patched snapshot (real resurrection + exact-case mutant failure)"
+      },
+      "test_ids": [
+        "x14-bend-x14-deep-funded-resurrects",
+        "x14-bend-x14-deep-absent-funding",
+        "x14-bend-x14-deep-failed-ingestion",
+        "x14-bend-x14-deep-wrong-target",
+        "x14-bend-x14-deep-duplicate-active",
+        "x14-js-x14-deep-funded-resurrects",
+        "x14-js-x14-deep-absent-funding",
+        "x14-js-x14-deep-failed-ingestion",
+        "x14-js-x14-deep-wrong-target",
+        "x14-js-x14-deep-duplicate-active",
+        "x14-c-x14-deep-funded-resurrects",
+        "x14-c-x14-deep-absent-funding",
+        "x14-c-x14-deep-failed-ingestion",
+        "x14-c-x14-deep-wrong-target",
+        "x14-c-x14-deep-duplicate-active",
+        "i04-deep-funded-real-resurrects",
+        "i04-deep-funded-real-balance",
+        "i04-deep-unrelated-stays-pruned",
+        "i04-deep-mutant-fails-original-funded-assertion"
+      ],
+      "corpus_cases": [
+        "x14-deep-funded-resurrects",
+        "x14-deep-absent-funding",
+        "x14-deep-failed-ingestion",
+        "x14-deep-wrong-target",
+        "x14-deep-duplicate-active"
+      ],
+      "outcome": "pass: funded+durably-internalized resurrects; absent funding, failed ingestion, wrong target and duplicate-application are exact no-ops on all three lanes",
+      "host_assumptions": [
+        "the deep scan itself (address enumeration, throttling, warnings, onProgress) is a host duty; only its funded/ingestion outcome enters the transition",
+        "funded=true is asserted only after SPV-verified internalize (trust model lines 81-89)"
+      ],
+      "missing_surfaces": [
+        "cli: no CLI discovery surface",
+        "library: no library.bend BRC-155 capability",
+        "native_wallet: external discovery program, not exercised offline"
+      ],
+      "unresolved_conflicts": [
+        "The warned/rate-limited and onProgress-before-each halves of line 68 have no pure-transition predicate; they are discharged (or not) only in host wallet code and are not measured by this corpus."
+      ],
+      "evidence_paths": {
+        "pure_transition": "pkgs/protocols/receive_discovery.bend",
+        "corpus": "conformance/core-wave-14/export-corpus.json",
+        "bend_runner": "conformance/core-wave-14/export_bend_runner.mjs",
+        "js_runner": "conformance/core-wave-14/export_js_runner.mjs",
+        "c_caller": "conformance/core-wave-14/export_caller.c",
+        "wallet": "bendbsv-wallet/src/runtime/wallet_reconciler.mjs"
+      }
+    },
+    {
+      "requirement_id": "BRC-0155-R012",
+      "original_assessment": {
+        "verdict": "PARTIALLY_SATISFIED",
+        "normative_strength": "MUST",
+        "surfaces": {
+          "bend": "PARTIAL",
+          "c": "MISSING",
+          "cli": "MISSING",
+          "js": "MISSING",
+          "js_wallet": "AVAILABLE",
+          "library": "MISSING",
+          "native_wallet": "PARTIAL"
+        },
+        "source": "planning/brc-formalization/reviews/0155.md (audit at core 61f4305 / wallet 992d7e1)"
+      },
+      "clause": {
+        "lines": [
+          70,
+          70
+        ],
+        "strength": "MUST",
+        "text": "unsee(index, outpoint) reverses a seen mark after a 0-conf deposit is reorged away so the next discover re-checks and, if it reappears, re-internalizes."
+      },
+      "derived_local_policy": [
+        "unseeing a present mark on a pruned entry resurrects it to active (Rcv.unsee_entry present case); line 70 does not state this explicitly - it is recorded here as derived transition behavior backed by the two quantified unsee laws",
+        "malformed RCV1 bytes are refused per-surface with typed errors (JS bad-argument; C nonzero status, no output); the wallet adoption layer maps altered replies to invalid-format without adopting (W13 controls)"
+      ],
+      "trace": {
+        "pure_transition": "unsee/change_entry/unsee_entry, pkgs/protocols/receive_discovery.bend lines 384-424",
+        "law": "LAWS.bend lines 16519-16533: bsv_av1e_brc155_unsee_resurrects_pruned, bsv_av1e_brc155_unsee_absent_preserves_pruned (quantified; kernel --verdict not run in this sweep)",
+        "fixture": "export-corpus.json x14-unsee-* executed via compiled Bend (export_bend_runner.mjs); compiled-Bend boundary cases discovery-unsee-* in conformance/fixtures/receive-discovery/byte_boundaries.mjs",
+        "opcode": 60,
+        "js_method": "receiveUnsee (build js/esm/wallet.mjs)",
+        "c_call": "bendbsv_wallet_receive_unsee (build c/include/bendbsv.h)",
+        "wallet_effect": "WalletReconciler.unsee; W13 retained controls i04-unsee-real-removes-mark / i04-unsee-altered-refused / i04-unsee-bypass-refused / i04-unsee-disabled-refused / i04-unsee-unrelated-mark-preserved / i04-unsee-duplicate-noop / i04-unsee-redelivery-reverified, rerun by W14 replay"
+      },
+      "evidence_tiers": {
+        "bend": "Vectors + General proof (quantified unsee laws cited; no kernel run claimed): compiled-Bend corpus lane 4/4 applicable cases pass (malformed-bytes case not applicable to pure lane)",
+        "js": "Vectors: public JS op 60, 5/5 cases pass including malformed-state typed refusal",
+        "c": "Vectors: bendbsv_wallet_receive_unsee via independent export_caller.c, 5/5 cases pass",
+        "wallet": "Vectors: retained i04-unsee-* controls rerun on the W14-patched snapshot, including altered/bypass/disabled refusals with unchanged durable state"
+      },
+      "test_ids": [
+        "x14-bend-x14-unsee-positive",
+        "x14-bend-x14-unsee-absent-duplicate",
+        "x14-bend-x14-unsee-wrong-target",
+        "x14-bend-x14-unsee-pruned-resurrects",
+        "x14-js-x14-unsee-positive",
+        "x14-js-x14-unsee-absent-duplicate",
+        "x14-js-x14-unsee-wrong-target",
+        "x14-js-x14-unsee-pruned-resurrects",
+        "x14-js-x14-unsee-malformed-state",
+        "x14-c-x14-unsee-positive",
+        "x14-c-x14-unsee-absent-duplicate",
+        "x14-c-x14-unsee-wrong-target",
+        "x14-c-x14-unsee-pruned-resurrects",
+        "x14-c-x14-unsee-malformed-state",
+        "i04-unsee-real-removes-mark",
+        "i04-unsee-altered-refused",
+        "i04-unsee-bypass-refused",
+        "i04-unsee-disabled-refused",
+        "i04-unsee-unrelated-mark-preserved",
+        "i04-unsee-duplicate-noop",
+        "i04-unsee-redelivery-reverified"
+      ],
+      "corpus_cases": [
+        "x14-unsee-positive",
+        "x14-unsee-absent-duplicate",
+        "x14-unsee-wrong-target",
+        "x14-unsee-pruned-resurrects",
+        "x14-unsee-malformed-state"
+      ],
+      "outcome": "pass: target-only reversal, absent/duplicate and wrong-target no-ops, pruned resurrection, and malformed refusal match hand-derived expectations on every applicable lane",
+      "host_assumptions": [
+        "the engine's proof monitoring that learns of the reorg is a host fact (line 70); unsee itself is pure",
+        "callers supply canonical '<txid>.<vout>' outpoint bytes as recorded in seen"
+      ],
+      "missing_surfaces": [
+        "cli: no CLI discovery surface",
+        "library: no library.bend BRC-155 capability",
+        "native_wallet: external discovery program, not exercised offline; no native C caller for the wallet-level unsee path (consumer C op 60 exercised instead)"
+      ],
+      "unresolved_conflicts": [
+        "Pruned-entry resurrection on unsee is derived transition behavior, not explicit line-70 text; see derived_local_policy."
+      ],
+      "evidence_paths": {
+        "pure_transition": "pkgs/protocols/receive_discovery.bend",
+        "corpus": "conformance/core-wave-14/export-corpus.json",
+        "bend_runner": "conformance/core-wave-14/export_bend_runner.mjs",
+        "js_runner": "conformance/core-wave-14/export_js_runner.mjs",
+        "c_caller": "conformance/core-wave-14/export_caller.c",
+        "wallet": "bendbsv-wallet/src/runtime/wallet_reconciler.mjs"
+      }
+    }
+  ]
+}
