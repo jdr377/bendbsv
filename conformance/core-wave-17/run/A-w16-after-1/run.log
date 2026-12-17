@@ -1,0 +1,22 @@
+PASS gap-wallet-scans-through-misses
+PASS gap-wallet-throwing-progress-does-not-abort
+PASS gap-wallet-credits-nothing-without-proof
+FAIL gap-wallet-persists-full-scanned-range Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
+-   1,
+    2,
+-   3,
+-   4,
+    5
+  ]
+
+PASS gap-wallet-next-allocation
+PASS full-wallet-scans-exactly-counter
+PASS full-wallet-retains-empty-entries
+PASS wallet-recover-refuses-nonempty
+PASS wallet-recover-force-rebuilds
+PASS wallet-recover-force-range
+W16_B_WALLET_FAIL gap-wallet-persists-full-scanned-range

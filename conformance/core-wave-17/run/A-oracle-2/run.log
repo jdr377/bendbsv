@@ -1,0 +1,83 @@
+PASS vectors-unique
+PASS vectors-independent-derivation
+PASS gap-ordered-lookups
+PASS gap-unique-destinations
+PASS gap-progress-before-each-lookup
+PASS gap-progress-fields
+PASS gap-throwing-progress-does-not-abort
+PASS gap-credits-nothing-without-proof
+FAIL gap-sparse-entries-preserved Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
++   1,
+    2,
++   3,
++   4,
+    5
+  ]
+
+PASS gap-frontier-is-policy-not-text
+PASS gap-change-entries-schema
+FAIL gap-restart Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    0,
++   1,
+    2,
++   3,
++   4,
+    5
+  ]
+
+FAIL gap-discover-scans-recovered-entries Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    '1PMmoJ3v1Xg8RUtWqPTvTNng3zHWaJLroy',
++   '13pVnAfvV4WtiWfoerhg5F19mLobgCatkH',
+    '12tTTTPmRQFVSkafSsZrsL81dMuBJjEt5V',
++   '1NGcWMNodBgNzhanLC8cJexruxA6iTEctf',
++   '19XRz1CdRbWHhd5dKT3DZq7KvhKeziTYYa',
+    '19CzC5QFUaJ1RGpDb79sLnJvWy59B81hLM'
+  ]
+
+PASS gap-next-allocation
+PASS proof-exact-lookups
+FAIL proof-backed-credited-exactly-once []
+
+0 !== 1
+
+PASS proof-full-range-entries
+FAIL proof-seen-only-on-credited-entry Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   '693e19b389ab1077aed986f4230ee43de49e71b36e227ac8b16766fac561e5fb.0'
+- ]
+
+FAIL proof-restart-balance Expected values to be strictly equal:
+
+0n !== 7000n
+
+FAIL proof-discover-no-double-credit Expected values to be strictly equal:
+
+0n !== 7000n
+
+FAIL proof-discover-seen-unchanged Expected values to be strictly deep-equal:
++ actual - expected
+
++ []
+- [
+-   '693e19b389ab1077aed986f4230ee43de49e71b36e227ac8b16766fac561e5fb.0'
+- ]
+
+PASS proof-next-allocation
+FAIL proof-rerun-no-duplicate-credit Expected values to be strictly equal:
+
+0n !== 7000n
+
+W17_A_ORACLE_FAIL gap-sparse-entries-preserved,gap-restart,gap-discover-scans-recovered-entries,proof-backed-credited-exactly-once,proof-seen-only-on-credited-entry,proof-restart-balance,proof-discover-no-double-credit,proof-discover-seen-unchanged,proof-rerun-no-duplicate-credit

@@ -1,0 +1,203 @@
+{
+  "pin": {
+    "brc": 155,
+    "path": "ReferenceRepos/BRCs/wallet/0155.md",
+    "sha256": "ca71bc3be138800f47c85d82eb988783c5d634def41366aefeea584542fed4fc",
+    "clauses": [65, 71, 72, 91, 95],
+    "note": "Counter-supplied recover re-adds 0..N-1 (line 71); the counter-less fallback finds only already-funded addresses and stops after gapLimit consecutive empties. The allocation frontier after a gap scan is not stated: policy input."
+  },
+  "states": {
+    "empty": {"next_index": "0", "entries": []},
+    "sparse-0-2-5": {"next_index": "6", "entries": [
+      {"index": "0", "active": true, "seen": []},
+      {"index": "2", "active": true, "seen": []},
+      {"index": "5", "active": true, "seen": []}
+    ]},
+    "full-0-5": {"next_index": "6", "entries": [
+      {"index": "0", "active": true, "seen": []},
+      {"index": "1", "active": true, "seen": []},
+      {"index": "2", "active": true, "seen": []},
+      {"index": "3", "active": true, "seen": []},
+      {"index": "4", "active": true, "seen": []},
+      {"index": "5", "active": true, "seen": []}
+    ]}
+  },
+  "cases": [
+    {
+      "id": "w17-b-absent-counter-hits-0-2-5",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover",
+      "state": "empty", "force": false,
+      "funded": [true, false, true, false, false, true, false, false, false],
+      "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend"],
+      "expected": {"result": "recovered", "hits": ["0", "2", "5"],
+        "state": {"next_index": "6", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "2", "active": true, "seen": []},
+          {"index": "5", "active": true, "seen": []}
+        ]}},
+      "why": "No counter: gap scan finds only funded identities, preserving their indices. The frontier 6 is the documented policy (last funded + 1)."
+    },
+    {
+      "id": "w17-b-gap-stops-before-late-hit",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover",
+      "state": "empty", "force": false,
+      "funded": [true, false, true, false, false, true, false, false, false, true],
+      "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend"],
+      "expected": {"result": "recovered", "hits": ["0", "2", "5"],
+        "state": {"next_index": "6", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "2", "active": true, "seen": []},
+          {"index": "5", "active": true, "seen": []}
+        ]}},
+      "why": "Three consecutive misses at 6,7,8 stop the scan; the funded index 9 is never visited."
+    },
+    {
+      "id": "w17-b-explicit-zero-counter",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "recover",
+      "state": "empty", "force": false, "counter": "0", "count": 0,
+      "lanes": ["bend", "js", "c"],
+      "expected": {"result": "recovered", "state": {"next_index": "0", "entries": []}},
+      "why": "A supplied counter 0 is the full range 0..-1: no entries. It is not absence and must never trigger the gap scan."
+    },
+    {
+      "id": "w17-b-explicit-six-full-range",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "recover",
+      "state": "empty", "force": false, "counter": "6", "count": 6,
+      "lanes": ["bend", "js", "c"],
+      "expected": {"result": "recovered", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "1", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "3", "active": true, "seen": []},
+        {"index": "4", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}},
+      "why": "With the counter the pin re-adds every address funded or not, unlike the sparse gap result for the same funded hits."
+    },
+    {
+      "id": "w17-b-none-funded",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover",
+      "state": "empty", "force": false,
+      "funded": [false, false, false],
+      "gap_limit": 3, "frontier": "0",
+      "lanes": ["bend"],
+      "expected": {"result": "recovered", "hits": [],
+        "state": {"next_index": "0", "entries": []}},
+      "why": "Nothing funded: no entries and the frontier stays 0, so the next allocation is index 0."
+    },
+    {
+      "id": "w17-b-forced-nonempty-refused",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover",
+      "state": "sparse-0-2-5", "force": false,
+      "funded": [true, false, true, false, false, true],
+      "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend"],
+      "expected": {"result": "refused", "hits": ["0", "2", "5"]},
+      "why": "recover rebuilds from scratch, so a non-empty state is refused without force."
+    },
+    {
+      "id": "w17-b-forced-nonempty-recovered",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover",
+      "state": "sparse-0-2-5", "force": true,
+      "funded": [true, false, true, false, false, true],
+      "gap_limit": 3, "frontier": "6",
+      "lanes": ["bend"],
+      "expected": {"result": "recovered", "hits": ["0", "2", "5"],
+        "state": {"next_index": "6", "entries": [
+          {"index": "0", "active": true, "seen": []},
+          {"index": "2", "active": true, "seen": []},
+          {"index": "5", "active": true, "seen": []}
+        ]}},
+      "why": "force rebuilds from the funded identities; seen marks are not reconstructable and start empty."
+    },
+    {
+      "id": "w17-b-frontier-reuse-refused",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover",
+      "state": "empty", "force": false,
+      "funded": [true, false, true, false, false, true],
+      "gap_limit": 3, "frontier": "5",
+      "lanes": ["bend"],
+      "expected": {"result": "refused", "hits": ["0", "2", "5"]},
+      "why": "A frontier at or below a recovered identity would let the next allocation reuse index 5; the text does not fix the frontier, but reuse is rejected by the durable-identity clause."
+    },
+    {
+      "id": "w17-b-duplicate-index-refused",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover_direct",
+      "state": "empty", "force": false,
+      "indexes": ["0", "2", "2"],
+      "frontier": "6",
+      "lanes": ["bend"],
+      "expected": {"result": "refused"},
+      "why": "Control input: a duplicated index list is rejected rather than silently deduplicated (gap_scan itself never emits duplicates)."
+    },
+    {
+      "id": "w17-b-reordered-index-refused",
+      "requirement_id": "BRC-0155-R013",
+      "kind": "gap_recover_direct",
+      "state": "empty", "force": false,
+      "indexes": ["2", "0"],
+      "frontier": "6",
+      "lanes": ["bend"],
+      "expected": {"result": "refused"},
+      "why": "The recovery list must be strictly ascending; reordering is refused so an identity can never be renumbered."
+    },
+    {
+      "id": "w17-b-next-unused-index",
+      "requirement_id": "BRC-0155-R007",
+      "kind": "allocate",
+      "state": "sparse-0-2-5",
+      "lanes": ["bend", "js", "c"],
+      "expected": {"index": "6", "state": {"next_index": "7", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []},
+        {"index": "6", "active": true, "seen": []}
+      ]}},
+      "why": "Allocation on sparse state appends the frontier and never renumbers or reuses 0/2/5."
+    },
+    {
+      "id": "w17-b-roundtrip-sparse",
+      "requirement_id": "BRC-0155-R014",
+      "kind": "roundtrip",
+      "state": "sparse-0-2-5",
+      "lanes": ["js"],
+      "expected": {"result": "roundtrip", "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}},
+      "why": "RCV1 carries sparse entries with their original indices; representation is not renumbered."
+    },
+    {
+      "id": "w17-b-late-discover-full-range",
+      "requirement_id": "BRC-0155-R008",
+      "kind": "compose",
+      "recover": {"state": "empty", "force": false, "counter": "6", "count": 6},
+      "steps": [
+        {"op": "discover", "index": "3", "outpoint": "aa.0", "ingestion": "InternalizedDurably"},
+        {"op": "discover", "index": "6", "outpoint": "bb.0", "ingestion": "InternalizedDurably"}
+      ],
+      "lanes": ["bend"],
+      "expected": {"allocated": null, "state": {"next_index": "6", "entries": [
+        {"index": "0", "active": true, "seen": []},
+        {"index": "1", "active": true, "seen": []},
+        {"index": "2", "active": true, "seen": []},
+        {"index": "3", "active": true, "seen": ["aa.0"]},
+        {"index": "4", "active": true, "seen": []},
+        {"index": "5", "active": true, "seen": []}
+      ]}},
+      "why": "The full-range recovery keeps empty entries, so a late payment at index 3 is discoverable; index 6 is outside next_index and unchanged."
+    }
+  ]
+}

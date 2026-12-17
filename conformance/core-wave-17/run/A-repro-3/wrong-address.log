@@ -1,0 +1,11 @@
+PASS gap-wallet-scans-through-misses
+PASS gap-wallet-throwing-progress-does-not-abort
+PASS gap-wallet-credits-nothing-without-proof
+PASS gap-wallet-persists-full-scanned-range
+PASS gap-wallet-next-allocation
+PASS full-wallet-scans-exactly-counter
+PASS full-wallet-retains-empty-entries
+PASS wallet-recover-refuses-nonempty
+PASS wallet-recover-force-rebuilds
+PASS wallet-recover-force-range
+W16_B_GAP_WALLET_OK funded-separated reset exact-stop progress-defensive no-credit full-range force next-allocation

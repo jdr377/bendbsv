@@ -405,6 +405,17 @@ def receive_discovery_is_stale(+created_at: U64.U64, +expires_at: Maybe<&2, U64.
 def receive_discovery_gap_scan(+funded: +List<Bool>, gap_limit: Nat) -> +List<U64.U64>:
   ReceiveDiscovery.gap_scan(funded, gap_limit)
 
+# Sweep 17: gap-scan recovery decision. Funded identities are preserved
+# (never renumbered); the frontier is an explicit host policy input.
+def receive_discovery_recover_gap(+state: ReceiveDiscovery.ReceiptState, force: Bool, +indexes: +List<U64.U64>, +frontier: U64.U64) -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
+  ReceiveDiscovery.recover_gap(state, force, indexes, frontier)
+
+def receive_discovery_recover_gap_scan(+state: ReceiveDiscovery.ReceiptState, force: Bool, +funded: +List<Bool>, gap_limit: Nat, +frontier: U64.U64) -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
+  ReceiveDiscovery.recover_gap_scan(state, force, funded, gap_limit, frontier)
+
+def example_receive_discovery_recover_gap() -> Maybe<&2, ReceiveDiscovery.ReceiptState>:
+  ReceiveDiscovery.recover_gap(ReceiveDiscovery.ReceiptState{U64.U64{0, 0}, Nil{}}, False{}, [U64.U64{0, 0}, U64.U64{2, 0}, U64.U64{5, 0}], U64.U64{6, 0})
+
 
 # BRC-38/39 portable wallet document exposure (Sweep 9 N29, library half).
 # The C/JS consumer operations remain a separate tracked gap: the generated

@@ -689,6 +689,75 @@ def gap_scan.go(+funded: +List<Bool>, stopped: Bool, +gap_limit: Nat, +gap: Nat,
 def gap_scan(+funded: +List<Bool>, +gap_limit: Nat) -> +List<U64.U64>:
   gap_scan.go(funded, Nat.is_ge(0n, gap_limit), gap_limit, 0n, U64.U64{0, 0}, Nil{})
 
+# Gap-scan recovery decision (BRC-155 line 71, counter-less fallback). The pin
+# says the fallback "finds only already-funded addresses", unlike the
+# counter-supplied range that re-adds every address funded or not. So the
+# recovered discovery entries are exactly the funded indices reported by
+# gap_scan, each keeping its durable index identity: no renumbering, no reuse.
+#
+# The allocation frontier (next_index after recovery) is NOT derivable from
+# the text - the pin only says nextIndex is the counter worth syncing - so it
+# is an explicit host policy input. It must stay strictly ahead of every
+# recovered entry so a later allocation cannot reuse a handed-out identity.
+def recover_gap.entries(+indexes: +List<U64.U64>) -> +List<ReceiptEntry>:
+  match indexes:
+    case Nil{}:
+      []
+    case i <> rest:
+      Con{ReceiptEntry{i, True{}, Nil{}}, recover_gap.entries(rest)}
+
+def recover_gap.ascending.go(+indexes: +List<U64.U64>, first: Bool, prev: U64.U64, ok: Bool) -> Bool:
+  match indexes:
+    case Nil{}:
+      ok
+    case i <> rest:
+      match first:
+        case True{}:
+          recover_gap.ascending.go(rest, False{}, i, True{})
+        case False{}:
+          match ok:
+            case False{}:
+              False{}
+            case True{}:
+              recover_gap.ascending.go(rest, False{}, i, u64_gt(i, prev))
+
+# Strictly ascending: rejects duplicates and any reorder/reuse of an index.
+def recover_gap.ascending(+indexes: +List<U64.U64>) -> Bool:
+  recover_gap.ascending.go(indexes, True{}, U64.U64{0, 0}, True{})
+
+def recover_gap.under.go(+indexes: +List<U64.U64>, ok: Bool, +frontier: U64.U64) -> Bool:
+  match indexes:
+    case Nil{}:
+      ok
+    case i <> rest:
+      match ok:
+        case False{}:
+          False{}
+        case True{}:
+          recover_gap.under.go(rest, u64_lt(i, frontier), frontier)
+
+def recover_gap.under(+indexes: +List<U64.U64>, +frontier: U64.U64) -> Bool:
+  recover_gap.under.go(indexes, True{}, frontier)
+
+def recover_gap.go(ok: Bool, +frontier: U64.U64, +indexes: +List<U64.U64>) -> Maybe<&2, ReceiptState>:
+  match ok:
+    case True{}:
+      Some{ReceiptState{frontier, recover_gap.entries(indexes)}}
+    case False{}:
+      None{}
+
+def recover_gap(+state: ReceiptState, force: Bool, +indexes: +List<U64.U64>, +frontier: U64.U64) -> Maybe<&2, ReceiptState>:
+  recover_gap.go(
+    andb(
+      recover_gap.ascending(indexes),
+      andb(recover_gap.under(indexes, frontier), or_bool(force, notb(recover_full.nonempty(state))))),
+    frontier, indexes)
+
+# Counter-less wallet entry point: stop rule + sparse identity in one decision.
+# gap_limit 0 is host tuning with no funded entry (document >= 1).
+def recover_gap_scan(+state: ReceiptState, force: Bool, +funded: +List<Bool>, gap_limit: Nat, +frontier: U64.U64) -> Maybe<&2, ReceiptState>:
+  recover_gap(state, force, gap_scan(funded, gap_limit), frontier)
+
 # ==============================================================================
 # Host ports (network scanning, internalize, durable persistence, clock)
 # ==============================================================================
