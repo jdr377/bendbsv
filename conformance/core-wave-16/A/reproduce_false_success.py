@@ -32,7 +32,8 @@ B = ROOT / "conformance/core-wave-15/B"
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--manifest", type=Path, required=True)
-    ap.add_argument("--out", type=Path, default=HERE / "baseline-false-success.txt")
+    ap.add_argument("--out", type=Path,
+                    help="retain the baseline text here (omit to print only; never overwrite tracked evidence by default)")
     args = ap.parse_args()
     manifest = args.manifest.resolve()
     if not HISTORICAL.exists():
@@ -65,13 +66,15 @@ def main():
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         out = r.stdout
         print(out, flush=True)
-        args.out.write_text(out, encoding="utf8")
+        if args.out:
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(out, encoding="utf8")
         exact = (r.returncode == 0
                  and "EVIDENCE_OK entries=2 receipts=35" in out
                  and "INTEGRATION_C_OK actual=validated altered=rejected-exact" in out
                  and "PASS integration-altered-receipt-rejected case=x14-bend-b-alloc-empty" in out)
-        print(f"{'PASS' if exact else 'FAIL'} baseline-false-success retained={args.out} "
-              f"exit={r.returncode}", flush=True)
+        print(f"{'PASS' if exact else 'FAIL'} baseline-false-success "
+              f"retained={args.out or '<printed-only>'} exit={r.returncode}", flush=True)
         return 0 if exact else 1
 
 

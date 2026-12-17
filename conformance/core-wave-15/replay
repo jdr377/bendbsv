@@ -45,7 +45,8 @@ def main():
     manifest = args.manifest.resolve()
 
     # Lane C: evidence-integrity validator and its 15 exact cases.
-    run("lane-c", [sys.executable, "-B", HERE / "C/test_validate_evidence.py"],
+    run("lane-c", [sys.executable, "-B", HERE / "C/test_validate_evidence.py",
+                   "--manifest", manifest],
         expect="VALIDATOR_TESTS_OK")
     # Lane B: ops 59/65 on compiled Bend, public JS and independent C.
     run("lane-b", [sys.executable, "-B", HERE / "B/b_check.py", build],
@@ -54,7 +55,8 @@ def main():
     run("lane-a", [sys.executable, "-B", HERE / "A/a_replay.py", build, manifest],
         expect="W15_A_REPLAY_OK")
     # C over B's actual outputs, one altered receipt rejected exactly.
-    run("lane-c-integration", [sys.executable, "-B", HERE / "integration_c_check.py"],
+    run("lane-c-integration", [sys.executable, "-B", HERE / "integration_c_check.py",
+                              "--manifest", manifest],
         expect="INTEGRATION_C_OK")
     # Retained independent checks on the same verified build.
     run("w13-historical-failure",

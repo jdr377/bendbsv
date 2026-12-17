@@ -174,10 +174,12 @@ python3 -B conformance/core-wave-16/replay \
   --run-dir /mnt/e/bendbsv/conformance/core-wave-16/run/replay-1
 ```
 
-Dependencies: Python 3, Node 22, a C compiler, Bend, and the verified build.
-The run took 356 s with zero swap and exit 0. Every receipt-producing command is
-redirected into the run directory; the replay verifies that tracked conformance
-evidence is unchanged (`PASS tracked-evidence-unchanged`).
+Dependencies: Python 3, Node 22, a C compiler, Bend, the verified build, and
+the pinned `ReferenceRepos/BRCs` checkout (an external input; a fresh clone
+without it correctly fails `pin-hash-file`). The run took 356 s with zero swap
+and exit 0. Every receipt-producing command is redirected into the run
+directory; the replay verifies that tracked conformance evidence is unchanged
+(`PASS tracked-evidence-unchanged`).
 
 ## Evidence tiers
 
