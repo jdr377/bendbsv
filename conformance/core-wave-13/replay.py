@@ -48,7 +48,10 @@ def main():
     p.add_argument("build", type=Path)
     p.add_argument("manifest", type=Path, help="JSON emitted by adapters/consumer/build.py --out")
     p.add_argument("--wallet", type=Path, default=ROOT.parent / "bendbsv-wallet")
-    p.add_argument("--test", choices=TESTS)
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--test", choices=TESTS)
+    mode.add_argument("--audit-lock", action="store_true",
+                      help="Historical W13 counterexample only. Exit 1 with COUNTEREXAMPLE on lost update.")
     args = p.parse_args()
 
     wallet = args.wallet.resolve()
@@ -74,6 +77,11 @@ def main():
             print("PATCH", patch.name, digest, flush=True)
             subprocess.run(["git", "apply", str(patch)], cwd=dest, check=True)
         copy_package(args.build, manifest, dest / "node_modules/@bendbsv/core")
+
+        if args.audit_lock:
+            probe = "audit-lock-adoption.mjs"
+            (dest / "test" / probe).write_bytes(Path(__file__).with_name(probe).read_bytes())
+            raise SystemExit(subprocess.run(["node", f"test/{probe}"], cwd=dest).returncode)
 
         failed = []
         for name, marker in TESTS.items():
