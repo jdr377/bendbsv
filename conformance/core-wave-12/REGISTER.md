@@ -1,5 +1,14 @@
 # Sweep 12 register - receive crash window, durable retry and writer race
 
+> Coordinator review at fa40898. The complete retained replay passed with
+> the 1824326 build and patched 0c2ba70 snapshot. R03/R05/R06/R07 remain
+> partial per the self-audit. R04 demonstrates a changed result, with an
+> unchanged-positive-assertion control still outstanding. The separate
+> check_store_interleaving.py probe reproduced two acknowledged version-1
+> commits from version 0 with only one metadata change surviving. The
+> original stale-version test does not establish simultaneous-writer safety.
+> See [Sweep 13](../../planning/brc-reviews/EMBER-SWEEP-13.md).
+
 Base: core `2d458d0` (clean), sibling wallet `0c2ba70` (clean, untouched).
 Deliverable: a retained follow-on patch (`wallet-receive-atomicity.patch`)
 against the staged sibling (`0c2ba70` + Sweep 11 fixtures + receive bridge),
