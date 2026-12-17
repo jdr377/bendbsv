@@ -26,7 +26,7 @@
     "controls": 10,
     "integration_marker": "INTEGRATION_C_OK actual=strict-exact altered=rejected-exact denominator=fixed",
     "replay_marker": "W16_REPLAY_OK lanes=a,b,c wallet=0006 baseline=retained integration=strict tracked=clean",
-    "run_dir": "conformance/core-wave-16/run/replay-1"
+    "run_dir": "conformance/core-wave-16/run/replay-3"
   },
   "lanes": {
     "A": {"validator_tests": 15, "wallet_suites": 9, "single_save_cases": 10},

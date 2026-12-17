@@ -49,7 +49,8 @@ The adapter dropped the disagreeing row, so the validator saw a consistent
 subset and the denominator silently shrank 36 -> 35 while the run exited 0.
 The pre-fix control that alters a receipt **after** selection was already
 rejected; both behaviours are retained in
-`run/replay-1/baseline-false-success.txt`.
+`run/replay-1/baseline-false-success.txt` (first capture) and
+`run/replay-3/baseline-false-success.txt` (final frozen replay).
 
 ### Repair (after)
 
@@ -171,15 +172,41 @@ One bounded replay command (WSL, from the repository root):
 python3 -B conformance/core-wave-16/replay \
   --build /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/build \
   --manifest /mnt/e/bendbsv/.scratch/wallet11/run.WjEcuSc6/manifest.json \
-  --run-dir /mnt/e/bendbsv/conformance/core-wave-16/run/replay-1
+  --run-dir /mnt/e/bendbsv/conformance/core-wave-16/run/replay-3
 ```
 
 Dependencies: Python 3, Node 22, a C compiler, Bend, the verified build, and
 the pinned `ReferenceRepos/BRCs` checkout (an external input; a fresh clone
-without it correctly fails `pin-hash-file`). The run took 356 s with zero swap
-and exit 0. Every receipt-producing command is redirected into the run
+without it correctly fails `pin-hash-file`). The final run took 378 s with zero
+swap and exit 0. Every receipt-producing command is redirected into the run
 directory; the replay verifies that tracked conformance evidence is unchanged
 (`PASS tracked-evidence-unchanged`).
+
+## Self-audit (Prompt B)
+
+Submitted SHA `c6cb0a841606dbc4965c68d43abfdf41d3b8f1a6`; final SHA
+`47c250c` plus the evidence commit. The audit reproduced the submission from a
+fresh disposable `git clone` of HEAD (clean, 0 modified files): the strict
+integration with all controls passed once the external pinned
+`ReferenceRepos/BRCs` input was supplied; without it the run correctly failed
+`pin-hash-file`. A file-based injection of `next_index=999` (not the in-memory
+control) made the positive run exit 1 with
+`receipt-actual-x14-bend-b-alloc-existing` and `COUNTS expected=40`.
+
+Findings repaired in follow-up commits instead of being listed:
+1. The W15 wave replay would break because the validator test driver now
+   requires an explicit manifest; it now passes `--manifest` to both the
+   driver and the strict integration.
+2. The false-success reproducer would overwrite tracked baseline text by
+   default; it now prints only unless `--out` names a fresh run path.
+3. My own tracked-evidence check counted the fresh untracked run directory as a
+   change; it now compares tracked files only. `run/replay-2` retains the
+   before-state where that check reported `FAIL tracked-evidence-unchanged`
+   while every lane passed; `run/replay-3` is the final frozen snapshot.
+
+No achievable in-scope failure remains in the audited scope. Remaining
+blockers are the first-unmet criteria below (host-only callback behaviour,
+power loss, cross-device writers, source-hash manifest correspondence).
 
 ## Evidence tiers
 

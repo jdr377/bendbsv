@@ -42,11 +42,21 @@
 
 | ID | Outcome | Status | Evidence |
 |---|---|---|---|
-| W16-L1 | One bounded replay | VERIFIED | `W16_REPLAY_OK lanes=a,b,c wallet=0006 baseline=retained integration=strict tracked=clean` (356 s, exit 0, zero swap) |
+| W16-L1 | One bounded replay | VERIFIED | `W16_REPLAY_OK lanes=a,b,c wallet=0006 baseline=retained integration=strict tracked=clean` (`run/replay-3`, 378 s, exit 0, zero swap) |
 | W16-L2 | Affected wallet suites | VERIFIED | `W16_A_WALLET_OK ... suites=9` |
 | W16-L3 | W15 C/JS export lane | VERIFIED | `W15_B_EXPORT_OK` |
 | W16-L4 | Native S08/S13 | VERIFIED | `RESULT ok`, C/JS equal |
 | W16-L5 | Inventory validator (Windows) | VERIFIED | 15 known baseline errors, 0 warnings |
+
+## Self-audit (Prompt B) - supersedes earlier overclaims
+
+| ID | Outcome | Status | Evidence |
+|---|---|---|---|
+| W16-PB1 | Fresh disposable clone reproduces the submission | VERIFIED | `git clone` of `c6cb0a8`, 0 modified files; strict integration + all controls pass with the external pinned ReferenceRepos input; without it `pin-hash-file` fails correctly |
+| W16-PB2 | File-based pre-selection injection rejected | VERIFIED | Disposable receipts with `next_index=999`: exit 1, `receipt-actual-x14-bend-b-alloc-existing`, `COUNTS expected=40` |
+| W16-PB3 | W15 replay remains runnable | VERIFIED (follow-up commit) | W15 replay passes the explicit manifest to the test driver and integration |
+| W16-PB4 | Reproducer no longer overwrites tracked baseline by default | VERIFIED (follow-up commit) | `--out` is required to retain; replay writes into the run directory |
+| W16-PB5 | Tracked-evidence check corrected | VERIFIED (follow-up commit) | `--untracked-files=no`; `run/replay-2` keeps the pre-fix FAIL, `run/replay-3` the final PASS |
 
 ## First unmet criteria
 
