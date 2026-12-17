@@ -1,11 +1,13 @@
-# C99 and JavaScript/TypeScript Consumer Bridge (ABI v1 — Waves 1 & 2)
+# C99 and JavaScript/TypeScript Consumer Bridge (ABI v1)
 
-A **zero-dependency** JS/TS ESM (`@bendbsv/core` with `consumer.d.ts` + `wallet.d.ts`) and pure C99 (`bendbsv.h` + `libbendbsv.a` + modular worker binaries) consumer surface backed by two checked Bend cores:
+The JavaScript package `@bendbsv/core` and the C archive `libbendbsv.a` expose two Bend cores. Deploy the corresponding worker binaries with C applications.
 
-- **Core primitives & SPV ([bridge.bend](bridge.bend)):** `esm/consumer.mjs` (`consumer_core.mjs`) and `libexec/bendbsv-worker` (opcodes `1..26`).
-- **BRC-100 wallet engine & protocols ([wallet_bridge.bend](wallet_bridge.bend)):** `esm/wallet.mjs` (`wallet_core.mjs`) and `libexec/bendbsv-wallet-worker` (opcodes `32..47`).
+| Surface | Bend source | JS API | Native worker |
+|---|---|---|---|
+| Primitives and SPV | [bridge.bend](bridge.bend) | [consumer.d.ts](consumer.d.ts) | `bendbsv-worker` |
+| Wallet operations | [wallet_bridge.bend](wallet_bridge.bend) | [wallet.d.ts](wallet.d.ts) | `bendbsv-wallet-worker` |
 
-Both foreign consumers execute the exact same Bend implementations and pass byte-for-byte C/JS parity, fault-injection, and headless two-wallet acceptance gates.
+See [bendbsv.h](bendbsv.h) for C signatures. The examples below cover selected operations.
 
 ## Included Capabilities (ABI v1 Additive)
 
