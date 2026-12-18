@@ -1,6 +1,6 @@
 # BendBSV core assurance plan
 
-This is the active work order under [AGENTS.md](../AGENTS.md). Beads records live status. **Owner-directed BRC-42 end-to-end work takes precedence over the held queue.** Sweep 20 remains paused. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
+This is the active work order under [AGENTS.md](../AGENTS.md). Beads records live status. [BRC-42 offline implementation and replay](brc-reviews/0042.md) are complete for the scoped signer tests. Independent review and deployment qualification remain separate. Sweep 20 remains paused. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
 
 ## Resync checkpoint
 

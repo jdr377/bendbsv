@@ -45,6 +45,16 @@
         "execution_status": "source_inspection_only",
         "scope": "One explicit-counterparty bilateral agreement fixture (sender public derivation vs recipient private derivation public image) via conformance/brc43_derive_driver.mjs agree lane.",
         "limitations": "Bend driver was not executed in this audit; single fixed key pair and invoice."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def corpus",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent affine oracle and matching inputs through sender, private and projected recipient operations. Includes rotated parties, uncompressed SEC, self, anyone and leading-zero HMAC.",
+        "limitations": "Finite synthetic inputs. No universal ECDH or scalar/point homomorphism proof.",
+        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
       }
     ],
     "surfaces": {
@@ -73,8 +83,7 @@
     "confidence": "MEDIUM",
     "risk": "Silent mismatch if counterparties disagree on invoice bytes or counterparty SEC encoding; funds sent to a child pubkey whose private counterpart the recipient cannot reproduce under a different invoice.",
     "recommended_verification": [
-      "Add a quantified cross-party agreement law or a compiled bilateral fixture suite over multiple generated valid pairs/invoices, including changed-invoice and changed-counterparty mutations.",
-      "Retain executed conformance records naming revision and runner for the agree lane."
+      "Prove bilateral agreement for matching valid key pairs, exact invoice and nondegenerate child."
     ],
     "related_brcs": [
       43,
@@ -82,7 +91,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -295,6 +305,16 @@
         "execution_status": "source_inspection_only",
         "scope": "RFC2104 HMAC-SHA256 with key normalization, ipad 0x36/opad 0x5c over exact invoice bytes.",
         "limitations": "No quantified HMAC law inspected; RFC4231 vector evidence is referenced in comments but not re-executed here."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_shared_encoding",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "A normalized shared point uses compressed SEC as the HMAC-SHA256 key, invoice as message, followed by scalar conversion.",
+        "limitations": "Published vector profile. Assumes normalization and primitive semantics. Proof in PROOF.bend, Laws.bsv_bkds_shared_encoding. Bend proof groups only.",
+        "binding_sha256": "d219a68b5df3b8fd7e82b12d3698b49f6a489d024002aace992eb5a0802728d2"
       }
     ],
     "surfaces": {
@@ -316,7 +336,7 @@
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Code implements HMAC-SHA256 with SEC-compressed shared point exactly as vectors require, but the pinned text does not name the hash or shared-point encoding; satisfaction depends on treating the test vectors/TS behaviour as the disambiguation, which the prose alone does not state.",
+    "rationale": "The quantified shared-encoding law fixes compressed SEC as HMAC-SHA256 key and invoice as message. Swapping them fails the law. Encoding and hash choice are pinned by the examples rather than expressly specified by prose.",
     "confidence": "MEDIUM",
     "risk": "Independent implementers following only the prose may choose a different HMAC/encoding and fail bilateral interoperability while appearing conformant.",
     "recommended_verification": [
@@ -329,7 +349,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -684,6 +705,16 @@
         "execution_status": "source_inspection_only",
         "scope": "Single shared brc42_tweak implementation serves both public and private entrypoints, so recipient HMAC/scalar computation is code-identical to sender given equal shared point and invoice.",
         "limitations": "Equality of shared points across parties is mathematical ECDH commutativity, not proved by a Bend cross-party law inspected here; HMAC/encoding ambiguity from R004 applies equally."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_shared_encoding",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "A normalized shared point uses compressed SEC as the HMAC-SHA256 key, invoice as message, followed by scalar conversion.",
+        "limitations": "Published vector profile. Assumes normalization and primitive semantics. Proof in PROOF.bend, Laws.bsv_bkds_shared_encoding. Bend proof groups only.",
+        "binding_sha256": "d219a68b5df3b8fd7e82b12d3698b49f6a489d024002aace992eb5a0802728d2"
       }
     ],
     "surfaces": {
@@ -704,7 +735,7 @@
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Implementation literally reuses one tweak function for both roles, which is the strongest same-code evidence available, but the pinned prose ambiguity (R004/R005) and unproved ECDH commutativity mean recipient-equals-sender tweak is inspected, not generally proved.",
+    "rationale": "Both roles share the proved HMAC composition. Agreement of the underlying normalized point is tested on matching pairs and remains unproved for arbitrary valid keys.",
     "confidence": "MEDIUM",
     "risk": "As R004: prose-only implementers may diverge; as R012: no general proof that the two ECDH computations coincide on the limb backend.",
     "recommended_verification": [
@@ -716,7 +747,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -817,34 +849,8 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "adapters/consumer/bridge.bend",
-        "symbol": "op_brc42.text",
-        "lines": [
-          501,
-          509
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Consumer bridge op_brc42 rejects invoice bytes failing Common.utf8_validate before either derivation mode.",
-        "limitations": "Raw Bend primitive brc42_tweak accepts any bytes <=255 with no UTF-8 decoding (brc42_limb.bend lines 41-44,116-117); UTF-8 validity is caller/bridge-owned below the C/JS layer."
-      },
-      {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "adapters/consumer/consumer.mjs",
-        "symbol": "brc42DerivePrivate",
-        "lines": [
-          497,
-          504
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "JS accepts string (UTF-8 encoded via TextEncoder, lone surrogates rejected) or pre-encoded bytes; C host passes explicit invoice bytes+length to the validating bridge.",
-        "limitations": "JS byte-array callers can still supply non-UTF-8 bytes, which the Bend bridge then rejects; raw Bend/library callers bypass that check."
-      },
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/crypto/brc43_contract.bend",
@@ -857,11 +863,61 @@
         "execution_status": "source_inspection_only",
         "scope": "Structured BRC-43 invoice '<level>-<protocol>-<keyID>' assembled from already-validated UTF-8 component bytes; the keyID/counterparty/nonce-like differentiation lives at this BRC-43 layer, not in BKDS primitive.",
         "limitations": "Component normalization/validation is BRC-43 scope; BKDS raw bytes path derive_child_bytes intentionally applies no namespace/keyID gate."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_sender_invoice",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "Exact invoice passed through the sender calculation for all inputs for which Common.utf8_validate returns true.",
+        "limitations": "UTF-8 decoder correctness is separate. Proof in PROOF.bend, Laws.bsv_bkds_sender_invoice. Bend proof groups only.",
+        "binding_sha256": "0d28b43305ed760f514f9134cfe225399685e9b6f6bbc9a78311f46b7ed3c0b0"
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_recipient_invoice",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "Exact invoice passed through the recipient calculation for all inputs for which Common.utf8_validate returns true.",
+        "limitations": "UTF-8 decoder correctness is separate. Proof in PROOF.bend, Laws.bsv_bkds_recipient_invoice. Bend proof groups only.",
+        "binding_sha256": "13fa9bec023b373e9f02c8f0709659c8b87e82aaf8ed76872fdf0ea582a1900b"
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_invalid_invoice",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "Failed UTF-8 validation rejects both roles for all keys.",
+        "limitations": "The byte-level crypto primitive remains internal to binary protocols. Proof in PROOF.bend, Laws.bsv_bkds_invalid_invoice. Bend proof groups only.",
+        "binding_sha256": "6388aaee182d0e94daacdce637cde7ec75a5e38ece1f0bb1e8a78127865caa66"
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/bridge.bend",
+        "symbol": "def op_brc42",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "source_inspection_only",
+        "scope": "Dispatches modes 0-3 through the text contract.",
+        "limitations": "Hosts remain responsible for the original string.",
+        "binding_sha256": "b992d41ac107da2432b61aba6c174c6e9f639415ec8713063acceed2ae17838d"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def corpus",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "Both roles, NUL, empty, astral, NFC vs decomposed, malformed sequences. Exact sender and private results checked in compiled fixtures, JS and C.",
+        "limitations": "Consumer limit 64512 bytes. No normalization.",
+        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
       "c": "AVAILABLE",
       "js": "AVAILABLE",
@@ -876,23 +932,23 @@
       "For BRC-43-built invoices, preserve key ID bytes exactly (case/spaces/composition) per BRC-43, not BKDS."
     ],
     "counterexample": {
-      "description": "Distinguishing hypothetical: raw Bend caller passes Latin-1 byte 0xE9 alone (valid byte <=255, invalid UTF-8) to brc42_tweak; primitive accepts it as opaque data while bridge op_brc42 would reject. Same invoice text encoded differently (e.g. normalization) by two parties yields unmatched tweaks. No Bend-level UTF-8 rejection exists in the primitive by design.",
+      "description": "Removing UTF-8 classification could admit invalid scalar encodings. Overlong, truncated, surrogate, out-of-range and orphan continuation inputs were rejected on both roles.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Consumer C/JS and bridge enforce UTF-8 at the adapter boundary and BRC-43 builds exact invoice bytes, but the core Bend primitive is deliberately byte-opaque, so UTF-8 conformance is a caller/host contract rather than a library guarantee; BKDS prescribes no nonce/key-ID handling to assess beyond exact invoice matching.",
-    "confidence": "MEDIUM",
+    "verdict": "SATISFIED",
+    "rationale": "The text API validates UTF-8 inside Bend and preserves exact invoice bytes in each role. JS encodes scalar strings and rejects lone surrogates. C takes explicit lengths. Raw byte protocols remain a separate internal domain.",
+    "confidence": "HIGH",
     "risk": "Invoice encoding mismatches (normalization, legacy double-encoding, C NUL truncation) silently break agreement; consumer README documents restore-compatibility hazards for historical key IDs.",
     "recommended_verification": [
-      "Retain consumer UTF-8/NUL/astral fixture runs (wave1/wave2 artifacts cited in prior review) at HEAD.",
-      "Document that derive_child_bytes/Brc42 raw callers own UTF-8 validity."
+      "Replay conformance/brc42/check.py on changes to Common, invoice decoding or consumer code."
     ],
     "related_brcs": [
       43
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -953,6 +1009,26 @@
         "execution_status": "executed_this_audit",
         "scope": "Oracle asserts point == priv_to_pub(child) for leading-zero/changed-invoice/changed-sender controls and matches retained Bend fixtures.",
         "limitations": "Python secp256k1 oracle only; proves fixture internal consistency, not Bend ScalarMulBits/CheckedAdd correctness for arbitrary inputs."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_recipient_projection",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "The recipient public API projects the locally derived scalar.",
+        "limitations": "No algebraic proof of equality with the remote computation. Proof in PROOF.bend, Laws.bsv_bkds_recipient_projection. Bend proof groups only.",
+        "binding_sha256": "3a61efdb11202e7bb74e90d1075c204a25216bf0bfd7950ee3a7471a1db08c00"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def corpus",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent affine oracle and matching inputs through sender, private and projected recipient operations. Includes rotated parties, uncompressed SEC, self, anyone and leading-zero HMAC.",
+        "limitations": "Finite synthetic inputs. No universal ECDH or scalar/point homomorphism proof.",
+        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
       }
     ],
     "surfaces": {
@@ -975,19 +1051,19 @@
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Same-side projection and routing are quantified in LAWS.bend, and cross-party agreement is fixture-tested by design (agree lane + pair controls + oracle), but no quantified Bend law was found equating the two complete cross-party paths for arbitrary valid inputs, and this audit did not execute the Bend suites.",
+    "rationale": "Both compiled projections and the offline wallet payment agreed with the independent affine oracle on the tested domain. A general relation over arbitrary valid matching keys remains open.",
     "confidence": "MEDIUM",
     "risk": "High impact if agreement fails for untested keys/invoices: sender funds a child pubkey the recipient cannot spend (or vice versa for signatures). Residual risk concentrated in limb EC arithmetic correctness.",
     "recommended_verification": [
-      "Prove or fixture-test cross-party agreement over many generated valid pairs, including leading-zero digests, uncompressed inputs, Self/Anyone/Explicit counterparties.",
-      "Retain executed driver + crypto suite reports naming HEAD revisions for BendBSV."
+      "Prove bilateral agreement for matching valid key pairs, exact invoice and nondegenerate child."
     ],
     "related_brcs": [
       43
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -1047,6 +1123,16 @@
         "execution_status": "source_inspection_only",
         "scope": "Quantified over priv/pub/tail: leading invoice value 256 always BadInvoice. Companion quantified laws: zero-sum rejection (11337-11341), shared infinity for all invoices (15952-15954).",
         "limitations": "Quantifiers cover the stated precondition shapes only (e.g. leading non-byte; zero-sum given scalar_is_zero(add)=True); they do not prove every malformed SEC/scalar class."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def corpus",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "Both roles reject zero, group order, hybrid and off-curve inputs.",
+        "limitations": "Sample classes. Infinity and zero sum remain separate primitive tests.",
+        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
       }
     ],
     "surfaces": {
@@ -1081,7 +1167,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -1214,6 +1301,16 @@
         "execution_status": "source_inspection_only",
         "scope": "Mod-n subtraction exists (sub256s) and add256s implements the additive relation; closed scalar laws pin wrap/borrow examples (LAWS.bend lines 1373-1378).",
         "limitations": "No quantified law inspected stating sub256s(add256s(m,t),t)==m for all canonical m,t, nor an anyone-tweak public-computability proof."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def corpus",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "Using synthetic scalar-one counterparty inputs, recompute a public receive tweak and recover the test master from a test child.",
+        "limitations": "Algebraic illustration of the disclosure obligation only.",
+        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
       }
     ],
     "surfaces": {
@@ -1236,12 +1333,11 @@
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The additive construction and anyone=G resolution are implemented exactly, embodying the stated risk, but the recovery identity and public-tweak computability are not quantified laws in Bend; satisfaction is therefore inspected-algebraic rather than proved.",
+    "rationale": "Public-counterparty derivation with scalar one admits exact recovery of the synthetic identity from its child and the public tweak in the receive cases. This is a tested illustration, without a universal scalar subtraction theorem.",
     "confidence": "MEDIUM",
     "risk": "Critical inherent risk: one leaked anyone-child scalar (even from a single-use address) compromises the identity root. Mitigation is signer containment + disclosure (R016-R018), not cryptography.",
     "recommended_verification": [
-      "Quantified scalar law: for canonical m,t, sub256s(add256s(m,t),t)==m.",
-      "Fixture demonstrating anyone tweak recomputation from identity pub + invoice (public information only)."
+      "Prove the additive recovery identity over the scalar representation."
     ],
     "related_brcs": [
       43,
@@ -1249,7 +1345,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -1309,6 +1406,16 @@
         "execution_status": "source_inspection_only",
         "scope": "Companion signer device throws on exportPrivateKey and exposes only derivePublicKey/signInput/message operations returning public results/signatures; local provider derivePublicKey uses wantPrivate:false.",
         "limitations": "Software model only; JS wallet code runs in one process, so a malicious same-process caller with provider access bypasses this (README signer boundary acknowledges deployment dependence)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/client.mjs",
+        "symbol": "const payee =",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "Unmodified wallet 0c2ba70 with a verified local core. Synthetic P2PKH spend signed under the expected child, independently verified. Wrong invoice and identity script refused. Indexed receive keys match independent public-counterparty results.",
+        "limitations": "Local JS signer, in-memory store. No live installation, UI or general noninterference proof.",
+        "binding_sha256": "64f8d7e76866657ce2ed95e432016f6efbdbe783d88f27e4dc4e3b69c1080bc0"
       }
     ],
     "surfaces": {
@@ -1338,9 +1445,7 @@
     "confidence": "MEDIUM",
     "risk": "High if raw signer packages are bundled into application JS or shared with untrusted code: provides both derivation and direct signing primitives. Mitigated in shipped wallet by extension/native endpoint design (tests present, not re-executed here).",
     "recommended_verification": [
-      "Retain/execute application-boundary tests (wallet test_brc100_outputs.mjs private-method refusal, native operator smoke) at HEAD revisions.",
-      "Consider labelling/splitting raw private APIs as signer-only in package exports and docs.",
-      "Add a noninterference-style review of all consumer exports returning secrets (HD mnemonic paths are separate BRCs)."
+      "Retain the application refusal tests. Audit signer process isolation for each deployed host."
     ],
     "related_brcs": [
       43,
@@ -1348,7 +1453,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -1409,6 +1515,46 @@
         "execution_status": "source_inspection_only",
         "scope": "JS wallet fundingKey defaults to BRC-42 self-child '2-wallet funding-1' and rejects identity-equal keys (separateKey); checkedInput (lines 54-63) re-checks separation and exact P2PKH script match before signing. Native wallet_spend.c separate_key/funding_key mirror this (lines 195-210).",
         "limitations": "Supplied explicit fundingPriv is accepted if distinct from identity (custody_local line 19); provenance/authorization of a supplied distinct key is host policy, not Bend-verifiable."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/client.mjs",
+        "symbol": "const payee =",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "Unmodified wallet 0c2ba70 with a verified local core. Synthetic P2PKH spend signed under the expected child, independently verified. Wrong invoice and identity script refused. Indexed receive keys match independent public-counterparty results.",
+        "limitations": "Local JS signer, in-memory store. No live installation, UI or general noninterference proof.",
+        "binding_sha256": "64f8d7e76866657ce2ed95e432016f6efbdbe783d88f27e4dc4e3b69c1080bc0"
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_never_sign_master",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "For any list of master bytes and any digest, a derivation returning exactly the master fails before signing.",
+        "limitations": "Covers the shared Bend signer. Other signer implementations must enforce the same rule. Proof in PROOF.bend, Laws.bsv_bkds_never_sign_master. Bend proof groups only.",
+        "binding_sha256": "7c205a4dd8b4b46d14fbcb8b63365a9233e8978340706ba1bd4d958c82335737"
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_identity_refused",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "The guard refuses all digests when the child compares equal to its master.",
+        "limitations": "Comparison correctness and key provenance are separate. Proof in PROOF.bend, Laws.bsv_bkds_identity_refused. Bend proof groups only.",
+        "binding_sha256": "c41f0d1a8d796e3a1d0760af8df6decf43c6cfad948ab8c5ded9da959815eaef"
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_bkds_failed_derivation",
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "Any failed recipient derivation propagates without signing.",
+        "limitations": "Trusted application policy must authorize the operation first. Proof in PROOF.bend, Laws.bsv_bkds_failed_derivation. Bend proof groups only.",
+        "binding_sha256": "92de3430c60cc0a887bde2401a2f1dfc5805de558877a81d70e73ef92e31b49b"
       }
     ],
     "surfaces": {
@@ -1433,12 +1579,11 @@
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "All inspected typed/wallet signing paths derive a child and reject identity equality before signing (interface100, BRC-77 messages, JS/native wallet payment signers), but the guard is equality-only plus deployment isolation of raw primitives; Bend primitive derivation itself can return master-equal child for zero tweak, so the MUST NOT is enforced at signer layers, not universally in the library.",
+    "rationale": "The common signer refuses a matching child for all master and digest inputs. Authentication, certificates and 1Color now use its key comparison. The offline JS and native transaction tests reject identity signing. Application policy and isolation of raw interfaces remain external obligations.",
     "confidence": "MEDIUM",
     "risk": "Direct master signing exposes the root via ECDSA nonce/key leakage and anyone-child recovery; raw API misuse by a host is the main residual path. Shipped wallet extension/native endpoint tests (present, not re-run) assert private signing methods are refused to applications.",
     "recommended_verification": [
-      "Execute interface100 identity-guard synthetic tests and wallet application-boundary tests at HEAD.",
-      "Add tweak-zero rejection at derivation primitive or prove signing-layer guards cover every production signer (grep audit for ecdsa_sign call sites)."
+      "Require a guard review when adding a signer. Exercise rejection of authorization and identity misuse in every deployment."
     ],
     "related_brcs": [
       3,
@@ -1449,7 +1594,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -1496,6 +1642,16 @@
         "execution_status": "source_inspection_only",
         "scope": "Extension receive-address UI names the public-counterparty child keyID and warns anyone learning its private key can recover the wallet identity private key; wallet.js populates child-key from returned keyId (lines 183-184).",
         "limitations": "Disclosure shown on receive-address display; whether every funding flow in every host presents it before locking funds is deployment-specific and not Bend-verifiable."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/client.mjs",
+        "symbol": "async function checkDisclosure",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "The real extension receive handler exposes the key ID and warning before the address. A removed warning fails disclosure-before-address.",
+        "limitations": "Node DOM and message doubles. No browser, native UI or other deployment qualification.",
+        "binding_sha256": "64f8d7e76866657ce2ed95e432016f6efbdbe783d88f27e4dc4e3b69c1080bc0"
       }
     ],
     "surfaces": {
@@ -1520,12 +1676,11 @@
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "In-repo hosts (consumer README, wallet extension receive UI, wallet README signer boundary) disclose and identify the child, but the obligation binds every public-counterparty protocol host and cannot be discharged by Bend code alone; native wallet UI disclosure was not separately inspected beyond README/code paths noted.",
+    "rationale": "The reference extension identifies the child and warns that loss of its private key reveals the identity key before displaying the address. Disclosure and protection at other public-counterparty hosts remain external duties.",
     "confidence": "MEDIUM",
     "risk": "Users funding anyone-child addresses without understanding root compromise may expose child scalars via backups/exports, losing the identity root.",
     "recommended_verification": [
-      "UI test asserting receive-risk text and keyID are shown before address use in JS wallet; equivalent native check.",
-      "Protocol-author guidance in consumer docs already present - keep linked from capability 10/11 notes."
+      "Verify disclosure order in deployed public-counterparty UIs, including any native indexed receive flow."
     ],
     "related_brcs": [
       43,
@@ -1533,7 +1688,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -1570,17 +1726,27 @@
         "limitations": "Validates fixture-vs-pinned arithmetic with Python oracle; does not execute Bend brc42_child_private at HEAD."
       },
       {
-        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "classification": "EXECUTABLE",
         "path": "conformance/fixtures/crypto/fixtures.jsonl",
         "symbol": "brc42-private-1",
         "lines": [
           90,
           94
         ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Retained fixtures carry exact pinned inputs/outputs; crypto_runner routes brc42-child-private to Brc42.brc42_child_private (crypto_runner.bend route_brc42 lines 790-795).",
-        "limitations": "Compiled Bend suite not executed in this audit (prior Dec 2026 review reported pass at earlier revision; not claimed for HEAD here)."
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "Native crypto_runner passed all five private cases via the pure BKDS text contract.",
+        "limitations": "Compiled native crypto fixture replay. Five fixed examples per role."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def corpus",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "All five pinned private examples recomputed independently, compiled and checked in both public packages.",
+        "limitations": "Exact pinned examples only.",
+        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
       }
     ],
     "surfaces": {
@@ -1613,7 +1779,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   },
   {
@@ -1650,17 +1817,27 @@
         "limitations": "Python oracle only; Bend brc42_child_public not executed at HEAD in this audit."
       },
       {
-        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "classification": "EXECUTABLE",
         "path": "conformance/fixtures/crypto/fixtures.jsonl",
         "symbol": "brc42-public-1",
         "lines": [
           95,
           99
         ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Retained public fixtures plus BRC-43 derive published-public-0..4 rows (brc43-derive fixtures lines 1-5) route to derive_child Public/brc42_child_public.",
-        "limitations": "Compiled suites not executed here; prior review pass claim belongs to its earlier revision."
+        "revision": "ca611184578c487071a1b78488ea8993d5908893",
+        "execution_status": "executed_this_audit",
+        "scope": "Native crypto_runner passed all five public cases via the pure BKDS text contract.",
+        "limitations": "Compiled native crypto fixture replay. Five fixed examples per role."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def corpus",
+        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "execution_status": "executed_this_audit",
+        "scope": "All five pinned public examples recomputed independently, compiled and checked in both public packages.",
+        "limitations": "Exact pinned examples only.",
+        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
       }
     ],
     "surfaces": {
@@ -1693,7 +1870,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.47"
     ]
   }
 ]
