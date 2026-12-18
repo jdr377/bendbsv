@@ -17602,3 +17602,14 @@ law bsv_bkds_failed_derivation:
   for +master: +List<U32>
   for +digest: +List<U32>
   {Bkds.sign.derived(Fail{e}, master, digest) == Fail{Bkds.DerivationFailed{e}} : Result<&2, &2, Bkds.SignError, Ecl.EcdsaSignature>}
+
+law bsv_bkds_bytes_reflexive:
+  # BRC-42 supporting lemma. The actual signer equality check recognizes every list as itself.
+  for +xs: +List<U32>
+  {Common.bytes_eq(xs, xs) == True{} : Bool}
+
+law bsv_bkds_never_sign_master:
+  # BRC-42 line 65. Direct master signing is refused for every master and digest, without a comparison premise.
+  for +master: +List<U32>
+  for +digest: +List<U32>
+  {Bkds.sign.derived(Done{master}, master, digest) == Fail{Bkds.SigningFailed{Ecl.PrivateKeyInvalid{}}} : Result<&2, &2, Bkds.SignError, Ecl.EcdsaSignature>}

@@ -9,6 +9,7 @@ import ../crypto/public_key.bend as Sec
 import ../crypto/brc42_limb.bend as Brc42Limb
 import ../crypto/brc43_contract.bend as Brc43Contract
 import ../crypto/ecdsa_limb.bend as Ecl
+import ../crypto/brc42_contract.bend as Bkds
 import ../crypto/der.bend as Der
 
 # ==============================================================================
@@ -1230,10 +1231,10 @@ def sign_brc43.sig(r: Result<&2, &2, Ecl.EcdsaSignError, Ecl.EcdsaSignature>) ->
     case Done{Ecl.EcdsaSignature{rb, sb}}:
       sign_brc43.scalars(Scalar.secret_from_bytes(rb), Scalar.secret_from_bytes(sb))
 
-def sign_brc43.child(r: Result<&2, &2, Common.Diagnostic, Brc43Contract.DerivationResult>, +digest: +List<U32>) -> Result<&2, &2, AuthError, +List<U32>>:
+def sign_brc43.child(master: +List<U32>, r: Result<&2, &2, Common.Diagnostic, Brc43Contract.DerivationResult>, +digest: +List<U32>) -> Result<&2, &2, AuthError, +List<U32>>:
   match r:
     case Done{Brc43Contract.ChildPrivate{child_priv}}:
-      sign_brc43.sig(Ecl.ecdsa_sign(digest, child_priv, True{}))
+      sign_brc43.sig(Bkds.sign.child(master, digest, child_priv))
     case _:
       Fail{BadSignature{}}
 
@@ -1284,7 +1285,7 @@ def sign_brc138_proof.data(+client_priv: +List<U32>, +verifier_pub: +List<U32>, 
         v_pub : +List<U32> <- verify_identity_key_on_curve(verifier_pub)
         _ : Unit <- require_auth_bool(Validated.bytes_ok(payload), BadProof{})
         invoice : Brc43Contract.Invoice43 <- brc43_level2_invoice(protocol_name, bytes_to_string(nonce))
-        sig : +List<U32> <- sign_brc43.child(Brc43Contract.derive_child(client_priv, invoice, Brc43Contract.Explicit{v_pub}, Brc43Contract.Private{}), Hash.sha256(proof_canonical_bytes(data, has_payload, payload)))
+        sig : +List<U32> <- sign_brc43.child(client_priv, Brc43Contract.derive_child(client_priv, invoice, Brc43Contract.Explicit{v_pub}, Brc43Contract.Private{}), Hash.sha256(proof_canonical_bytes(data, has_payload, payload)))
         return sig
 
 def sign_brc138_proof(+client_priv: +List<U32>, +verifier_pub: +List<U32>, +protocol_name: String, +data: ProofData, has_payload: Bool, +payload: +List<U32>) -> Result<&2, &2, AuthError, +List<U32>>:

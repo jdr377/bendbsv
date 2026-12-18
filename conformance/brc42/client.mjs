@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import assert from 'node:assert/strict';
 import * as core from '@bendbsv/core/consumer';
-import { createLocalKeyProvider } from '@bendbsv/wallet-kit';
+import { createLocalKeyProvider, WalletRuntime, MemoryCasStore, MemoryChainProvider } from '@bendbsv/wallet-kit';
 
 const bytes = h => Buffer.from(h, 'hex');
 const hex = b => Buffer.from(b).toString('hex');
@@ -84,5 +84,20 @@ for (const secret of [bob, bytes(payment.child)]) assert(!script.includes(secret
 for (const change of [{ sourceLockingScript: lock(payee.identityPub) },
                       { derivation: { ...derivation, keyId: '2' } }]) {
   assert.deepEqual(payee.signInput({ ...request, ...change }), { status: 'signer-key-mismatch' });
+}
+// Issue two public-counterparty receive keys, reopening the same store.
+const store = new MemoryCasStore();
+const open = () => new WalletRuntime({ store, chain: new MemoryChainProvider(),
+  keys: createLocalKeyProvider({ identityPriv: bob }), approval: { authorize: async () => 'authorized' } });
+for (const [index, expected] of payment.receive.entries()) {
+  const address = await open().createReceiveAddress();
+  assert.equal(address.index, index);
+  assert.equal(address.keyId, 'recv ' + index);
+  assert.equal(hex(address.pubKey), expected);
+  assert.equal(hex(address.lockingScript), hex(lock(bytes(expected))));
+  const records = await open().listReceiveAddresses();
+  assert.equal(records.length, index + 1);
+  assert.equal(records[index].lockingScriptHex, hex(lock(bytes(expected))));
+  assert.equal(records[index].address, address.address);
 }
 console.log('WALLET_BKDS_OK child=' + payment.expected + ' forkid=verified master=refused invoice-change=refused');

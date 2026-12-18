@@ -12305,3 +12305,22 @@ def Laws.bsv_bkds_identity_refused(master, child, digest, h):
 
 def Laws.bsv_bkds_failed_derivation(e, master, digest):
   {==}
+
+def Laws.bsv_bkds_bytes_reflexive(xs):
+  match xs:
+    case Nil{}: {==}
+    case +h <> +t:
+      Equal.trans(Bool,
+        Bool.and(U32.is_eq(h, h), Common.bytes_eq(t, t)),
+        Bool.and(True{}, Common.bytes_eq(t, t)),
+        Bool.and(True{}, True{}),
+        Equal.cong(Bool, Bool, c => Bool.and(c, Common.bytes_eq(t, t)),
+          U32.is_eq(h, h), True{}, Laws.bsv_plan_proof_u32_is_eq_refl(h)),
+        Equal.cong(Bool, Bool, c => Bool.and(True{}, c),
+          Common.bytes_eq(t, t), True{}, Laws.bsv_bkds_bytes_reflexive(t)))
+
+def Laws.bsv_bkds_never_sign_master(master, digest):
+  Equal.cong(Result<&2, &2, Ecl.EcdsaSignError, Ecl.EcdsaSignature>,
+    Result<&2, &2, Bkds.SignError, Ecl.EcdsaSignature>, Bkds.sign.result,
+    Bkds.sign.child(master, digest, master), Fail{Ecl.PrivateKeyInvalid{}},
+    Laws.bsv_bkds_identity_refused(master, master, digest, Laws.bsv_bkds_bytes_reflexive(master)))

@@ -3788,6 +3788,22 @@
               "statement_sha256": "b493749f8e56b1fd94c87f0de6ce70be81998eac466b7d27186309927d707011",
               "statement_bytes": 591,
               "proof_ref": "PROOF.bend:Laws.bsv_bkds_shared_encoding"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_bytes_reflexive",
+              "scope": "helper",
+              "statement_sha256": "c79e5a87183ca5742ed24951fa28e860176f2a60e3724e038e78a906dce32a16",
+              "statement_bytes": 192,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_bytes_reflexive"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_never_sign_master",
+              "scope": "validation",
+              "statement_sha256": "ba7dbfd7411027e3f811179c94f9caacaa81a2b404a7c4ff7190ec21fc49c462",
+              "statement_bytes": 354,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_never_sign_master"
             }
           ],
           "assumptions": [

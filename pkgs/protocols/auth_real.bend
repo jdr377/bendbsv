@@ -8,6 +8,7 @@ import ../crypto/scalar256.bend as Scalar
 import ../crypto/public_key.bend as Sec
 import ../crypto/brc43_contract.bend as Brc43Contract
 import ../crypto/ecdsa_limb.bend as Ecl
+import ../crypto/brc42_contract.bend as Bkds
 import ../crypto/der.bend as Der
 import ./common.bend as Common
 import ./auth.bend as Auth
@@ -597,10 +598,10 @@ def sign_auth_message.sig(res: Result<&2, &2, Ecl.EcdsaSignError, Ecl.EcdsaSigna
     case Done{Ecl.EcdsaSignature{rb, sb}}:
       sign_auth_message.scalars(Scalar.secret_from_bytes(rb), Scalar.secret_from_bytes(sb))
 
-def sign_auth_message.child(res: Result<&2, &2, Common.Diagnostic, Brc43Contract.DerivationResult>, +digest: +List<U32>) -> Result<&2, &2, AuthRealError, +List<U32>>:
+def sign_auth_message.child(master: +List<U32>, res: Result<&2, &2, Common.Diagnostic, Brc43Contract.DerivationResult>, +digest: +List<U32>) -> Result<&2, &2, AuthRealError, +List<U32>>:
   match res:
     case Done{Brc43Contract.ChildPrivate{child_priv}}:
-      sign_auth_message.sig(Ecl.ecdsa_sign(digest, child_priv, True{}))
+      sign_auth_message.sig(Bkds.sign.child(master, digest, child_priv))
     case _:
       Fail{CryptoBackendError{}}
 
@@ -609,7 +610,7 @@ def sign_auth_message.inv(inv: Result<&2, &2, AuthRealError, Brc43Contract.Invoi
     case Fail{e}:
       Fail{e}
     case Done{invoice}:
-      sign_auth_message.child(Brc43Contract.derive_child(local_priv, invoice, Brc43Contract.Explicit{peer_pub}, Brc43Contract.Private{}), Hash.sha256(data))
+      sign_auth_message.child(local_priv, Brc43Contract.derive_child(local_priv, invoice, Brc43Contract.Explicit{peer_pub}, Brc43Contract.Private{}), Hash.sha256(data))
 
 def sign_auth_message(+local_priv: +List<U32>, +peer_pub: +List<U32>, +nonce_a: +List<U32>, +nonce_b: +List<U32>, +data: +List<U32>) -> Result<&2, &2, AuthRealError, +List<U32>>:
   sign_auth_message.inv(auth_invoice(nonce_a, nonce_b), local_priv, peer_pub, data)

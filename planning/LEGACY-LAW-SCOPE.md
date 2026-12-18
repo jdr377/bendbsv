@@ -596,3 +596,5 @@ stub outcome assertions. The triage inventory recomputes these numbers.
 | 2026-12-18 | `bsv-av1e.47` | `bsv_bkds_identity_refused` | ADDED | BRC-42 line 65. If the derived scalar compares equal to the master, every digest is refused. | [Statement](../LAWS.bend), [proof](../PROOF.bend) |
 | 2026-12-18 | `bsv-av1e.47` | `bsv_bkds_failed_derivation` | ADDED | BRC-42 line 65. No fallback to master signing on any failed derivation. | [Statement](../LAWS.bend), [proof](../PROOF.bend) |
 | 2026-12-18 | `bsv-av1e.47` | bsv_bkds_shared_encoding | ADDED | BRC-42 lines 41-54. Shared SEC point as HMAC key, exact invoice as message and scalar conversion. | [Statement](../LAWS.bend), [proof](../PROOF.bend) |
+| 2026-12-18 | bsv-av1e.47 | bsv_bkds_bytes_reflexive | ADDED | BRC-42 supporting lemma. The actual signer equality check recognizes every list as itself. | [Statement](../LAWS.bend), [proof](../PROOF.bend) |
+| 2026-12-18 | bsv-av1e.47 | bsv_bkds_never_sign_master | ADDED | BRC-42 line 65. Direct master signing is refused for every master and digest, without a comparison premise. | [Statement](../LAWS.bend), [proof](../PROOF.bend) |

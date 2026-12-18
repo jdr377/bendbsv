@@ -4,6 +4,7 @@ import ../primitives/bytes.bend as Bytes
 import ../primitives/u64.bend as U64
 import ../primitives/hash.bend as Hash
 import ../crypto/brc43_contract.bend as Keys
+import ../crypto/brc42_contract.bend as Bkds
 import ../crypto/ecdsa_limb.bend as Ecdsa
 import ../crypto/der.bend as Der
 import ../crypto/scalar256.bend as Scalar
@@ -224,10 +225,10 @@ def issue_secret(owner: Owner, inv: Keys.Invoice43) -> Result<&2, &2, Common.Dia
   match owner:
     case Owner{root, peer, _, _}: Keys.derive_child(root, inv, Keys.Explicit{peer}, Keys.Private{})
 
-def sign_digest(derived: Keys.DerivationResult, digest: +List<U32>) -> Result<&2, &2, Common.Diagnostic, +List<U32>>:
-  match derived:
-    case Keys.ChildPrivate{sk}: signed(Ecdsa.ecdsa_sign(digest, sk, True{}))
-    case _: Fail{Common.Invalid{"private derivation failed"}}
+def sign_digest(owner: Owner, derived: Keys.DerivationResult, digest: +List<U32>) -> Result<&2, &2, Common.Diagnostic, +List<U32>>:
+  match owner derived:
+    case Owner{root, _, _, _} Keys.ChildPrivate{sk}: signed(Bkds.sign.child(root, digest, sk))
+    case _ _: Fail{Common.Invalid{"private derivation failed"}}
 
 def checked_digest(r: Result<&2, &2, SH.SighashError, +List<U32>>) -> Result<&2, &2, Common.Diagnostic, +List<U32>>:
   match r:
@@ -254,7 +255,7 @@ def sign_action(tx: Tx.TransactionBytes, +o: Owner, h: Holding, paid: U64.U64, r
         +digest : +List<U32> <- checked_digest(SH.sighash_digest(ver, time, [SH.Input{txid, 0, seq}], [first, second, third], 0, script, sat, 65))
         invoice : Keys.Invoice43 <- issue_invoice(o)
         secret : Keys.DerivationResult <- issue_secret(o, invoice)
-        +der : +List<U32> <- sign_digest(secret, digest)
+        +der : +List<U32> <- sign_digest(o, secret, digest)
         _ : Unit <- Color.verify_signed_onecolor_transfer(Color.CoinId{txid, 0}, [Color.TokenAmount{units}], [Color.TokenAmount{paid}, Color.TokenAmount{returned}], [], digest, der, sec)
         unlock : +List<U32> <- Script.p2pkh_unlock_bytes_der(True{}, Done{der}, 65, sec)
         input : Tx.TxInBytes = Tx.TxInBytes{OP.Outpoint{txid, 0}, unlock, seq}

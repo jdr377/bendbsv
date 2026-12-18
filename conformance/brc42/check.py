@@ -2,6 +2,7 @@
 """Two independent callers, an affine oracle, and an actual offline wallet signer."""
 import argparse
 import hashlib
+import hmac
 import json
 import shutil
 import subprocess
@@ -60,6 +61,17 @@ def corpus():
         if name == "payment":
             payment = dict(a=x.hex(), b=y.hex(), child=child.hex(), expected=want.hex(), funding=funding)
 
+    # Public-counterparty receive path. The tweak is computable from Bob's
+    # public identity and invoice alone. Keep all private material inside tests.
+    payment["receive"] = []
+    for i in (0, 1):
+        label = f"2-3241645161d8-recv {i}"
+        pub = oracle.brc42_derive_pub(oracle.word(1), B, label, False)
+        tweak = int.from_bytes(hmac.digest(B, label.encode(), "sha256"), "big")
+        child = oracle.brc42_derive_priv(y, oracle.priv_to_pub(oracle.word(1)), label)
+        require((int.from_bytes(child, "big") - tweak) % oracle.SECP_N == b, "public tweak")
+        require(oracle.priv_to_pub(child) == pub and pub != B, "indexed child")
+        payment["receive"].append(pub.hex())
     for mode in range(3):
         for name, inv in (("overlong", "c080"), ("truncated", "e282"),
                           ("surrogate", "eda080"), ("overflow", "f4908080"), ("continuation", "80")):
@@ -113,7 +125,7 @@ def replay(build, manifest, wallet, work):
     revision = git(wallet, "rev-parse", "HEAD")
     print("Unmodified wallet source", revision, flush=True)
     archive = work / "wallet.tar"
-    subprocess.run(["git", "archive", "--format=tar", "-o", archive, revision, "src", "test", "native-c",
+    subprocess.run(["git", "archive", "--format=tar", "-o", archive, revision, "src", "test", "native-c", "extension",
                     "package.json", "index.mjs", "browser.mjs"], cwd=wallet, check=True)
     with tarfile.open(archive) as tf:
         require(all(m.isfile() or m.isdir() for m in tf), "unexpected archive links")
@@ -161,6 +173,9 @@ def replay(build, manifest, wallet, work):
     require(result.strip() == "BRC42_NATIVE_SIGNER_OK", "native wallet signer")
     print(result.strip())
     subprocess.run(["node", "test/test_wave6_approval.mjs"], cwd=work, check=True)
+    output = subprocess.check_output(["node", "test/test_brc100_outputs.mjs"], cwd=work, text=True)
+    require(output.splitlines()[-1].startswith("BRC100_OUTPUTS_OK "), "application refusals")
+    print("WALLET_APPLICATION_OK")
     print(f"BRC42_OK cases={len(ids)} lanes=C,JS signatures={len(signatures)} controls=payment-sender")
 
 

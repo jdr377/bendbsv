@@ -6,6 +6,7 @@ import ../crypto/scalar256.bend as Scalar
 import ../crypto/public_key.bend as Sec
 import ../crypto/brc43_contract.bend as Brc43Contract
 import ../crypto/ecdsa_limb.bend as Ecl
+import ../crypto/brc42_contract.bend as Bkds
 import ../crypto/der.bend as Der
 import ./common.bend as Common
 import ./certificates_real.bend as Cert
@@ -1069,10 +1070,10 @@ def sign_authrite.sig(res: Result<&2, &2, Ecl.EcdsaSignError, Ecl.EcdsaSignature
     case Done{Ecl.EcdsaSignature{rb, sb}}:
       sign_authrite.scalars(Scalar.secret_from_bytes(rb), Scalar.secret_from_bytes(sb))
 
-def sign_authrite.child(res: Result<&2, &2, Common.Diagnostic, Brc43Contract.DerivationResult>, +digest: +List<U32>) -> Result<&2, &2, LegacyAuthError, +List<U32>>:
+def sign_authrite.child(master: +List<U32>, res: Result<&2, &2, Common.Diagnostic, Brc43Contract.DerivationResult>, +digest: +List<U32>) -> Result<&2, &2, LegacyAuthError, +List<U32>>:
   match res:
     case Done{Brc43Contract.ChildPrivate{child_priv}}:
-      sign_authrite.sig(Ecl.ecdsa_sign(digest, child_priv, True{}))
+      sign_authrite.sig(Bkds.sign.child(master, digest, child_priv))
     case _:
       Fail{BadSignature{}}
 
@@ -1084,7 +1085,7 @@ def sign_authrite_message(+local_priv: +List<U32>, +peer_pub_hex: String, +nonce
     _ : +List<U32> <- decode_b64_nonce(nonce_b)
     _ : Unit <- data_bytes_ok(data)
     invoice : Brc43Contract.Invoice43 <- authrite_invoice(nonce_a, nonce_b)
-    sig : +List<U32> <- sign_authrite.child(Brc43Contract.derive_child(local_priv, invoice, Brc43Contract.Explicit{peer_pub}, Brc43Contract.Private{}), Hash.sha256(data))
+    sig : +List<U32> <- sign_authrite.child(local_priv, Brc43Contract.derive_child(local_priv, invoice, Brc43Contract.Explicit{peer_pub}, Brc43Contract.Private{}), Hash.sha256(data))
     return sig
 
 def verify_authrite.ecdsa(res: Result<&2, &2, Ecl.EcdsaLimbError, Bool>) -> Result<&2, &2, LegacyAuthError, Unit>:
