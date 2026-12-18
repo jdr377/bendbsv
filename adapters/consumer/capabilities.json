@@ -72,6 +72,7 @@
         "bendbsv_hash", "bendbsv_public_key_from_private",
         "bendbsv_ecdsa_sign", "bendbsv_ecdsa_verify",
         "bendbsv_brc42_derive_private", "bendbsv_brc42_derive_public",
+        "bendbsv_brc42_recipient_public", "bendbsv_brc42_sign_digest",
         "bendbsv_hmac_sha256", "bendbsv_aes_gcm_encrypt", "bendbsv_aes_gcm_decrypt",
         "bendbsv_hd_master", "bendbsv_hd_derive_child", "bendbsv_hd_neuter",
         "bendbsv_mnemonic_from_entropy", "bendbsv_seed_from_mnemonic", "bendbsv_brc157_seed_from_mnemonic", "bendbsv_brc75_key_from_mnemonic",
