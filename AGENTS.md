@@ -39,6 +39,24 @@ entropy, and trusted chain data are host adapter inputs, never library code.
   The implementer repairs achievable omissions. An independent reviewer
   challenges the contract and evidence before accepting a high-impact claim.
 
+### Required two-pass development loop
+
+1. **Specification to Bend.** Pin the BRC text and map each obligation to its
+   domain, result, error, host duties and independent oracle. Implement the
+   pure rule, record its actual scope in LAWS and PROOF, and run compiled
+   fixtures against the oracle. Distinguish interoperability choices from
+   normative requirements.
+2. **Bend to observable behavior.** Build the production C and JS interfaces.
+   Have independent callers run the same oracle cases, including malformed
+   inputs and multi-step boundaries. Exercise an actual consuming wallet
+   where applicable. Observe outputs, refusals, side effects and durable
+   state. Agreement between C and JS alone cannot establish correctness.
+3. **Feed discrepancies back.** Preserve the smallest failing case. Check
+   interpretation, pure semantics, theorem scope, encoding, adapters and
+   host facts in order. Fix the responsible layer, revisit the Bend model
+   and laws, then replay both passes. Keep missing surfaces visible.
+   Accept only the demonstrated scope and close its Bead with the receipt.
+
 ## 2. Compatibility & Change Policy
 
 1. **Compatibility commitments:**

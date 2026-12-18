@@ -1,6 +1,6 @@
 # BendBSV core assurance plan
 
-This is the active work order under [AGENTS.md](../AGENTS.md). Beads records live status. **Paused after the 18 December resync.** No implementation is active. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
+This is the active work order under [AGENTS.md](../AGENTS.md). Beads records live status. **Owner-directed BRC-42 end-to-end work takes precedence over the held queue.** Sweep 20 remains paused. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
 
 ## Resync checkpoint
 
