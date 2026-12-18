@@ -59,17 +59,24 @@ def corpus():
         if name == "self":
             funding = want.hex()
         if name == "payment":
-            payment = dict(a=x.hex(), b=y.hex(), child=child.hex(), expected=want.hex(), funding=funding)
+            payment = dict(a=x.hex(), b=y.hex(), child=child.hex(), expected=want.hex())
 
+    payment["funding"] = funding
+    # Use the named payment pair even if the row order changes.
+    x, y = bytes.fromhex(payment["a"]), bytes.fromhex(payment["b"])
+    A, B = oracle.priv_to_pub(x), oracle.priv_to_pub(y)
     # Public-counterparty receive path. The tweak is computable from Bob's
     # public identity and invoice alone. Keep all private material inside tests.
+    # Precisely the public byte budget. The invoice is generated in each
+    # caller to keep the shared corpus independent of request framing.
+    payment["limit"] = oracle.brc42_derive_pub(y, A, "x" * 64512, False).hex()
     payment["receive"] = []
     for i in (0, 1):
         label = f"2-3241645161d8-recv {i}"
         pub = oracle.brc42_derive_pub(oracle.word(1), B, label, False)
         tweak = int.from_bytes(hmac.digest(B, label.encode(), "sha256"), "big")
         child = oracle.brc42_derive_priv(y, oracle.priv_to_pub(oracle.word(1)), label)
-        require((int.from_bytes(child, "big") - tweak) % oracle.SECP_N == b, "public tweak")
+        require((int.from_bytes(child, "big") - tweak) % oracle.SECP_N == int.from_bytes(y, "big"), "public tweak")
         require(oracle.priv_to_pub(child) == pub and pub != B, "indexed child")
         payment["receive"].append(pub.hex())
     for mode in range(3):
@@ -147,8 +154,8 @@ def replay(build, manifest, wallet, work):
         cases = [dict(r) for r in rows]
         if changed:
             target = next(r for r in cases if r["id"] == "payment-sender")
-            target["want"] = "00" + target["want"][2:]
-        c = subprocess.run([exe, *workers], input="".join(map(line, cases)), cwd=work,
+            target["invoice"] = "2-wallet test-2".encode().hex()
+        c = subprocess.run([exe, *workers, payment["limit"]], input="".join(map(line, cases)), cwd=work,
                            text=True, capture_output=True)
         if not changed:
             require(c.returncode == 0 and [s for s in c.stdout.splitlines() if s.startswith("PASS ")] == ids,

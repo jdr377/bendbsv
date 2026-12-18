@@ -17,7 +17,7 @@ int main(int argc, char **argv) {
     char id[80] = "session", secret[65], peer[131], invoice[513], expected[67], digest[65];
     int mode, status;
     bendbsv_session *s = NULL;
-    CHECK(argc == 3);
+    CHECK(argc == 4);
     CHECK(bendbsv_session_open(argv[1], argv[2], 5000, &s) == BENDBSV_OK);
     int count = 0, one_shot = 0;
     while (scanf("%79s", id) == 1) {
@@ -67,6 +67,17 @@ int main(int argc, char **argv) {
         printf("PASS %s\n", id);
         ++count;
     }
+    /* Local transport budget, not a BRC-42 length rule. */
+    strcpy(id, "invoice-budget");
+    uint8_t limit_key[32] = {0}, other[33], want[33], got[33];
+    uint8_t text[BENDBSV_MAX_DATA_BYTES + 1];
+    memset(text, 'x', sizeof text);
+    limit_key[31] = 3;
+    CHECK(decode("02c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5", other, 33) == 33);
+    CHECK(decode(argv[3], want, 33) == 33);
+    CHECK(bendbsv_session_brc42_derive_public(s, limit_key, other, 33, text, 64512, got) == BENDBSV_OK);
+    CHECK(!memcmp(got, want, 33));
+    CHECK(bendbsv_session_brc42_derive_public(s, limit_key, other, 33, text, 64513, got) == BENDBSV_RESOURCE_LIMIT);
     bendbsv_session_close(s);
     CHECK(count && one_shot);
     return 0;

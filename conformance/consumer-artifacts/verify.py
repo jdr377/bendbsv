@@ -310,6 +310,10 @@ def main():
             "brc75_key_from_mnemonic",
             "brc36_decode", "brc36_encode", "brc36_verify", "tsc_verify",
             "brc157_seed_from_mnemonic",
+            "split_recovery_shares", "reconstruct_recovery_shares", "recover_entropy",
+            "recover_mnemonic", "seed_from_recovery_shares",
+            "p2pkh_address_encode", "p2pkh_address_decode", "p2pkh_locking_script_to_address",
+            "tx_frame_decode_exact", "tx_frame_decode_stream", "tx_frame_encode_raw",
             "p2pkh_lock_script", "p2pkh_unlock_script",
             "asm_encode", "asm_decode",
             "sighash_digest", "build_tx", "build_distribution", "build_tx_with_required", "beef_source_outputs",
@@ -320,6 +324,10 @@ def main():
             "wallet_list_outputs", "wallet_list_actions", "wallet_atomic_subject", "wallet_page_beef", "wallet_signable_transaction", "wallet_action_beef", "wallet_create_action_at_heights", "wallet_internalize_action_at_heights",
             "wallet_observe_mined", "wallet_reconcile_chain", "wallet_balance_breakdown", "wallet_nosend", "wallet_color207",
             "wallet_relinquish_output", "wallet_wire100_request", "wallet_wire100_response",
+            "wallet_receive_discover", "wallet_receive_adopt", "wallet_receive_allocate",
+            "wallet_receive_unsee", "wallet_receive_decide", "wallet_receive_finish",
+            "wallet_receive_prune", "wallet_receive_deep_resurrect", "wallet_receive_recover",
+            "wallet_receive_gap",
         )
         expected_symbols = (
             {f"bendbsv_{op}" for op in base_ops}
@@ -327,7 +335,10 @@ def main():
             | {"bendbsv_session_open", "bendbsv_session_close", "bendbsv_session_reset", "bendbsv_session_stats"}
             | {"bendbsv_wallet_certificate"}
         )
-        assert set(re.findall(r"\bT (\w+)", symbols)) == expected_symbols
+        actual = set(re.findall(r"\bT (\w+)", symbols))
+        if actual != expected_symbols:
+            raise AssertionError(f"ABI mismatch: missing={sorted(expected_symbols - actual)} "
+                                 f"unexpected={sorted(actual - expected_symbols)}")
         run(app, "external-c-build", "clang", "-std=c99", "-O2", "-Wall", "-Wextra", "-Werror",
             "-I", native / "include", app / "external.c", archive, "-pthread", "-o", app / "external")
         worker = native / "libexec/bendbsv-worker"

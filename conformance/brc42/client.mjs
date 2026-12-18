@@ -1,4 +1,5 @@
 // Run beside an unmodified checkout of the wallet kit with a verified local core.
+import { runInNewContext } from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createHash, createPublicKey, verify } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -48,7 +49,8 @@ assert.throws(() => createLocalKeyProvider({ identityPriv: bob, fundingPriv: bob
 assert.equal(hex(payee.fundingPub), payment.funding);
 assert.equal(core.brc42RecipientPublic(bob, payer.identityPub, '\ud800').status, 'bad-argument');
 assert.equal(core.brc42SignDigest(bob, payer.identityPub, 'ok', Buffer.alloc(31)).status, 'bad-argument');
-assert.equal(core.brc42DerivePublic(alice, payee.identityPub, Buffer.alloc(64513)).status, 'resource-limit');
+assert.equal(hex(core.brc42DerivePublic(bob, payer.identityPub, 'x'.repeat(64512)).publicKey), payment.limit);
+assert.equal(core.brc42DerivePublic(bob, payer.identityPub, Buffer.alloc(64513)).status, 'resource-limit');
 
 const protocol = { securityLevel: 2, protocolName: 'wallet test', keyId: '1' };
 const remote = payer.derivePublicKey({ ...protocol, counterparty: payee.identityPub });
@@ -100,4 +102,47 @@ for (const [index, expected] of payment.receive.entries()) {
   assert.equal(records[index].lockingScriptHex, hex(lock(bytes(expected))));
   assert.equal(records[index].address, address.address);
 }
+// Run the sibling's actual receive handler with a minimal DOM and message
+// adapter. This checks ordering and disclosure text, not browser rendering.
+async function checkDisclosure({ keyId, address }, source) {
+  const html = readFileSync('extension/wallet.html', 'utf8');
+  const risk = html.match(/<p id="receive-risk" hidden>(.*?)<\/p>/s)?.[1];
+  assert.match(risk, /<code id="child-key"><\/code>/);
+  assert.match(risk, /private key can recover your wallet identity private key/);
+  assert.match(html, /<output id="address" hidden>/);
+  const elements = new Map();
+  const el = id => {
+    if (!elements.has(id)) elements.set(id, { hidden: true, textContent: '', replaceChildren() {} });
+    return elements.get(id);
+  };
+  let visible = false;
+  Object.defineProperty(el('address'), 'hidden', {
+    get: () => !visible,
+    set: hidden => {
+      if (!hidden) {
+        assert.equal(el('receive-risk').hidden, false, 'disclosure-before-address');
+        assert.equal(el('child-key').textContent, keyId, 'disclosure-child');
+        assert.equal(el('address').textContent, address);
+      }
+      visible = !hidden;
+    },
+  });
+  const replies = {
+    status: { unlocked: true, initialized: true, requests: [], height: 0, origins: [] },
+    pendingPayments: { reviews: [], prepared: [] },
+    showReceiveAddress: { address, keyId },
+  };
+  runInNewContext(source, {
+    document: { getElementById: el }, setInterval() {},
+    chrome: { runtime: { sendMessage: async ({ method }) => ({ ok: true, value: replies[method] }) } },
+  });
+  await el('receive').onclick();
+  assert.equal(el('message').textContent, '');
+  assert(visible);
+}
+const handler = readFileSync('extension/wallet.js', 'utf8');
+const [entry] = await open().listReceiveAddresses();
+await checkDisclosure(entry, handler);
+await assert.rejects(checkDisclosure(entry, handler.replace("element('receive-risk').hidden = false;", '')),
+  /disclosure-before-address/);
 console.log('WALLET_BKDS_OK child=' + payment.expected + ' forkid=verified master=refused invoice-change=refused');

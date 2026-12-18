@@ -16,6 +16,7 @@ else
   echo 'Usage: bash conformance/brc42/replay.sh [BUILD_DIR MANIFEST]' >&2
   exit 2
 fi
+bash scripts/agent_job.sh job -- python3 -B conformance/brc42/proofs.py
 rc=0
 bash scripts/agent_job.sh job -- python3 -B scripts/run_bounded.py --label brc42 -- \
   python3 -B conformance/brc42/check.py "$build" "$manifest" > "$run/result.json" || rc=$?
