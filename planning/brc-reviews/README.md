@@ -4,11 +4,13 @@
 
 Search the queue for a BRC number. Each title opens the pinned text. Read it before looking at the review. The **Trace** link opens the recorded scope, assumptions and direct links to the laws, proofs and fixtures cited by the capability inventory. For example, compare the [recorded BRC-42 evidence](evidence-0001-0050.md#brc-42) with the [BRC-42 assessment](0042.md). The assessment also looks for missing requirements and relevant evidence outside the inventory. **Unreviewed** means the independent judgment is outstanding.
 
-## First review cycle
+To implement a document, follow [Implement BRC-N end-to-end](../../AGENTS.md#implement-brc-n-end-to-end). The [BRC-42 review](0042.md) and its [one-command replay](../../conformance/brc42/replay.sh) show how to connect a clause, an independent answer, a production caller and a wallet outcome. Adapt the checks to the document.
 
-Baseline on 12 December 2026 at BendBSV `25fe912e166729a89cf7931c95bfa462fbd1276c`, wallet `1b6d6ab` and [BRCs at 99ee33e](https://github.com/bsv-blockchain/BRCs/tree/99ee33ea5980313a5c2b01a02a1e42569d981fd6). Exact local file hashes are in the [pin manifest](../brc-coverage.json). Each page is a partial review. The cited sources and fixtures were inspected. No new Bend, kernel or consumer run is claimed by these pages.
+## First review cycle (historical)
 
-| Review | Current judgment | First unresolved question |
+Baseline on 12 December 2026 at BendBSV `25fe912e166729a89cf7931c95bfa462fbd1276c`, wallet `1b6d6ab` and [BRCs at 99ee33e](https://github.com/bsv-blockchain/BRCs/tree/99ee33ea5980313a5c2b01a02a1e42569d981fd6). Exact local file hashes are in the [pin manifest](../brc-coverage.json). The table records the initial inspection. See the dated reassessments on each page for later runs.
+
+| Review | Initial judgment | First unresolved question |
 |---|---|---|
 | [100](0100.md) | Typed creation and signing repaired in tested cases. History and default limits checked in the typed engine. | Can independent clients complete the same lifecycle across a restart? |
 | [42](0042.md) | Construction aligns in the inspected paths. Containment and general agreement remain open. | What guarantees that both parties obtain the same child public key and only a protected signer sees the private key? |
@@ -28,14 +30,27 @@ Baseline on 12 December 2026 at BendBSV `25fe912e166729a89cf7931c95bfa462fbd1276
 
 Keep **contract**, **executed vectors**, **quantified proof** and **kernel verdict** separate. A closed law covers its stated input. A theorem about handling a rejected request starts after rejection. It cannot establish that all forbidden requests reach that branch. The [evidence checker](../../scripts/check_capability_evidence.py) validates references and scope. Completeness against the English text requires independent review.
 
+### Choosing distinguishing cases
+
+Ask **which plausible bug would pass today's checks?** Derive the answer from the pin by hand, an independent calculation or a published example with provenance. Never capture the implementation's output as its own expected answer. Combine the rows below as needed. These are test designs, not additional BRC requirements.
+
+| Kind of rule | What to demonstrate | What could pass a weaker check? |
+|---|---|---|
+| Bilateral derivation or signing | Keep published answers. Supply matching parties, verify the projected public key independently and use it to verify a real signature. Vary one party or invoice byte. | BRC-42's published examples each give only one secret. Two one-sided successes cannot show agreement on a shared input. |
+| Wire format or parser | Compare exact bytes from an independent encoding. Check length, order, bounds, padding and truncation. Distinguish complete frames from cursor reads with a suffix. Exercise raw input past convenience helpers. | An encoder and decoder can share the same wrong byte order. A JS helper can hide a permissive Bend decoder. |
+| Proof or authorization | Hold the evidence valid and change the fact it must bind, such as height, origin, recipient or amount. Check the resulting decision and effects. | Checking only a matching root or an approval flag can authorize the wrong request. |
+| Stateful operation | Feed the returned result to the next public call. Observe the actual committed state before and after failure, restart, retry and duplicate delivery where applicable. | A successful create response can be unusable for signing. A seen mark can suppress a failed credit. |
+| Host fact or interaction | Supply valid, missing, stale and contradictory facts. Observe the real caller's ordering, refusal or disclosure at the relevant boundary. | A mocked progress event can name the right address while the lookup queries the wrong one. |
+| Advisory text | Extract any embedded rules first. Explain why the remaining text has no executable effect. | Treating a title as an API requirement would invent a token protocol for BRC-20. |
+
+Changing an expected byte tests the comparator. Changing a production rule tests the law or fixture. Changing a bridge reply tests whether the caller uses it. State which check failed and what it establishes. For paired operations, exercise each party with only the inputs that party receives.
+
 ### How to extend a review
 
-1. Read the pinned document independently. List each actor, operation, domain, MUST, SHOULD, MAY, default, exception, interaction and required failure effect. Mark historical and advisory passages. Keep any stricter local policy separate. Then consult the [requirement reviews](../brc-formalization/README.md).
-2. Write the expected relation before reading the implementation. Include a valid witness, a near miss and a case in which the rule does not apply. Check quantifiers, units, inclusivity, ordering, multiplicity, duplicates and whether an exception removes an obligation or prohibits an action.
-3. Trace the reachable entry point through validation, permission, execution, result and state commit. Compare the exact law's assumptions and conclusion with the requirement. Open the paired proof. Record a missing law explicitly. A proof of rejection alone permits an implementation that rejects every input.
-4. Follow the [build inputs](../../adapters/consumer/build.py#L119), both bridges, host wrappers and an independent wallet. Compare bytes, errors, state and events with independent expectations. C and JS can share a bug. Check caller-visible behavior using only public results.
-5. Record a dated finding, source revisions, requirement, code, paired law and proof, fixture, observations, C and JS paths, host assumptions and an open issue for each gap. Reassess when a pin, relevant source, law, adapter or dependency changes. Keep prior judgments attributable to their revision in Git.
-6. Only mark a whole BRC conforming when every normative obligation has a disposition, all mandatory behavior in the claimed domain is established, deviations from SHOULD are explained and the downstream claims are supported. State the domain and any conditions on the host.
+1. After reading the pin, reconcile the [requirement records](../brc-formalization/README.md#evidence-maintenance). Preserve IDs when splitting compound rules. Check units, quantifiers, ordering, multiplicity, defaults and exceptions. Explain any disagreement with past judgments.
+2. In the numbered page, connect each requirement to the reachable code, exact theorem and proof or gap, case IDs, surface results and host duties. Name the public call a developer should use, what it returns and what the next call needs. Group rows sharing the same evidence. Keep one replay command and a short receipt with pin, tested source, build and consumer revisions. Distinguish a later evidence-only commit.
+3. Update affected JSON verdicts and their human summaries from fresh evidence. Recheck the [build inputs](../../adapters/consumer/build.py), transitive dependencies and actual callers when reusing a result. Keep bindings to named symbols or executable cases. The validators below check references. A changed body or stale artifact needs reassessment.
+4. Claim document-wide conformance only when every obligation has a disposition, all applicable mandatory behavior is established, SHOULD deviations are explained and the consumer claims are supported. List unsupported options and assumptions. For unfinished work, link the outstanding requirement IDs and first unmet check to the responsible Bead.
 
 Use the following row for new pages named with a four-digit number. The queue generator picks up a new page as a review in progress. Pair each linked law and proof on the same line in matching order.
 
@@ -43,9 +58,9 @@ Use the following row for new pages named with a four-digit number. The queue ge
 |---|---|---|---|---|---|---|
 | Section and lines | Valid and invalid cases | Entry through commit | Exact links, premises or gap | Independent oracle and negative case | Reachable surface or host duty | Verdict, bounds and Bead |
 
-## Priorities and ownership
+## Original review assignments
 
-Epic `bsv-av1e` tracks review work. Start with the first three standards in order. The [full queue](QUEUE.md) assigns each active standard to one review task. Priority reflects effects on funds, keys, recovery and shared dependencies. Incoming document links are an approximate measure of reuse. They order the remaining work after the named groups. Deferred rows retain the catalogue disposition.
+The [full queue](QUEUE.md) indexes the original audit under `bsv-av1e`. For current priorities and holds see [CORE-ASSURANCE.md](../CORE-ASSURANCE.md). A direct assignment starts with the named BRC.
 
 | Order | Review group | Beads |
 |---|---|---|
@@ -68,4 +83,10 @@ Start with inspection and small counterexamples. Use structural proofs for gener
 
 Reading these pages needs no local reference checkout. Running `python scripts/brc_review_queue.py` from the repository root requires the pinned documents in `ReferenceRepos/BRCs`. The script checks their hashes allowing LF/CRLF checkout differences, regenerates the expected queue and evidence pages in memory, and checks the review citations. It checks line bounds, fixture identifiers and matching law/proof names. It cannot detect a change in meaning at the same source location.
 
-Use `python scripts/brc_review_queue.py --write` to refresh `QUEUE.md` and the generated `evidence-*.md` files after updating the inventory or adding a review. Keep human judgments in the numbered review pages. Run `python scripts/check_capability_evidence.py` separately for the underlying evidence bindings. Neither check establishes semantic completeness.
+Use `python -B scripts/brc_review_queue.py --write` to refresh `QUEUE.md` and the generated `evidence-*.md` files after updating the inventory or adding a review. Keep human judgments in the numbered review pages. Check the changed records from the repository root.
+
+```sh
+python -B planning/brc-formalization/scripts/validate.py
+python -B scripts/brc_review_queue.py
+python -B scripts/check_capability_evidence.py
+```

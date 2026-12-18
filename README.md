@@ -8,7 +8,7 @@ The pure core covers transaction codecs, Script, Merkle proofs and SPV, cryptogr
 
 ## Check a BRC
 
-[Look up a BRC](planning/brc-reviews/README.md) or [inspect individual requirements](planning/brc-formalization/README.md). For example, compare the [BRC-155 review](planning/brc-formalization/reviews/0155.md) with its [Bend implementation](pkgs/protocols/receive_discovery.bend), [JS declarations](adapters/consumer/wallet.d.ts), [C header](adapters/consumer/bendbsv.h), and [offline wallet tests](conformance/core-wave-17/REPORT.md).
+[Look up a BRC](planning/brc-reviews/README.md) or [inspect individual requirements](planning/brc-formalization/README.md). The [BRC-42 example](planning/brc-reviews/0042.md) follows a pinned specification through Bend, C and JS to offline wallet signing. Contributors can follow the [end-to-end workflow](AGENTS.md#implement-brc-n-end-to-end).
 
 Evidence is scoped by requirement and surface. The [kernel report](planning/KERNEL-RESULTS.md) records qualification of revision `95112d5`. See the [release review](planning/RELEASE-REVIEW.md) for tested boundaries.
 

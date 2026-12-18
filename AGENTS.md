@@ -20,6 +20,80 @@ entropy, and trusted chain data are host adapter inputs, never library code.
   - [`planning/LEGACY-LAW-SCOPE.md`](./planning/LEGACY-LAW-SCOPE.md): law-change procedure and ledger.
   - [`planning/law-triage/README.md`](./planning/law-triage/README.md): per-law triage dispositions.
 
+### Implement BRC-N end-to-end
+
+The BRC number is a complete assignment. Own the path from the pinned
+document to a result another developer can reproduce. Find the relevant
+modules, callers and checks yourself. Follow this loop for the named
+document. Use the work order below when choosing unassigned work.
+
+**1. Define success from the document.** Find `standards[].number` in
+[`planning/brc-coverage.json`](planning/brc-coverage.json). Verify the
+path and SHA-256 (`python -B scripts/brc_review_queue.py` checks the pins).
+Read the entire pin, including examples, exceptions and normative dependencies.
+Resolve a mismatch against the pinned revision
+before claiming compliance. Derive expected behavior before consulting
+implementations, old verdicts or SDKs.
+
+- Identify every actor, direction, condition, default, required result,
+  refusal and effect on state. Preserve MUST, SHOULD and MAY. Distinguish
+  local policy, ambiguity, external facts and informative text. Check even
+  deferred documents for embedded deterministic rules.
+- Reconcile with `planning/brc-formalization/reviews/NNNN.json` using stable
+  requirement IDs. Reuse the numbered review. Find or create one implementation
+  Bead and record the acceptance contract before coding. For each applicable
+  behavior name the public call, independent expected result, positive case,
+  distinguishing near miss and observable consumer effect. Include a case
+  outside the rule's domain when relevant. Explain any inapplicable surface.
+- Scope covers the whole document. Start with the highest-consequence
+  operation and follow it through both passes. Repeat for the remaining
+  obligations. Reuse shared primitives and previously qualified dependencies.
+  Check the assumptions where BRCs meet. Fix necessary dependencies without
+  launching another catalogue review.
+
+**2. Pass one, specification to Bend.** Trace the reachable production path.
+Run the existing behavior against the expectations first. Repair deterministic
+rules in pure Bend and expose them through the library. Keep clocks, keys,
+storage, network and approvals explicit. State what Bend checks about these
+inputs and what the host must establish. If existing code suffices, demonstrate
+that directly. For genuinely advisory text give the rationale and stop there.
+
+State each tractable invariant in `LAWS.bend` and check its paired proof.
+Check that the premises are reachable and do not assume the conclusion.
+Run compiled fixtures against independent answers. Use the [case selection
+guide](planning/brc-reviews/README.md#choosing-distinguishing-cases).
+
+**3. Pass two, Bend to observable behavior.** Build production artifacts or
+verify their manifest, inputs and hashes. Drive shared cases through independent
+C and JS callers using only the public package. Preserve common IDs and
+expectations. Add boundary cases specific to each surface. Check declarations,
+dispatch, bytes, errors and limits. Exercise any relevant CLI. Implement
+missing required paths. Keep protocol decisions in Bend.
+
+Leave a runnable example or test a wallet author can follow without reading
+the bridge or fixture internals. Use the result in the next real operation
+through a consuming wallet or other client. Use synthetic data offline. A disposable copy
+of the unmodified client can consume a fresh local package. A patch that
+only runs on a temporary copy leaves integration open. Inspect refusals,
+events and durable effects where relevant. Show that bypassing or altering
+the Bend decision breaks a named consumer check. Agreement between two
+wrappers can hide a shared bug. Separate staged, installed and live evidence.
+
+**4. Repair and finish.** Keep the smallest failing case. Recheck the
+reading and oracle, then the Bend rule and laws, codec, adapter and host.
+Fix the responsible layer, replay both passes and check affected dependants.
+Challenge your own result and repair achievable omissions in the same task.
+Do not change the expected answer just to match the implementation.
+
+Update the [numbered review and evidence](planning/brc-reviews/README.md#how-to-extend-a-review).
+Give one bounded replay command, the tested revisions and a compact answer
+to **what can a consumer rely on, what must the host supply, and what remains
+unverified?** Reconcile every obligation. Close only the demonstrated scope.
+If a required path remains missing or untested, report partial with the
+specific blocker and smallest next check. Keep the original obligation open.
+Once the agreed behavior is demonstrated, stop. Track wider research or
+deployment goals separately.
+
 ### Work order and delegation
 
 - [CORE-ASSURANCE.md](planning/CORE-ASSURANCE.md) owns current priorities,
@@ -39,23 +113,7 @@ entropy, and trusted chain data are host adapter inputs, never library code.
   The implementer repairs achievable omissions. An independent reviewer
   challenges the contract and evidence before accepting a high-impact claim.
 
-### Required two-pass development loop
-
-1. **Specification to Bend.** Pin the BRC text and map each obligation to its
-   domain, result, error, host duties and independent oracle. Implement the
-   pure rule, record its actual scope in LAWS and PROOF, and run compiled
-   fixtures against the oracle. Distinguish interoperability choices from
-   normative requirements.
-2. **Bend to observable behavior.** Build the production C and JS interfaces.
-   Have independent callers run the same oracle cases, including malformed
-   inputs and multi-step boundaries. Exercise an actual consuming wallet
-   where applicable. Observe outputs, refusals, side effects and durable
-   state. Agreement between C and JS alone cannot establish correctness.
-3. **Feed discrepancies back.** Preserve the smallest failing case. Check
-   interpretation, pure semantics, theorem scope, encoding, adapters and
-   host facts in order. Fix the responsible layer, revisit the Bend model
-   and laws, then replay both passes. Keep missing surfaces visible.
-   Accept only the demonstrated scope and close its Bead with the receipt.
+### Cryptographic acceptance
 
 For full-width cryptography, accept a defined behavior at the **executable**
 tier when independent golden vectors cover its meaningful boundaries,
@@ -156,8 +214,15 @@ for canonical and malformed inputs.
 Retain one replay command, compact results, revision and input bindings,
 fixtures and minimal counterexamples. Keep raw iteration logs and builds in
 ignored directories. Identify installed, staged and live results separately.
+Define expected case IDs per surface before running. Reject missing, extra,
+duplicate, failed or stale results. Check exit status and explicit success
+markers, including the inner process when a runner emits JSON. A marker
+alone cannot stand in for individual results.
 
 ## 5. Verification
+
+Agents run targeted checks. The maintainer owns `verify.ps1` and kernel
+verdicts. The commands below document both roles.
 
 **On every Bend-changing commit:**
 - `bend <module> --check-only` for each changed module.
@@ -193,12 +258,25 @@ Limits protect the host from swap thrash. Use the defaults of
 | `--max-rss-mb` | 10240–12288 MiB solo, or 3584–6144 MiB per parallel proof slot (scaled automatically) |
 | `--timeout` | 0 (disabled) for proofs; `conformance.py` has 1800 s compile and 900 s execution backstops |
 
-- A long run with zero swap is not a failure. Investigate only exit 123 (the
-  swap/RSS watchdog) and genuine non-termination.
+From the repository root in Linux or WSL, run one heavy job at a time.
+Use the outer deadline **in addition to** the default inner guards.
+
+```bash
+bash scripts/agent_job.sh doctor
+bash scripts/agent_job.sh job -- python3 -B scripts/run_bounded.py -- bend "$module" --check-only
+bash scripts/agent_job.sh job -- python3 -B scripts/proof_groups.py --check-prefix "$prefix"
+```
+
+Set `module` to a changed file and `prefix` to the affected namespace
+including its trailing underscore. Use `job` (600 seconds) per heavy step,
+including builds and compiled suites. Reserve `probe` (120 seconds) for
+short diagnostics. A resource stop or timeout is inconclusive. Isolate the
+smallest failing case, split independent checks or factor a reusable lemma.
+Keep the original claim and test set. Record the obstruction if it persists.
 
 ## 7. Bend Rules
 
-- Run `bend guide` if Bend is unfamiliar.
+- Before editing Bend, read `bend guide` and `bend base` for the pinned toolchain.
 - `Nat` is for small structural counts only. Never use `Nat` for satoshis,
   offsets, scalars, field elements, Script numbers, or hashes. Values are bytes
   (`List<U32>`), `U32`/`U64` words, or generated limbs.

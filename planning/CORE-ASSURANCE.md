@@ -1,6 +1,10 @@
 # BendBSV core assurance plan
 
-This is the active work order under [AGENTS.md](../AGENTS.md). Beads records live status. [BRC-42 offline implementation and replay](brc-reviews/0042.md) are complete for the scoped signer tests. Independent review and deployment qualification remain separate. Sweep 20 remains paused. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
+This is the active work order under [AGENTS.md](../AGENTS.md). Beads records live status.
+
+**Direct assignment.** When the owner asks to implement BRC-N end-to-end, [start with that document](../AGENTS.md#implement-brc-n-end-to-end). The assignment authorizes work on its requirements and necessary dependencies. The queue below governs selection of unassigned work. A named BRC does not release unrelated holds, authorize live operations or start a sweep.
+
+[BRC-42](brc-reviews/0042.md) demonstrates this approach. Bilateral derivation passed independent executable checks, including both public projections and offline signing. Independent review, universal curve proofs and deployment qualification remain separate. Sweep 20 remains paused. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
 
 ## Resync checkpoint
 
@@ -14,7 +18,7 @@ Before releasing the pilot, record the precise production signatures and mutatio
 
 Keep the primary product a clause-traceable Bend library that independent wallets can consume through stable C and JS interfaces. Maintain the offline verifier as a useful product and regression oracle. Treat the wallet as a downstream acceptance client. Keep the current release at developer preview until the applicable interfaces and deployment profiles have evidence. Avoid a separate host implementation of protocol decisions.
 
-Pause new catalogue features and further receipt feature expansion. Continue to address demonstrated correctness defects. A pass through a patch series is a staging result. It cannot establish that a customer can install and use the released package.
+Outside direct assignments, pause new catalogue features and further receipt feature expansion. Continue to address demonstrated correctness defects. A pass through a patch series is a staging result. It cannot establish that a customer can install and use the released package.
 
 ## What the evidence says
 
@@ -58,7 +62,7 @@ Do not reward proof length or counts. For each priority clause write down the do
 | P1 | Authorization lead | BRC-100 request, approval scope and spend intent preserved through signing. Start from bsv-j64p.265. |
 | Review queue | Coordinator | BRC-42/43 key identity, BRC-12 lengths and sighash, then BRC-74/62 proof binding. Reuse prior evidence. File repairs only for demonstrated gaps. |
 
-Work in that order. No new catalogue features. When a ticket meets its original criteria, close it with evidence. Keep later deployment obligations separate. For example, bsv-av1e.35 covers the BRC-29 validator and shared recovery exports. A wallet installation has a different acceptance test.
+When a ticket meets its original criteria, close it with evidence. Keep later deployment obligations separate. For example, bsv-av1e.35 covers the BRC-29 validator and shared recovery exports. A wallet installation has a different acceptance test.
 
 ### Proof adequacy
 

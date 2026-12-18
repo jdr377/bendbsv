@@ -6,12 +6,14 @@
 2. Production Bend under `pkgs/`, `library.bend`, `cli/`, `adapters/consumer/`.
 3. `LAWS.bend`, `PROOF.bend`, `pkgs/**/*_proofs.bend`, `conformance/` fixtures,
    `planning/capability-evidence.json` (a lead — reopen the cited files).
-4. `planning/brc-reviews/NNNN.md` and `brc-spot-checks/` — only after an
+4. `planning/brc-reviews/NNNN.md` and archived spot checks — only after an
    independent reading; record agreement/disagreement, never copy verdicts.
 
 ## Per-requirement workflow
 1. Read the complete pinned document first. Decompose compound clauses into
-   independently assessable obligations; assign `BRC-NNNN-R001…` in document order.
+   independently assessable obligations. For a new document assign
+   `BRC-NNNN-R001…` in document order. On reassessment retain the existing
+   IDs, append missing obligations and link any split to its original ID.
    Preserve MUST/SHOULD/MAY/definition strength exactly (`normative_strength`).
 2. For each obligation, trace the *reachable production path*: public entry →
    validation/permission → execution → result/commit, per surface (Bend,
@@ -56,7 +58,12 @@ fully formalizable — assess the acceptance rules in Bend.
 substantive). Before deferring any document, scan for embedded deterministic
 clauses (formats, bounds, algorithms) and assess those separately.
 
-## Constraints on subagents
+## Audit-only assignments
+
+These limits apply to workers delegated the inventory audit. For a request to
+[implement a BRC end-to-end](../../AGENTS.md#implement-brc-n-end-to-end),
+use the same assessment method and complete both implementation passes.
+
 Write ONLY allocated `reviews/NNNN.{json,md}`. No protocol/law/proof edits, no
 shared-manifest edits, no `verify.ps1`, no proof sweeps/kernel runs, no
 spawning. Narrow bounded checks only; prefer retained records.
