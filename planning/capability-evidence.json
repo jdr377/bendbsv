@@ -3807,7 +3807,7 @@
             }
           ],
           "assumptions": [
-            "Vector parity is against the retained TS vectors; the derivation oracle itself is an adapter boundary, isolated and not pinned as a law."
+            "BRC-42 published examples select compressed SEC and HMAC-SHA256. Independent fixed pairs and affine arithmetic qualify bilateral behavior at the executable tier. The shared-encoding law covers composition after normalization."
           ],
           "status": "delivered-bounded"
         }

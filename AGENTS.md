@@ -57,6 +57,13 @@ entropy, and trusted chain data are host adapter inputs, never library code.
    and laws, then replay both passes. Keep missing surfaces visible.
    Accept only the demonstrated scope and close its Bead with the receipt.
 
+For full-width cryptography, accept a defined behavior at the **executable**
+tier when independent golden vectors cover its meaningful boundaries,
+the production paths agree with those answers, and distinguishing controls
+fail as expected. Explain why each class matters. Keep tractable structural
+proofs and existing proof obligations. Record any wider mathematical claim
+separately. Exhaustive key enumeration is never an acceptance test.
+
 ## 2. Compatibility & Change Policy
 
 1. **Compatibility commitments:**

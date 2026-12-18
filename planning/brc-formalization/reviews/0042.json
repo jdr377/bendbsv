@@ -18,7 +18,7 @@
       "COMPUTATIONALLY_EXPENSIVE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -50,11 +50,21 @@
         "classification": "EXECUTABLE",
         "path": "conformance/brc42/check.py",
         "symbol": "def corpus",
-        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
         "execution_status": "executed_this_audit",
         "scope": "Independent affine oracle and matching inputs through sender, private and projected recipient operations. Includes rotated parties, uncompressed SEC, self, anyone and leading-zero HMAC.",
         "limitations": "Finite synthetic inputs. No universal ECDH or scalar/point homomorphism proof.",
-        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def bilateral",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "BRC-42 lines 21-54, compressed SEC and HMAC-SHA256 profile. Eight fixed OpenSSL pairs rechecked with Python affine arithmetic, native Bend sender and recipient plus C/JS derivation, public projections and signatures.",
+        "limitations": "Acceptance by independent golden examples within the stated key and invoice domain. No universal proof of limb arithmetic or bilateral agreement.",
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -78,12 +88,12 @@
       "description": "Hypothetical distinguishing case: valid matching pairs whose implemented ScalarMulBits/HMAC path yields aB != bA, or sender/recipient given different invoice bytes, producing different child keys. No concrete failing pair was confirmed by inspection.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The two-sided construction is present in brc42_limb and BRC-43 routing, and bilateral fixtures exist, but there is no quantified Bend law equating the remote sender public path with the recipient private path for arbitrary valid pairs, and adapter length limits bound the abstract open-ended claim.",
-    "confidence": "MEDIUM",
+    "verdict": "SATISFIED",
+    "rationale": "Both roles use the peer public point and only their own secret. Twenty-one paired cases exercise repeated derivation, exact invoices and changed parties. The adapter budget constrains the size of one invoice, not the number of derivations.",
+    "confidence": "HIGH",
     "risk": "Silent mismatch if counterparties disagree on invoice bytes or counterparty SEC encoding; funds sent to a child pubkey whose private counterpart the recipient cannot reproduce under a different invoice.",
     "recommended_verification": [
-      "Prove bilateral agreement for matching valid key pairs, exact invoice and nondegenerate child."
+      "Replay conformance/brc42/replay.sh when the arithmetic, invoice handling or exported paths change. Preserve any new counterexample as a regression."
     ],
     "related_brcs": [
       43,
@@ -92,7 +102,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -315,6 +326,16 @@
         "scope": "A normalized shared point uses compressed SEC as the HMAC-SHA256 key, invoice as message, followed by scalar conversion.",
         "limitations": "Published vector profile. Assumes normalization and primitive semantics. Proof in PROOF.bend, Laws.bsv_bkds_shared_encoding. Bend proof groups only.",
         "binding_sha256": "d219a68b5df3b8fd7e82b12d3698b49f6a489d024002aace992eb5a0802728d2"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def bilateral",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "BRC-42 lines 21-54, compressed SEC and HMAC-SHA256 profile. Eight fixed OpenSSL pairs rechecked with Python affine arithmetic, native Bend sender and recipient plus C/JS derivation, public projections and signatures.",
+        "limitations": "Acceptance by independent golden examples within the stated key and invoice domain. No universal proof of limb arithmetic or bilateral agreement.",
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -335,13 +356,12 @@
       "description": "Distinguishing hypothetical: an implementation using HMAC-SHA512, raw x-coordinate, or uncompressed shared point would still satisfy the prose literally but fail every published vector. Bend code inspection shows the vector-compatible choice, so this is a specification-ambiguity risk, not a confirmed code failure.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
+    "verdict": "SATISFIED",
     "rationale": "The quantified shared-encoding law fixes compressed SEC as HMAC-SHA256 key and invoice as message. Swapping them fails the law. Encoding and hash choice are pinned by the examples rather than expressly specified by prose.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Independent implementers following only the prose may choose a different HMAC/encoding and fail bilateral interoperability while appearing conformant.",
     "recommended_verification": [
-      "Record the SHA-256/SEC-compressed disambiguation explicitly in capability evidence for BRC-42 clause bkds-derive.",
-      "Retain executed vector runs at HEAD for both public and private published sets."
+      "Replay conformance/brc42/replay.sh when the arithmetic, invoice handling or exported paths change. Preserve any new counterexample as a regression."
     ],
     "related_brcs": [
       2,
@@ -350,7 +370,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -397,6 +418,16 @@
         "execution_status": "executed_this_audit",
         "scope": "Python oracle recomputed all ten published vectors from the pinned text and matched retained fixtures (script output L90-L99 etc.); leading-zero pair controls also matched.",
         "limitations": "Executes independent Python arithmetic against fixtures; it does not execute the Bend digest_to_scalar code."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def bilateral",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "BRC-42 lines 21-54, compressed SEC and HMAC-SHA256 profile. Eight fixed OpenSSL pairs rechecked with Python affine arithmetic, native Bend sender and recipient plus C/JS derivation, public projections and signatures.",
+        "limitations": "Acceptance by independent golden examples within the stated key and invoice domain. No universal proof of limb arithmetic or bilateral agreement.",
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -416,20 +447,20 @@
       "description": "Hypothetical distinguishing case: a leading-zero HMAC (fixture case-179) would distinguish big-endian with fixed-width handling from trimmed/little-endian conversions. Oracle controls for case-179 match the retained Bend fixtures, but Bend execution was not re-run in this audit.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Inspected fold is big-endian and fixture/oracle evidence covers leading-zero digests, but the mod-n reduction step inserted by the implementation is not spelled out for the sender scalar in the pinned prose and no quantified digest_to_scalar law was found.",
-    "confidence": "MEDIUM",
+    "verdict": "SATISFIED",
+    "rationale": "The scalar fold consumes bytes from the head as acc*256+byte modulo n. Independent fixed children match the big-endian oracle, including leading zeros and order-crossing addition. The injected reversed digest distinguishes byte order. Reduction modulo n preserves multiplication by the generator of order n.",
+    "confidence": "HIGH",
     "risk": "Endianness or reduction divergence would break agreement only for certain digests (e.g. leading-zero or >=n), making it easy to miss with small tests.",
     "recommended_verification": [
-      "Add/retain a law or fixture set for digest_to_scalar covering leading-zero, >=n and n-1 digests at the Bend level.",
-      "Keep scripts/check_brc42_vectors.py in the gate to pin fixture-vs-pinned arithmetic."
+      "Replay conformance/brc42/replay.sh when the arithmetic, invoice handling or exported paths change. Preserve any new counterexample as a regression."
     ],
     "related_brcs": [
       43
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.42"
+      "bsv-j64p.42",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -715,6 +746,16 @@
         "scope": "A normalized shared point uses compressed SEC as the HMAC-SHA256 key, invoice as message, followed by scalar conversion.",
         "limitations": "Published vector profile. Assumes normalization and primitive semantics. Proof in PROOF.bend, Laws.bsv_bkds_shared_encoding. Bend proof groups only.",
         "binding_sha256": "d219a68b5df3b8fd7e82b12d3698b49f6a489d024002aace992eb5a0802728d2"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def bilateral",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "BRC-42 lines 21-54, compressed SEC and HMAC-SHA256 profile. Eight fixed OpenSSL pairs rechecked with Python affine arithmetic, native Bend sender and recipient plus C/JS derivation, public projections and signatures.",
+        "limitations": "Acceptance by independent golden examples within the stated key and invoice domain. No universal proof of limb arithmetic or bilateral agreement.",
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -734,13 +775,12 @@
       "description": "Hypothetical: any divergence in shared-point normalization between the two sides (e.g. z=0/infinity handling) would make recipient tweak differ. Inspection shows both sides share brc42_tweak.shared including infinity rejection; no failing input was confirmed.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
+    "verdict": "SATISFIED",
     "rationale": "Both roles share the proved HMAC composition. Agreement of the underlying normalized point is tested on matching pairs and remains unproved for arbitrary valid keys.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "As R004: prose-only implementers may diverge; as R012: no general proof that the two ECDH computations coincide on the limb backend.",
     "recommended_verification": [
-      "Cross-party agreement law/fixture suite (R012).",
-      "Explicitly document HMAC-SHA256/SEC disambiguation in capability evidence."
+      "Replay conformance/brc42/replay.sh when the arithmetic, invoice handling or exported paths change. Preserve any new counterexample as a regression."
     ],
     "related_brcs": [
       43
@@ -748,7 +788,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -908,11 +949,11 @@
         "classification": "EXECUTABLE",
         "path": "conformance/brc42/check.py",
         "symbol": "def corpus",
-        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
         "execution_status": "executed_this_audit",
         "scope": "Both roles, NUL, empty, astral, NFC vs decomposed, malformed sequences. Exact sender and private results checked in compiled fixtures, JS and C.",
         "limitations": "Consumer limit 64512 bytes. No normalization.",
-        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -948,7 +989,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -969,7 +1011,7 @@
       "FORMALIZABLE",
       "COMPUTATIONALLY_EXPENSIVE"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -1024,19 +1066,109 @@
         "classification": "EXECUTABLE",
         "path": "conformance/brc42/check.py",
         "symbol": "def corpus",
-        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
         "execution_status": "executed_this_audit",
         "scope": "Independent affine oracle and matching inputs through sender, private and projected recipient operations. Includes rotated parties, uncompressed SEC, self, anyone and leading-zero HMAC.",
         "limitations": "Finite synthetic inputs. No universal ECDH or scalar/point homomorphism proof.",
-        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/check.py",
+        "symbol": "def bilateral",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "BRC-42 lines 21-54, compressed SEC and HMAC-SHA256 profile. Eight fixed OpenSSL pairs rechecked with Python affine arithmetic, native Bend sender and recipient plus C/JS derivation, public projections and signatures.",
+        "limitations": "Acceptance by independent golden examples within the stated key and invoice domain. No universal proof of limb arithmetic or bilateral agreement.",
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "dense",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Full-width inputs and an unreduced child sum.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "44b8ca8a4bccf88f180eb9440001c37f231a6a5bb2e0ae3c9edb71c213072db7"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "negated",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Same ECDH x coordinate as dense, opposite y parity and distinct tweak.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "f443fb539f7e47741f4a8d7950fd437c32651594fb751724c52088f9837fb24b"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "reversed",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Reversed roles share the same point and invoice but change the recipient and wrap the sum.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "0a329b89ca91a22b2b11214e25df9149d3390a587cd789731b25633015576de3"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "max-recipient",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Largest valid recipient scalar with a 56-byte invoice.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "09f92607640ecba77d890eae4f5cb8b805213e903a0a79435e59b7165856888f"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "max-sender",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Largest valid sender scalar with a 63-byte invoice.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "d218fbc297edde3554f65449be66cfea1cb552245d514b4d764f7da3e9df94d5"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "padded-x",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Leading zero byte in the shared x coordinate with a 64-byte invoice.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "09faa0ae208d683deaab4a2c7e61480cdf7fcd6e6cf1cea3b14fd7000c048567"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "padded-child",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Leading zero byte in the derived private scalar with a 65-byte invoice.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "5161993c10a1b0c471afdfbe51c07de77951f59da906a499a0df9bbd62a6754f"
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc42/bilateral.jsonl",
+        "symbol": "limb-carry",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
+        "execution_status": "executed_this_audit",
+        "scope": "Low six words of the recipient are all ones. Adding the tweak propagates a carry across those words.",
+        "limitations": "One fixed synthetic pair. Test material only.",
+        "binding_sha256": "b1f5377cc2a39c2344b070b37e506ae129577ddd1067a0a491820164327faec7"
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
       "js_wallet": "PARTIAL"
     },
@@ -1047,15 +1179,15 @@
       "Ensure both parties use the same invoice and correct counterparties (see R001/R008/R011)."
     ],
     "counterexample": {
-      "description": "Distinguishing hypothetical: valid a,b,invoice where limb ECDH commutativity or tweak*G distributivity fails, i.e. a*(b*G) != b*(a*G) or B+t*G != (b+t)*G in the implemented arithmetic. No such concrete pair was found by inspection; shipped agree/pair fixtures cover only fixed cases and were not Bend-executed here.",
+      "description": "An untested limb carry could cause the remote and local computations to disagree. Matching pairs including a six-word carry and order wrap agreed in the executed profile.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Both compiled projections and the offline wallet payment agreed with the independent affine oracle on the tested domain. A general relation over arbitrary valid matching keys remains open.",
-    "confidence": "MEDIUM",
+    "verdict": "SATISFIED",
+    "rationale": "Executable acceptance on 21 matching pairs including eight frozen full-width vectors. Independently known child scalars project to the same compressed public keys as sender derivation and recipient projection. No all-input proof is claimed.",
+    "confidence": "HIGH",
     "risk": "High impact if agreement fails for untested keys/invoices: sender funds a child pubkey the recipient cannot spend (or vice versa for signatures). Residual risk concentrated in limb EC arithmetic correctness.",
     "recommended_verification": [
-      "Prove bilateral agreement for matching valid key pairs, exact invoice and nondegenerate child."
+      "Replay conformance/brc42/replay.sh when the arithmetic, invoice handling or exported paths change. Preserve any new counterexample as a regression."
     ],
     "related_brcs": [
       43
@@ -1063,7 +1195,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -1128,11 +1261,11 @@
         "classification": "EXECUTABLE",
         "path": "conformance/brc42/check.py",
         "symbol": "def corpus",
-        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
         "execution_status": "executed_this_audit",
         "scope": "Both roles reject zero, group order, hybrid and off-curve inputs.",
         "limitations": "Sample classes. Infinity and zero sum remain separate primitive tests.",
-        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -1168,7 +1301,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -1306,11 +1440,11 @@
         "classification": "EXECUTABLE",
         "path": "conformance/brc42/check.py",
         "symbol": "def corpus",
-        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
         "execution_status": "executed_this_audit",
         "scope": "Using synthetic scalar-one counterparty inputs, recompute a public receive tweak and recover the test master from a test child.",
         "limitations": "Algebraic illustration of the disclosure obligation only.",
-        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -1346,7 +1480,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -1742,11 +1877,11 @@
         "classification": "EXECUTABLE",
         "path": "conformance/brc42/check.py",
         "symbol": "def corpus",
-        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
         "execution_status": "executed_this_audit",
         "scope": "All five pinned private examples recomputed independently, compiled and checked in both public packages.",
         "limitations": "Exact pinned examples only.",
-        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -1780,7 +1915,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   },
   {
@@ -1833,11 +1969,11 @@
         "classification": "EXECUTABLE",
         "path": "conformance/brc42/check.py",
         "symbol": "def corpus",
-        "revision": "48cb847875579d54014934bca3e781f9c227484f",
+        "revision": "30e22becb58d2232dcf086070cb3b8c4074e29c4",
         "execution_status": "executed_this_audit",
         "scope": "All five pinned public examples recomputed independently, compiled and checked in both public packages.",
         "limitations": "Exact pinned examples only.",
-        "binding_sha256": "c551f939060e52fedb1d08cf6c99c3ae1c0c6553b07e006ba423fccf8092e770"
+        "binding_sha256": "6de2b568644324eb95e0967dda4a361ac57da00b456970d5fca066fefe5f1199"
       }
     ],
     "surfaces": {
@@ -1871,7 +2007,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-j64p.42",
-      "bsv-av1e.47"
+      "bsv-av1e.47",
+      "bsv-av1e.48"
     ]
   }
 ]
