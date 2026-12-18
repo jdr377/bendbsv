@@ -391,6 +391,11 @@ bendbsv_status bendbsv_ecdsa_verify(const char *worker,
                                     const uint8_t *der_sig, size_t der_len,
                                     const uint8_t *pub_sec, size_t pub_len,
                                     uint8_t low_s);
+/* Signer only. Invoice is exact UTF-8 including any NUL bytes. Authorize
+ * before use. recipient_public returns SEC, sign_digest returns low-S DER.
+ * derive_private returns secret bytes and must stay inside the signer. */
+bendbsv_status bendbsv_brc42_recipient_public(const char *w, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[33]);
+bendbsv_status bendbsv_brc42_sign_digest(const char *w, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, const uint8_t digest[32], uint8_t *der_out, size_t der_cap, size_t *der_len);
 bendbsv_status bendbsv_brc42_derive_private(const char *worker,
                                             const uint8_t priv[32],
                                             const uint8_t *pub_sec, size_t pub_len,
@@ -1000,6 +1005,11 @@ bendbsv_status bendbsv_session_ecdsa_verify(bendbsv_session *session,
                                             const uint8_t *der_sig, size_t der_len,
                                             const uint8_t *pub_sec, size_t pub_len,
                                             uint8_t low_s);
+/* Signer only. Invoice is exact UTF-8 including any NUL bytes. Authorize
+ * before use. recipient_public returns SEC, sign_digest returns low-S DER.
+ * derive_private returns secret bytes and must stay inside the signer. */
+bendbsv_status bendbsv_session_brc42_recipient_public(bendbsv_session *s, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[33]);
+bendbsv_status bendbsv_session_brc42_sign_digest(bendbsv_session *s, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, const uint8_t digest[32], uint8_t *der_out, size_t der_cap, size_t *der_len);
 bendbsv_status bendbsv_session_brc42_derive_private(bendbsv_session *session,
                                                     const uint8_t priv[32],
                                                     const uint8_t *pub_sec, size_t pub_len,

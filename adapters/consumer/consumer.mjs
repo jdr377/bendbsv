@@ -503,22 +503,37 @@ export function ecdsaVerify(digest, derSig, pubSec, options = {}) {
   return r.payload[0] === 1 ? { status: 'ok', valid: true } : runtimeFailed();
 }
 
-export function brc42DerivePrivate(priv, counterpartyPubSec, invoice) {
+// These operations belong inside the signer. DerivePrivate is a privileged
+// compatibility primitive. Never forward its result to a wallet application.
+function bkds(mode, priv, peer, invoice, digest) {
   if (typeof invoice === 'string' && /[\uD800-\uDFFF]/u.test(invoice)) return failed(1);
   const inv = typeof invoice === 'string' ? utf8Enc.encode(invoice) : invoice;
-  if (!isBytes(priv, 32) || !isPubSec(counterpartyPubSec) || !isBytes(inv)) return failed(1);
+  if (!isBytes(priv, 32) || !isPubSec(peer) || !isBytes(inv) ||
+      (mode === 3 && !isBytes(digest, 32))) return failed(1);
   if (inv.length > limits.dataBytes) return failed(17);
-  const r = callBridge(OP_BRC42, [new Uint8Array([0]), priv, counterpartyPubSec, inv], 32);
-  return r.ok ? { status: 'ok', privateKey: r.payload } : r.res;
+  const fields = [Uint8Array.of(mode), priv, peer, inv];
+  if (mode === 3) fields.push(digest);
+  const r = callBridge(OP_BRC42, fields, mode === 3 ? undefined : mode === 0 ? 32 : 33);
+  if (!r.ok) return r.res;
+  if (mode === 3) return { status: 'ok', signature: r.payload };
+  if (mode === 0) return { status: 'ok', privateKey: r.payload };
+  return { status: 'ok', publicKey: r.payload };
+}
+
+export function brc42DerivePrivate(priv, counterpartyPubSec, invoice) {
+  return bkds(0, priv, counterpartyPubSec, invoice);
 }
 
 export function brc42DerivePublic(priv, counterpartyPubSec, invoice) {
-  if (typeof invoice === 'string' && /[\uD800-\uDFFF]/u.test(invoice)) return failed(1);
-  const inv = typeof invoice === 'string' ? utf8Enc.encode(invoice) : invoice;
-  if (!isBytes(priv, 32) || !isPubSec(counterpartyPubSec) || !isBytes(inv)) return failed(1);
-  if (inv.length > limits.dataBytes) return failed(17);
-  const r = callBridge(OP_BRC42, [new Uint8Array([1]), priv, counterpartyPubSec, inv], 33);
-  return r.ok ? { status: 'ok', publicKey: r.payload } : r.res;
+  return bkds(1, priv, counterpartyPubSec, invoice);
+}
+
+export function brc42RecipientPublic(recipientPriv, senderPubSec, invoice) {
+  return bkds(2, recipientPriv, senderPubSec, invoice);
+}
+
+export function brc42SignDigest(recipientPriv, senderPubSec, invoice, digest) {
+  return bkds(3, recipientPriv, senderPubSec, invoice, digest);
 }
 
 /* --- HMAC-SHA256 & BRC-2 AES-GCM --- */

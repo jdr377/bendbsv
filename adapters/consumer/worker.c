@@ -25,7 +25,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_PUBKEY: return count == 1;
         case OP_ECDSA_SIGN: return count == 3;
         case OP_ECDSA_VERIFY: return count == 4;
-        case OP_BRC42: return count == 4;
+        case OP_BRC42: return count == 4 || count == 5;
         case OP_HMAC: return count == 2;
         case OP_GCM_ENC: return count == 4;
         case OP_GCM_DEC: return count == 5;
@@ -156,7 +156,10 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         return fields[0].len == 1 && fields[0].bytes[0] <= 1 && fields[1].len == 32 &&
                fields[2].len <= 80 && (fields[3].len == 33 || fields[3].len == 65);
     if (op == OP_BRC42)
-        return fields[0].len == 1 && fields[0].bytes[0] <= 1 && fields[1].len == 32 &&
+        return fields[0].len == 1 &&
+               ((count == 4 && fields[0].bytes[0] <= 2) ||
+                (count == 5 && fields[0].bytes[0] == 3 && fields[4].len == 32)) &&
+               fields[1].len == 32 &&
                (fields[2].len == 33 || fields[2].len == 65) && fields[3].len <= BENDBSV_MAX_DATA_BYTES;
     if (op == OP_HMAC) return fields[0].len <= BENDBSV_MAX_DATA_BYTES && fields[1].len <= BENDBSV_MAX_DATA_BYTES;
     if (op == OP_GCM_ENC)

@@ -219,7 +219,12 @@ export declare function ripemd160(data: Uint8Array): ConsumerResult<{ digest: Ui
 export declare function publicKeyFromPrivate(priv: Uint8Array): ConsumerResult<{ publicKey: Uint8Array }>;
 export declare function ecdsaSign(digest: Uint8Array, priv: Uint8Array, options?: EcdsaOptions): ConsumerResult<{ signature: Uint8Array }>;
 export declare function ecdsaVerify(digest: Uint8Array, derSig: Uint8Array, pubSec: Uint8Array, options?: EcdsaOptions): ConsumerResult<{ valid: true }>;
+/** Trusted signer only. Never expose the scalar to an application. */
 export declare function brc42DerivePrivate(priv: Uint8Array, counterpartyPubSec: Uint8Array, invoice: Uint8Array | string): ConsumerResult<{ privateKey: Uint8Array }>;
+/** Project the recipient child inside Bend, returning only compressed SEC. */
+export declare function brc42RecipientPublic(recipientPriv: Uint8Array, senderPubSec: Uint8Array, invoice: Uint8Array | string): ConsumerResult<{ publicKey: Uint8Array }>;
+/** Trusted signer after authorization. Low-S DER over one 32-byte digest. */
+export declare function brc42SignDigest(recipientPriv: Uint8Array, senderPubSec: Uint8Array, invoice: Uint8Array | string, digest: Uint8Array): ConsumerResult<{ signature: Uint8Array }>;
 export declare function brc42DerivePublic(priv: Uint8Array, counterpartyPubSec: Uint8Array, invoice: Uint8Array | string): ConsumerResult<{ publicKey: Uint8Array }>;
 
 export declare function hmacSha256(key: Uint8Array, data: Uint8Array): ConsumerResult<{ mac: Uint8Array }>;

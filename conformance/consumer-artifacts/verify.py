@@ -303,7 +303,7 @@ def main():
             "header_chain_verify_batch", "header_chain_compare_fork", "header_chain_verify_mainnet_batch", "tx_input_outpoints",
             "hash", "public_key_from_private",
             "ecdsa_sign", "ecdsa_verify",
-            "brc42_derive_private", "brc42_derive_public",
+            "brc42_derive_private", "brc42_derive_public", "brc42_recipient_public", "brc42_sign_digest",
             "hmac_sha256", "aes_gcm_encrypt", "aes_gcm_decrypt",
             "hd_master", "hd_derive_child", "hd_neuter",
             "mnemonic_from_entropy", "seed_from_mnemonic",

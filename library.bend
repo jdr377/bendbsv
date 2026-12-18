@@ -20,6 +20,7 @@ import ./pkgs/crypto/inverse256.bend as Inverse256
 import ./pkgs/crypto/secp256k1_limb.bend as Secp256k1
 import ./pkgs/crypto/ecdsa_limb.bend as Ecdsa
 import ./pkgs/crypto/brc42_limb.bend as Brc42
+import ./pkgs/crypto/brc42_contract.bend as Bkds
 import ./pkgs/crypto/brc43_contract.bend as Brc43
 import ./pkgs/script/opcodes.bend as Op
 import ./pkgs/script/stack.bend as Stack
@@ -332,6 +333,13 @@ def hd_encode_base58check(key: HdProfile.ExtendedKey) -> Result<&2, &2, Hd.HdErr
 
 def hd_neuter(parent: HdProfile.ExtendedKey) -> Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>:
   Hd.neuter(parent)
+
+# BRC-42 text entrypoints. Only a trusted signer may supply a secret.
+def brc42_public_child(role: Bkds.Role, secret: +List<U32>, peer: +List<U32>, invoice: +List<U32>) -> Result<&2, &2, Brc42.Brc42Error, +List<U32>>:
+  Bkds.public_child(role, secret, peer, invoice)
+
+def brc42_sign(master: +List<U32>, sender: +List<U32>, invoice: +List<U32>, digest: +List<U32>) -> Result<&2, &2, Bkds.SignError, Ecdsa.EcdsaSignature>:
+  Bkds.sign(master, sender, invoice, digest)
 
 def hd_derive_child(parent: HdProfile.ExtendedKey, index: U32) -> Result<&2, &2, Hd.HdError, HdProfile.ExtendedKey>:
   Hd.derive_child(parent, index)

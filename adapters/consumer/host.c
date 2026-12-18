@@ -1123,30 +1123,16 @@ static bendbsv_status impl_ecdsa_verify(exec_target t,
     return st;
 }
 
-static bendbsv_status impl_brc42_derive_private(exec_target t,
-                                                const uint8_t priv[32],
-                                                const uint8_t *pub_sec, size_t pub_len,
-                                                const uint8_t *invoice, size_t invoice_len,
-                                                uint8_t child_priv_out[32]) {
-    if (!valid_target(t) || !priv || !pub_sec || (pub_len != 33 && pub_len != 65) ||
-        !valid_buf(invoice, invoice_len) || !child_priv_out) return BENDBSV_BAD_ARGUMENT;
-    if (invoice_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
-    uint8_t mode = 0;
-    field fields[4] = {{&mode, 1}, {priv, 32}, {pub_sec, pub_len}, {invoice, invoice_len}};
-    return execute_raw(t, OP_BRC42, fields, 4, 32, child_priv_out, 32, NULL);
-}
-
-static bendbsv_status impl_brc42_derive_public(exec_target t,
-                                               const uint8_t priv[32],
-                                               const uint8_t *pub_sec, size_t pub_len,
-                                               const uint8_t *invoice, size_t invoice_len,
-                                               uint8_t child_pub_out[33]) {
-    if (!valid_target(t) || !priv || !pub_sec || (pub_len != 33 && pub_len != 65) ||
-        !valid_buf(invoice, invoice_len) || !child_pub_out) return BENDBSV_BAD_ARGUMENT;
-    if (invoice_len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
-    uint8_t mode = 1;
-    field fields[4] = {{&mode, 1}, {priv, 32}, {pub_sec, pub_len}, {invoice, invoice_len}};
-    return execute_raw(t, OP_BRC42, fields, 4, 33, child_pub_out, 33, NULL);
+static bendbsv_status impl_brc42(exec_target t, uint8_t mode, const uint8_t priv[32],
+                                  const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen,
+                                  const uint8_t *digest, uint8_t *out, size_t cap, size_t *len) {
+    if (!valid_target(t) || !priv || !pub || (plen != 33 && plen != 65) ||
+        !valid_buf(inv, ilen) || (!out && cap) || (mode == 3 && !digest))
+        return BENDBSV_BAD_ARGUMENT;
+    if (ilen > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[5] = {{&mode, 1}, {priv, 32}, {pub, plen}, {inv, ilen}, {digest, 32}};
+    return execute_raw(t, OP_BRC42, fields, mode == 3 ? 5 : 4,
+                       mode == 3 ? (size_t)-1 : mode == 0 ? 32 : 33, out, cap, len);
 }
 
 static bendbsv_status impl_hmac_sha256(exec_target t,
@@ -2408,10 +2394,14 @@ bendbsv_status bendbsv_ecdsa_sign(const char *w, const uint8_t dig[32], const ui
 { return impl_ecdsa_sign(oneshot(w), dig, priv, low_s, out, cap, olen); }
 bendbsv_status bendbsv_ecdsa_verify(const char *w, const uint8_t dig[32], const uint8_t *sig, size_t slen, const uint8_t *pub, size_t plen, uint8_t low_s)
 { return impl_ecdsa_verify(oneshot(w), dig, sig, slen, pub, plen, low_s); }
+bendbsv_status bendbsv_brc42_recipient_public(const char *w, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[33])
+{ return impl_brc42(oneshot(w), 2, priv, pub, plen, inv, ilen, NULL, out, 33, NULL); }
+bendbsv_status bendbsv_brc42_sign_digest(const char *w, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, const uint8_t digest[32], uint8_t *der_out, size_t der_cap, size_t *der_len)
+{ return impl_brc42(oneshot(w), 3, priv, pub, plen, inv, ilen, digest, der_out, der_cap, der_len); }
 bendbsv_status bendbsv_brc42_derive_private(const char *w, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[32])
-{ return impl_brc42_derive_private(oneshot(w), priv, pub, plen, inv, ilen, out); }
+{ return impl_brc42(oneshot(w), 0, priv, pub, plen, inv, ilen, NULL, out, 32, NULL); }
 bendbsv_status bendbsv_brc42_derive_public(const char *w, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[33])
-{ return impl_brc42_derive_public(oneshot(w), priv, pub, plen, inv, ilen, out); }
+{ return impl_brc42(oneshot(w), 1, priv, pub, plen, inv, ilen, NULL, out, 33, NULL); }
 bendbsv_status bendbsv_hmac_sha256(const char *w, const uint8_t *k, size_t klen, const uint8_t *d, size_t dlen, uint8_t mac[32])
 { return impl_hmac_sha256(oneshot(w), k, klen, d, dlen, mac); }
 bendbsv_status bendbsv_aes_gcm_encrypt(const char *w, const uint8_t *k, size_t klen, const uint8_t *iv, size_t ivlen, const uint8_t *aad, size_t aadlen, const uint8_t *pt, size_t ptlen, uint8_t tag[16], uint8_t *ct, size_t ctcap)
@@ -2645,10 +2635,14 @@ bendbsv_status bendbsv_session_ecdsa_sign(bendbsv_session *s, const uint8_t dig[
 { return impl_ecdsa_sign(sess_t(s), dig, priv, low_s, out, cap, olen); }
 bendbsv_status bendbsv_session_ecdsa_verify(bendbsv_session *s, const uint8_t dig[32], const uint8_t *sig, size_t slen, const uint8_t *pub, size_t plen, uint8_t low_s)
 { return impl_ecdsa_verify(sess_t(s), dig, sig, slen, pub, plen, low_s); }
+bendbsv_status bendbsv_session_brc42_recipient_public(bendbsv_session *s, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[33])
+{ return impl_brc42(sess_t(s), 2, priv, pub, plen, inv, ilen, NULL, out, 33, NULL); }
+bendbsv_status bendbsv_session_brc42_sign_digest(bendbsv_session *s, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, const uint8_t digest[32], uint8_t *der_out, size_t der_cap, size_t *der_len)
+{ return impl_brc42(sess_t(s), 3, priv, pub, plen, inv, ilen, digest, der_out, der_cap, der_len); }
 bendbsv_status bendbsv_session_brc42_derive_private(bendbsv_session *s, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[32])
-{ return impl_brc42_derive_private(sess_t(s), priv, pub, plen, inv, ilen, out); }
+{ return impl_brc42(sess_t(s), 0, priv, pub, plen, inv, ilen, NULL, out, 32, NULL); }
 bendbsv_status bendbsv_session_brc42_derive_public(bendbsv_session *s, const uint8_t priv[32], const uint8_t *pub, size_t plen, const uint8_t *inv, size_t ilen, uint8_t out[33])
-{ return impl_brc42_derive_public(sess_t(s), priv, pub, plen, inv, ilen, out); }
+{ return impl_brc42(sess_t(s), 1, priv, pub, plen, inv, ilen, NULL, out, 33, NULL); }
 bendbsv_status bendbsv_session_hmac_sha256(bendbsv_session *s, const uint8_t *k, size_t klen, const uint8_t *d, size_t dlen, uint8_t mac[32])
 { return impl_hmac_sha256(sess_t(s), k, klen, d, dlen, mac); }
 bendbsv_status bendbsv_session_aes_gcm_encrypt(bendbsv_session *s, const uint8_t *k, size_t klen, const uint8_t *iv, size_t ivlen, const uint8_t *aad, size_t aadlen, const uint8_t *pt, size_t ptlen, uint8_t tag[16], uint8_t *ct, size_t ctcap)

@@ -11,6 +11,7 @@ import ../pkgs/crypto/rfc6979.bend as Rfc
 import ../pkgs/crypto/ecdsa_limb.bend as Limb
 import ../pkgs/crypto/ecdsa_proofs.bend as EcdsaProofs
 import ../pkgs/crypto/brc42_limb.bend as Brc42
+import ../pkgs/crypto/brc42_contract.bend as Bkds
 import ../pkgs/crypto/brc43_contract.bend as Brc43
 import ../pkgs/primitives/hash.bend as Hash
 
@@ -437,7 +438,7 @@ def brc42_lane_out(r: Result<&2, &2, Brc42.Brc42Error, +List<U32>>, +id: String,
 def brc42_priv_lane_inv(+priv_bs: +List<U32>, +pub_bs: +List<U32>, +id: String, +ekind: String, evalue: String, pi: Maybe<+List<U32>>) -> (String & Bool):
   match pi:
     case Some{inv_bs}:
-      brc42_lane_out(Brc42.brc42_child_private(priv_bs, pub_bs, inv_bs), id, ekind, evalue)
+      brc42_lane_out(Bkds.derive(Bkds.Recipient{}, priv_bs, pub_bs, inv_bs), id, ekind, evalue)
     case None{}:
       verdict_go(id, False{}, "bad-invoice-hex")
 
@@ -458,7 +459,7 @@ def brc42_priv_lane_priv(+pub_hex: String, +inv_hex: String, +id: String, +ekind
 def brc42_pub_lane_inv(+priv_bs: +List<U32>, +pub_bs: +List<U32>, +id: String, +ekind: String, evalue: String, pi: Maybe<+List<U32>>) -> (String & Bool):
   match pi:
     case Some{inv_bs}:
-      brc42_lane_out(Brc42.brc42_child_public(priv_bs, pub_bs, inv_bs), id, ekind, evalue)
+      brc42_lane_out(Bkds.public_child(Bkds.Sender{}, priv_bs, pub_bs, inv_bs), id, ekind, evalue)
     case None{}:
       verdict_go(id, False{}, "bad-invoice-hex")
 

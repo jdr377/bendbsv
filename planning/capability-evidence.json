@@ -3732,6 +3732,62 @@
               "statement_sha256": "3d18c00a091194066232bb9d2702a94ca7a5c02d981c85d01e4eda8dcffac29b",
               "statement_bytes": 376,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc42_message_equal"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_sender_invoice",
+              "scope": "path",
+              "statement_sha256": "10a6a56901363bbcaa9b998ccb67ae239134d67255b521602158286e2a1fa9c5",
+              "statement_bytes": 423,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_sender_invoice"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_recipient_invoice",
+              "scope": "path",
+              "statement_sha256": "c4de494360b3287f4f4ae5f0893b1aeb5b7deb1d9aa2e57549979e379369f863",
+              "statement_bytes": 418,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_recipient_invoice"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_invalid_invoice",
+              "scope": "validation",
+              "statement_sha256": "0fdd2a487b65ee10ba066c0f2bbc6b481f9730ebcc29ba667c5c5367f2589f2f",
+              "statement_bytes": 414,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_invalid_invoice"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_recipient_projection",
+              "scope": "path",
+              "statement_sha256": "3c22adc0ed667f69c06ac0efea5adcbcc07d55fabf28130207c2678b9b652999",
+              "statement_bytes": 392,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_recipient_projection"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_identity_refused",
+              "scope": "validation",
+              "statement_sha256": "590f925a142fffdf0036823e8377b444a627c54634810852bab5ce6666d0062f",
+              "statement_bytes": 376,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_identity_refused"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_failed_derivation",
+              "scope": "validation",
+              "statement_sha256": "8f0b0d72e15e041aeb52dcf775c8aa783b5fd3faf4dd244a5e24a3e772a8ce74",
+              "statement_bytes": 249,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_failed_derivation"
+            },
+            {
+              "type": "law",
+              "id": "bsv_bkds_shared_encoding",
+              "scope": "path",
+              "statement_sha256": "b493749f8e56b1fd94c87f0de6ce70be81998eac466b7d27186309927d707011",
+              "statement_bytes": 591,
+              "proof_ref": "PROOF.bend:Laws.bsv_bkds_shared_encoding"
             }
           ],
           "assumptions": [

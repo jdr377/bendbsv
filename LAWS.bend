@@ -178,7 +178,7 @@ import ./pkgs/wallet/wire100_actions.bend as Wire100Actions
 import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
 import ./pkgs/wallet/wire100.bend as Wire100
 import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
-# ==============================================================================
+import ./pkgs/crypto/brc42_contract.bend as Bkds
 # bend-bsv: Canonical Protocol Laws & Invariants
 # ==============================================================================
 # These laws define the formal mathematical specifications that the bend-bsv
@@ -17546,3 +17546,59 @@ law bsv_core_brc213_reserved_refusal:
   for +req: Interface100.Request
   for +h: {Interface100.reserved_coin_request(req) == True{} : Bool}
   {Interface100.execute_engine_with_host.authorized(Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, host, req) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-213 reserves coin keys for the wallet", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_bkds_shared_encoding:
+  # BRC-42 lines 41-54. Published-vector profile after affine normalization.
+  # The shared compressed point keys HMAC, the invoice is the message.
+  for +x: Fe256.Fe256
+  for +y: Fe256.Fe256
+  for +z: Fe256.Fe256
+  for +invoice: +List<U32>
+  {Brc42Limb.brc42_tweak.shared(Done{SecpLimb.Jacobian{x, y, z}}, invoice) == Done{Scalar.digest_to_scalar(Hmac.hmac_sha256(SecKey.encode_sec_pubkey(x, y), invoice))} : Result<&2, &2, Brc42Limb.Brc42Error, Scalar.Scalar256>}
+
+# BRC-42 lines 37-54. Every valid UTF-8 invoice reaches the sender calculation byte-for-byte.
+law bsv_bkds_sender_invoice:
+  for +secret: +List<U32>
+  for +peer: +List<U32>
+  for +invoice: +List<U32>
+  for +h: {Common.utf8_validate(invoice) == True{} : Bool}
+  {Bkds.derive(Bkds.Sender{}, secret, peer, invoice) == Brc42Limb.brc42_child_public(secret, peer, invoice) : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+
+# BRC-42 lines 37-54. Every valid UTF-8 invoice reaches the recipient calculation byte-for-byte.
+law bsv_bkds_recipient_invoice:
+  for +secret: +List<U32>
+  for +peer: +List<U32>
+  for +invoice: +List<U32>
+  for +h: {Common.utf8_validate(invoice) == True{} : Bool}
+  {Bkds.derive(Bkds.Recipient{}, secret, peer, invoice) == Brc42Limb.brc42_child_private(secret, peer, invoice) : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+
+# BRC-42 line 37. Reject malformed UTF-8 for either role regardless of key material.
+law bsv_bkds_invalid_invoice:
+  for +role: Bkds.Role
+  for +secret: +List<U32>
+  for +peer: +List<U32>
+  for +invoice: +List<U32>
+  for +h: {Common.utf8_validate(invoice) == False{} : Bool}
+  {Bkds.derive(role, secret, peer, invoice) == Fail{Brc42Limb.BadInvoice{}} : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+
+# BRC-42 lines 50-54. The recipient returns only the projection of the locally derived scalar.
+law bsv_bkds_recipient_projection:
+  for +secret: +List<U32>
+  for +peer: +List<U32>
+  for +invoice: +List<U32>
+  {Bkds.public_child(Bkds.Recipient{}, secret, peer, invoice) == Bkds.project(Bkds.derive(Bkds.Recipient{}, secret, peer, invoice)) : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+
+# BRC-42 line 65. If the derived scalar compares equal to the master, every digest is refused.
+law bsv_bkds_identity_refused:
+  for +master: +List<U32>
+  for +child: +List<U32>
+  for +digest: +List<U32>
+  for +h: {Common.bytes_eq(master, child) == True{} : Bool}
+  {Bkds.sign.child(master, digest, child) == Fail{Ecl.PrivateKeyInvalid{}} : Result<&2, &2, Ecl.EcdsaSignError, Ecl.EcdsaSignature>}
+
+# BRC-42 line 65. No fallback to master signing on any failed derivation.
+law bsv_bkds_failed_derivation:
+  for +e: Brc42Limb.Brc42Error
+  for +master: +List<U32>
+  for +digest: +List<U32>
+  {Bkds.sign.derived(Fail{e}, master, digest) == Fail{Bkds.DerivationFailed{e}} : Result<&2, &2, Bkds.SignError, Ecl.EcdsaSignature>}

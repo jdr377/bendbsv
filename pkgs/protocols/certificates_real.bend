@@ -6,6 +6,7 @@ import ../primitives/validated.bend as Validated
 import ../primitives/u64.bend as U64
 import ../primitives/compactsize.bend as CompactSize
 import ./common.bend as Common
+import ../crypto/brc42_contract.bend as Bkds
 import ../crypto/brc42_limb.bend as Brc42Limb
 import ../crypto/brc43_contract.bend as Brc43Contract
 import ../crypto/ecdsa_limb.bend as Ecl
@@ -530,22 +531,18 @@ def sign_certificate.der2(+digest: +List<U32>, r: Result<&2, &2, Ecl.EcdsaSignEr
         case Ecl.EcdsaSignature{rb, sb}:
           sign_certificate.scalars(Scalar.secret_from_bytes(rb), Scalar.secret_from_bytes(sb))
 
-def sign_certificate.der(+digest: +List<U32>, +child_priv: +List<U32>) -> Result<&2, &2, RevealError, +List<U32>>:
-  sign_certificate.der2(digest, Ecl.ecdsa_sign(digest, child_priv, True{}))
-
-def sign_certificate.child2(+digest: +List<U32>, r: Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>) -> Result<&2, &2, RevealError, +List<U32>>:
+# BRC-42 line 65 applies to certificate signing too.
+def sign_certificate.child2(master: +List<U32>, +digest: +List<U32>, r: Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>) -> Result<&2, &2, RevealError, +List<U32>>:
   match r:
-    case Fail{_}:
-      Fail{MissingDependency{}}
-    case Done{child_priv}:
-      sign_certificate.der(digest, child_priv)
+    case Fail{_}: Fail{MissingDependency{}}
+    case Done{child_priv}: sign_certificate.der2(digest, Bkds.sign.child(master, digest, child_priv))
 
 def sign_certificate.anyone2(+digest: +List<U32>, +invoice: +List<U32>, +signer_priv: +List<U32>, r: Result<&2, &2, RevealError, +List<U32>>) -> Result<&2, &2, RevealError, +List<U32>>:
   match r:
     case Fail{e}:
       Fail{e}
     case Done{g_sec}:
-      sign_certificate.child2(digest, Brc42Limb.brc42_child_private(signer_priv, g_sec, invoice))
+      sign_certificate.child2(signer_priv, digest, Brc42Limb.brc42_child_private(signer_priv, g_sec, invoice))
 
 def valid_sec.result(decoded: Result<&2, &2, Sec.SecError, Sec.SecPubKey>) -> Bool:
   match decoded:

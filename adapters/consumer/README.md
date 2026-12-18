@@ -19,7 +19,7 @@ See [bendbsv.h](bendbsv.h) for C signatures. The examples below cover selected o
 | **Raw Tx & SPV** | `inspectRawTx`, `verifyReceipt`, `verifySpv`, `verifyPayment`, `headerChainVerifyBatch`, `headerChainCompareFork` | `bendbsv_inspect_raw_tx`, `bendbsv_verify_receipt`, `bendbsv_verify_spv`, `bendbsv_verify_payment`, `bendbsv_header_chain_verify_batch`, `bendbsv_header_chain_compare_fork` | BRC-9, BRC-12, BRC-62, BRC-67, BRC-74 |
 | **Hashing** | `hash`, `sha256`, `hash256`, `hash160`, `ripemd160` | `bendbsv_hash` (`SHA256`, `HASH256`, `HASH160`, `RIPEMD160`) | Bitcoin / BRC |
 | **Keys & ECDSA** | `publicKeyFromPrivate`, `ecdsaSign`, `ecdsaVerify` | `bendbsv_public_key_from_private`, `bendbsv_ecdsa_sign`, `bendbsv_ecdsa_verify` | secp256k1, RFC 6979, low-S DER, BRC-3 |
-| **BRC-42 Derivation** | `brc42DerivePrivate`, `brc42DerivePublic` | `bendbsv_brc42_derive_private`, `bendbsv_brc42_derive_public` | BRC-42 |
+| **BRC-42 signer** | `brc42DerivePublic`, `brc42RecipientPublic`, `brc42SignDigest`, `brc42DerivePrivate` | `bendbsv_brc42_derive_public`, `bendbsv_brc42_recipient_public`, `bendbsv_brc42_sign_digest`, `bendbsv_brc42_derive_private` | BRC-42 |
 | **MAC & Encryption** | `hmacSha256`, `aesGcmEncrypt`, `aesGcmDecrypt` | `bendbsv_hmac_sha256`, `bendbsv_aes_gcm_encrypt`, `bendbsv_aes_gcm_decrypt` | RFC 4231, BRC-2 |
 | **HD & Mnemonics** | `hdMaster`, `hdDeriveChild`, `hdNeuter`, `mnemonicFromEntropy`, `seedFromMnemonic`, `brc157SeedFromMnemonic`, `brc75KeyFromMnemonic` | `bendbsv_hd_master`, `bendbsv_hd_derive_child`, `bendbsv_hd_neuter`, `bendbsv_mnemonic_from_entropy`, `bendbsv_seed_from_mnemonic`, `bendbsv_brc157_seed_from_mnemonic`, `bendbsv_brc75_key_from_mnemonic` | BRC-32 / BIP-32, BRC-75 / BIP-39, BRC-157 mnemonic import |
 | **Scripts & ASM** | `p2pkhLockScript`, `p2pkhUnlockScript`, `asmEncode`, `asmDecode` | `bendbsv_p2pkh_lock_script`, `bendbsv_p2pkh_unlock_script`, `bendbsv_asm_encode`, `bendbsv_asm_decode` | BRC-16, BRC-106 |
@@ -245,6 +245,19 @@ See [CAPABILITIES.md](CAPABILITIES.md) and [capabilities.json](capabilities.json
 - **Host responsibilities:** Networking, persistent state storage (CAS + outbox), OS/WebCrypto CSPRNG entropy, authenticated chain anchors/headers, clocks, and key custody remain caller inputs. See [planning/CONSUMER-ARTIFACTS.md](../../planning/CONSUMER-ARTIFACTS.md) and [planning/WALLET-ARCHITECTURE.md](../../planning/WALLET-ARCHITECTURE.md) for the delivery architecture.
 
 ### BRC-42 signer boundary
+
+For the same invoice, the sender calls `brc42DerivePublic(a, B, invoice)` and
+the recipient calls `brc42RecipientPublic(b, A, invoice)`. Lowercase denotes
+a 32-byte master secret and uppercase denotes its SEC public key. Both return
+the recipient's compressed child public key. After authorizing the exact
+operation, protocol, counterparty and message, the recipient can call
+`brc42SignDigest(b, A, invoice, digest)` with the 32-byte digest. It returns
+low-S DER without a Bitcoin sighash byte. The C variants take the same
+inputs with explicit byte lengths and support persistent sessions. The
+invoice limit at these interfaces is 64,512 bytes. Empty text is permitted.
+Case, whitespace and Unicode composition are significant. Malformed UTF-8
+is rejected. Protocols requiring raw binary data must use their specified
+byte-level operation. These primitives do not authorize requests.
 
 The low-level C and JS packages are trusted signer components. A caller that can import them and access secret material can derive private scalars or sign directly. Isolate the key store, worker transport and raw cryptographic functions from applications. Authenticate the application, authorize its protocol and counterparty, and return only the requested public result. Never sign a transaction or message directly with the master identity key. With the public counterparty `anyone`, a single exposed child scalar and its public tweak reveal the master key. Identify the signing child and confirm separation before accepting funds.
 

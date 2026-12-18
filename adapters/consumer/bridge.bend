@@ -10,6 +10,7 @@ import ../../pkgs/crypto/der.bend as Der
 import ../../pkgs/crypto/scalar256.bend as Scalar
 import ../../pkgs/crypto/ecdsa_limb.bend as Ecdsa
 import ../../pkgs/crypto/brc42_limb.bend as Brc42
+import ../../pkgs/crypto/brc42_contract.bend as Bkds
 import ../../pkgs/protocols/hd.bend as HdProfile
 import ../../pkgs/protocols/recovery.bend as Recovery
 import ../../pkgs/crypto/hd.bend as Hd
@@ -484,34 +485,30 @@ def op_ecdsa_verify(args: +List<+List<U32>>) -> +List<U32>:
       [1]
 
 # ==============================================================================
-# OP 7: BRC-42 KEY DERIVATION (0=private, 1=public)
-# ==============================================================================
-
+# OP 7: signer-internal private derivation, public projection on either
+# side, or low-S signing without a child scalar in the worker reply.
 def op_brc42.res(r: Result<&2, &2, Brc42.Brc42Error, +List<U32>>) -> +List<U32>:
   match r:
-    case Done{out}:
-      ok_bytes(out)
-    case Fail{_}:
-      [24]
+    case Done{out}: ok_bytes(out)
+    case Fail{Brc42.BadInvoice{}}: [1]
+    case Fail{_}: [24]
 
-def op_brc42.sel(m0: Bool, m1: Bool, priv: +List<U32>, pub_sec: +List<U32>, invoice: +List<U32>) -> +List<U32>:
-  match m0 m1:
-    case True{} _:
-      op_brc42.res(Brc42.brc42_child_private(priv, pub_sec, invoice))
-    case _ True{}:
-      op_brc42.res(Brc42.brc42_child_public(priv, pub_sec, invoice))
-    case _ _:
-      [1]
-
-def op_brc42.text(valid: Bool, +mode: U32, priv: +List<U32>, pub_sec: +List<U32>, invoice: +List<U32>) -> +List<U32>:
-  match valid:
-    case False{}: [1]
-    case True{}: op_brc42.sel(U32.is_eq(mode, 0), U32.is_eq(mode, 1), priv, pub_sec, invoice)
+def op_brc42.signed(r: Result<&2, &2, Bkds.SignError, Ecdsa.EcdsaSignature>) -> +List<U32>:
+  match r:
+    case Done{signature}: op_ecdsa_sign.res(Done{signature})
+    case Fail{Bkds.SigningFailed{e}}: op_ecdsa_sign.res(Fail{e})
+    case Fail{Bkds.DerivationFailed{e}}: op_brc42.res(Fail{e})
 
 def op_brc42(args: +List<+List<U32>>) -> +List<U32>:
   match args:
-    case [[+mode], priv, pub_sec, +invoice]:
-      op_brc42.text(Common.utf8_validate(invoice), mode, priv, pub_sec, invoice)
+    case [[0], priv, peer, invoice]:
+      op_brc42.res(Bkds.derive(Bkds.Recipient{}, priv, peer, invoice))
+    case [[1], priv, peer, invoice]:
+      op_brc42.res(Bkds.public_child(Bkds.Sender{}, priv, peer, invoice))
+    case [[2], priv, peer, invoice]:
+      op_brc42.res(Bkds.public_child(Bkds.Recipient{}, priv, peer, invoice))
+    case [[3], priv, peer, invoice, digest]:
+      op_brc42.signed(Bkds.sign(priv, peer, invoice, digest))
     case _:
       [1]
 

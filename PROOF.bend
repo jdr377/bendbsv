@@ -95,7 +95,7 @@ import ./pkgs/wallet/wire100_actions.bend as Wire100Actions
 import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
 import ./pkgs/wallet/wire100.bend as Wire100
 import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
-# ==============================================================================
+import ./pkgs/crypto/brc42_contract.bend as Bkds
 # bend-bsv: Machine Proofs
 # ==============================================================================
 # This file provides the constructive mathematical proofs satisfying every law
@@ -12275,4 +12275,33 @@ def Laws.bsv_net_header_chain_confirmations_insufficient():
   {==}
 
 def Laws.bsv_net_header_chain_confirmations_future_height():
+  {==}
+
+def Laws.bsv_bkds_shared_encoding(x, y, z, invoice):
+  {==}
+
+def Laws.bsv_bkds_sender_invoice(secret, peer, invoice, h):
+  %Equal.sym(Bool, Common.utf8_validate(invoice), True{}, h) :
+    {Bkds.derive.valid(_, Bkds.Sender{}, secret, peer, invoice) == Brc42Limb.brc42_child_public(secret, peer, invoice) : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+  {==}
+
+def Laws.bsv_bkds_recipient_invoice(secret, peer, invoice, h):
+  %Equal.sym(Bool, Common.utf8_validate(invoice), True{}, h) :
+    {Bkds.derive.valid(_, Bkds.Recipient{}, secret, peer, invoice) == Brc42Limb.brc42_child_private(secret, peer, invoice) : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+  {==}
+
+def Laws.bsv_bkds_invalid_invoice(role, secret, peer, invoice, h):
+  %Equal.sym(Bool, Common.utf8_validate(invoice), False{}, h) :
+    {Bkds.derive.valid(_, role, secret, peer, invoice) == Fail{Brc42Limb.BadInvoice{}} : Result<&2, &2, Brc42Limb.Brc42Error, +List<U32>>}
+  {==}
+
+def Laws.bsv_bkds_recipient_projection(secret, peer, invoice):
+  {==}
+
+def Laws.bsv_bkds_identity_refused(master, child, digest, h):
+  %Equal.sym(Bool, Common.bytes_eq(master, child), True{}, h) :
+    {Bkds.sign.guard(_, child, digest) == Fail{Ecl.PrivateKeyInvalid{}} : Result<&2, &2, Ecl.EcdsaSignError, Ecl.EcdsaSignature>}
+  {==}
+
+def Laws.bsv_bkds_failed_derivation(e, master, digest):
   {==}
