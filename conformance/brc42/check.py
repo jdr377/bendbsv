@@ -18,6 +18,47 @@ import check_brc42_vectors as oracle
 from check_wallet_snapshot import copy_package, git, require
 
 
+# Synthetic public test keys only. Frozen with Node/OpenSSL secp256k1 using
+# ((a*b) mod n)G and HMAC-SHA256. Recheck via independent affine arithmetic
+# on peer points, including the sender's B + tG path. Never regenerate at test time.
+def bilateral(add):
+    rows = [json.loads(s) for s in (HERE / "bilateral.jsonl").read_text().splitlines()]
+    lengths = {"dense": 55, "negated": 55, "reversed": 55, "max-recipient": 56,
+               "max-sender": 63, "padded-x": 64, "padded-child": 65, "limb-carry": 129}
+    require(len(rows) == len(lengths) and {r["id"] for r in rows} == lengths.keys(), "golden IDs")
+    values = {}
+    for row in rows:
+        name = row["id"]
+        a, b = (int(row[k], 16) for k in ("sender", "recipient"))
+        text = row["invoice"]
+        raw = text.encode("utf8")
+        require(0 < a < oracle.SECP_N and 0 < b < oracle.SECP_N and len(raw) == lengths[name], name)
+        A, B = oracle.pt_mul(a), oracle.pt_mul(b)
+        shared = oracle.pt_mul(a, B)
+        require(shared == oracle.pt_mul(b, A) and oracle.sec_encode(shared).hex() == row["shared"],
+                name + " shared")
+        point = bytes.fromhex(row["point"])
+        child = bytes.fromhex(row["child"])
+        sender, recipient = oracle.word(a), oracle.word(b)
+        pub_a, pub_b = oracle.sec_encode(A), oracle.sec_encode(B)
+        require(oracle.brc42_derive_priv(recipient, pub_a, text) == child, name + " private")
+        require(oracle.brc42_derive_pub(sender, pub_b, text, False) == point, name + " public")
+        require(oracle.priv_to_pub(child) == point, name + " projection")
+        values[name] = (a, b, text)
+        add(name + "-sender", 1, sender.hex(), pub_b.hex(), raw.hex(), row["point"])
+        add(name + "-recipient", 2, recipient.hex(), pub_a.hex(), raw.hex(), row["point"])
+        add(name + "-private", 0, recipient.hex(), pub_a.hex(), raw.hex(), row["child"])
+
+    # Protect distinguishing properties if a future edit replaces a vector.
+    a, b, text = values["dense"]
+    require(values["negated"] == (oracle.SECP_N - a, b, text), "opposite SEC parity")
+    require(values["reversed"] == (b, a, text), "swapped roles")
+    require(values["max-recipient"][1] == values["max-sender"][0] == oracle.SECP_N - 1, "max key")
+    require(values["limb-carry"][1] == (1 << 192) - 1, "carry across six words")
+    require(next(r for r in rows if r["id"] == "padded-x")["shared"][2:4] == "00", "padded x")
+    require(next(r for r in rows if r["id"] == "padded-child")["child"][:2] == "00", "padded child")
+
+
 def corpus():
     rows = []
     def add(name, mode, sk, peer, invoice, want="", status=0):
@@ -30,6 +71,8 @@ def corpus():
         add(name, 0 if private else 1, *args, expected["value"])
         if private:
             add(name + "-recipient", 2, *args, oracle.priv_to_pub(bytes.fromhex(expected["value"])).hex())
+
+    bilateral(add)
 
     # The pinned sets each have just one secret. Use known matching pairs here.
     keys = set()
@@ -86,7 +129,7 @@ def corpus():
         for name, sk, pk in (("zero", 0, B.hex()), ("order", oracle.SECP_N, B.hex()),
                              ("offcurve", 2, "02" + "00" * 32), ("hybrid", 2, "06" + "01" * 64)):
             add(f"{name}-{mode}", mode, oracle.word(sk).hex(), pk, "41", status=24)
-    require(len(rows) == len({r["id"] for r in rows}) == 81, "case set")
+    require(len(rows) == len({r["id"] for r in rows}) == 105, "case set")
     return rows, payment
 
 
@@ -111,7 +154,7 @@ def compiled(rows, work):
                             expected=dict(kind="error", value=error) if r["status"] else
                             dict(kind="hex", value=r["want"]),
                             source=dict(name="BRC-42", revision="0042.md L21-65,81-151",
-                                        oracle="published or independent Python affine arithmetic")))
+                                        oracle="published, fixed OpenSSL or independent Python affine arithmetic")))
     fixtures = work / "cases.jsonl"
     report = work / "bend.json"
     fixtures.write_text("".join(json.dumps(r) + "\n" for r in records))

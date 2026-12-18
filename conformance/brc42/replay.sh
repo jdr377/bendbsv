@@ -28,6 +28,6 @@ out = r["stdout"]["head"] + r["stdout"]["tail"]
 print(out, end="")
 print(r["stderr"]["head"] + r["stderr"]["tail"], file=sys.stderr, end="")
 if int(sys.argv[2]) or r["exit_code"] or r["stdout"]["truncated"] or not out.splitlines() or \
-        out.splitlines()[-1] != "BRC42_OK cases=81 lanes=C,JS signatures=18 controls=payment-sender":
+        out.splitlines()[-1] != "BRC42_OK cases=105 lanes=C,JS signatures=26 controls=payment-sender":
     raise SystemExit("BRC-42 failed or incomplete")
 PY
