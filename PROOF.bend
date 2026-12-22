@@ -12358,3 +12358,54 @@ def Laws.bsv_brc43_anyone_uses_scalar_one(priv):
 
 def Laws.bsv_brc43_explicit_passthrough(priv, sec):
   {==}
+
+def Laws.bsv_brc44_admin_gate_nonroot_denied(p, m, h_root, h_admin):
+  %Equal.sym(Bool, Kp.is_root_linkage(m), False{}, h_root) :
+    {Kp.protocol_gate_method(_, Brc43Contract.is_admin_reserved_namespace(Brc43Contract.normalize_protocol_name(p)), Brc43Contract.is_brc29_payment_namespace(Brc43Contract.normalize_protocol_name(p)), Kp.privacy_method_classify(m)) == Fail{Kp.AdminReserved{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+  %Equal.sym(Bool, Brc43Contract.is_admin_reserved_namespace(Brc43Contract.normalize_protocol_name(p)), True{}, h_admin) :
+    {Kp.protocol_gate_method(False{}, _, Brc43Contract.is_brc29_payment_namespace(Brc43Contract.normalize_protocol_name(p)), Kp.privacy_method_classify(m)) == Fail{Kp.AdminReserved{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+  {==}
+
+def Laws.bsv_brc44_payment_normalized_eq_canonical(p, m, h):
+  %Equal.sym(String, Brc43Contract.normalize_protocol_name(p), "3241645161d8", h) :
+    {Kp.protocol_gate_method(Kp.is_root_linkage(m), Brc43Contract.is_admin_reserved_namespace(_), Brc43Contract.is_brc29_payment_namespace(_), Kp.privacy_method_classify(m)) == Kp.protocol_ok("3241645161d8", m) : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+  {==}
+
+def Laws.bsv_brc44_payment_public_carveout(p, h):
+  %Equal.sym(String, Brc43Contract.normalize_protocol_name(p), "3241645161d8", h) :
+    {Kp.protocol_gate_method(False{}, Brc43Contract.is_admin_reserved_namespace(_), Brc43Contract.is_brc29_payment_namespace(_), False{}) == Done{Kp.KeyProtocolsOk{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+  {==}
+
+def Laws.bsv_brc44_payment_verify_carveout(p, h):
+  %Equal.sym(String, Brc43Contract.normalize_protocol_name(p), "3241645161d8", h) :
+    {Kp.protocol_gate_method(False{}, Brc43Contract.is_admin_reserved_namespace(_), Brc43Contract.is_brc29_payment_namespace(_), False{}) == Done{Kp.KeyProtocolsOk{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+  {==}
+
+def Laws.bsv_brc44_crypto_route_ignores_privileged(is_priv, ppriv, req, primary_priv, iv, st):
+  {==}
+
+def Laws.bsv_brc44_specific_linkage_with_host_denied(lvl, name, cp, ver, ki, pr, prr, reply, st, h):
+  %Equal.sym(Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>, Brc43Contract.protocol_utf8(name), Done{Brc43Contract.ProtocolName{"3241645161d8", [51, 50, 52, 49, 54, 52, 53, 49, 54, 49, 100, 56]}}, h) :
+    {Interface100.exec_reveal_specific_key_linkage.name(_, Interface100.ReqRevealSpecificKeyLinkage{Interface100.RevealSpecificKeyLinkageArgs{cp, ver, Interface100.WalletProtocol{lvl, name}, ki, pr, prr}}, reply, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids specific key linkage revelation in the payment namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+  {==}
+
+def Laws.bsv_brc44_specific_linkage_invalid_never_dispatches(lvl, name, d, cp, ver, ki, pr, prr, reply, st, h):
+  %Equal.sym(Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>, Brc43Contract.protocol_utf8(name), Fail{d}, h) :
+    {Interface100.exec_reveal_specific_key_linkage.name(_, Interface100.ReqRevealSpecificKeyLinkage{Interface100.RevealSpecificKeyLinkageArgs{cp, ver, Interface100.WalletProtocol{lvl, name}, ki, pr, prr}}, reply, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_INVALID_PROTOCOL", "invalid BRC-43 protocolID", None{}}}, Nil{}} : Interface100.EngineOutcome}
+  {==}
+
+def Laws.bsv_brc44_root_linkage_with_host_denied(priv, iv, st, view, pol, fund, outs, acts, perm, host, args):
+  match host:
+    case Interface100.HostAdapter{_, _}:
+      {==}
+
+def Laws.bsv_brc44_policy_admin_protocol_denied(origin, grants, events, now, registry, ledger, ids, method, lvl, tail, cp):
+  match origin:
+    case Nil{}:
+      {==}
+    case _ <> _:
+      match tail:
+        case Nil{}:
+          {==}
+        case _ <> _:
+          {==}

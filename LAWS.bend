@@ -17687,3 +17687,99 @@ law bsv_brc43_explicit_passthrough:
   for +priv: +List<U32>
   for +sec: +List<U32>
   {Brc43Contract.counterparty_sec_bytes(priv, Brc43Contract.Explicit{sec}) == Done{sec} : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+law bsv_brc44_admin_gate_nonroot_denied:
+  # BRC-44 lines 22-24. Any protocol ID normalizing to an admin prefix is rejected for every non-root method.
+  for +p: String
+  for +m: Kp.ProtocolMethod
+  for +h_root: {Kp.is_root_linkage(m) == False{} : Bool}
+  for +h_admin: {Brc43Contract.is_admin_reserved_namespace(Brc43Contract.normalize_protocol_name(p)) == True{} : Bool}
+  {Kp.protocol_ok(p, m) == Fail{Kp.AdminReserved{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+
+law bsv_brc44_payment_normalized_eq_canonical:
+  # BRC-44 lines 28-33. Every protocol string normalizing to 3241645161d8 has the exact same gate outcome across all methods.
+  for +p: String
+  for +m: Kp.ProtocolMethod
+  for +h: {Brc43Contract.normalize_protocol_name(p) == "3241645161d8" : String}
+  {Kp.protocol_ok(p, m) == Kp.protocol_ok("3241645161d8", m) : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+
+law bsv_brc44_payment_public_carveout:
+  # BRC-44 lines 30-31. Public derivation remains available for every string normalizing to 3241645161d8.
+  for +p: String
+  for +h: {Brc43Contract.normalize_protocol_name(p) == "3241645161d8" : String}
+  {Kp.protocol_ok(p, Kp.PublicDerivation{}) == Done{Kp.KeyProtocolsOk{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+
+law bsv_brc44_payment_verify_carveout:
+  # BRC-44 lines 30-31. Signature verification remains available for every string normalizing to 3241645161d8.
+  for +p: String
+  for +h: {Brc43Contract.normalize_protocol_name(p) == "3241645161d8" : String}
+  {Kp.protocol_ok(p, Kp.SignatureVerify{}) == Done{Kp.KeyProtocolsOk{}} : Result<&2, &2, Kp.KeyProtocolsError, Kp.KeyProtocolsOk>}
+
+law bsv_brc44_crypto_route_ignores_privileged:
+  # BRC-44 lines 32-33. Privileged flags and host privileged keys never bypass payment-namespace denial, leaving state unchanged.
+  for is_priv: Bool
+  for ppriv: Maybe<&2, +List<U32>>
+  for +req: Interface100.Request
+  for +primary_priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_crypto_route(True{}, is_priv, ppriv, req, primary_priv, iv, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids private-key operations in the payment namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc44_specific_linkage_with_host_denied:
+  # BRC-44 lines 28-33. Specific key linkage rejects every spelling normalizing to 3241645161d8 regardless of level, privileged flag, or host reply.
+  for +lvl: U32
+  for +name: +List<U32>
+  for +cp: Interface100.Counterparty
+  for +ver: String
+  for +ki: String
+  for +pr: Maybe<&2, Bool>
+  for +prr: Maybe<&2, String>
+  for reply: Maybe<&2, Interface100.Response>
+  for +st: Actions100.WalletState
+  for +h: {Brc43Contract.protocol_utf8(name) == Done{Brc43Contract.ProtocolName{"3241645161d8", [51, 50, 52, 49, 54, 52, 53, 49, 54, 49, 100, 56]}} : Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>}
+  {Interface100.exec_reveal_specific_key_linkage_with_host(Interface100.RevealSpecificKeyLinkageArgs{cp, ver, Interface100.WalletProtocol{lvl, name}, ki, pr, prr}, reply, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids specific key linkage revelation in the payment namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc44_specific_linkage_invalid_never_dispatches:
+  # BRC-44 lines 22-24. Invalid or admin-reserved protocol IDs are rejected before host dispatch with state unchanged.
+  for +lvl: U32
+  for +name: +List<U32>
+  for +d: Common.Diagnostic
+  for +cp: Interface100.Counterparty
+  for +ver: String
+  for +ki: String
+  for +pr: Maybe<&2, Bool>
+  for +prr: Maybe<&2, String>
+  for reply: Maybe<&2, Interface100.Response>
+  for +st: Actions100.WalletState
+  for +h: {Brc43Contract.protocol_utf8(name) == Fail{d} : Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>}
+  {Interface100.exec_reveal_specific_key_linkage_with_host(Interface100.RevealSpecificKeyLinkageArgs{cp, ver, Interface100.WalletProtocol{lvl, name}, ki, pr, prr}, reply, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_INVALID_PROTOCOL", "invalid BRC-43 protocolID", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc44_root_linkage_with_host_denied:
+  # BRC-44 lines 31-33. Counterparty root key linkage is unconditionally refused with state unchanged even with an arbitrary host adapter and authorization.
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +pol: SpvPackage.PackagePolicy
+  for +fund: Maybe<&2, Interface100.ActionDraftContext>
+  for +outs: +List<WQ.OutputRow>
+  for +acts: +List<WQ.ActionRow>
+  for +perm: WP.WalletDecision
+  for +host: Interface100.HostAdapter
+  for +args: Interface100.RevealCounterpartyKeyLinkageArgs
+  {Interface100.execute_engine_with_host.authorized(Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, host, Interface100.ReqRevealCounterpartyKeyLinkage{args}) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids counterparty root key linkage revelation because it exposes the payment namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc44_policy_admin_protocol_denied:
+  # BRC-44 lines 22-24 & 32-33. Policy decide_request refuses any admin-prefixed protocol at every level regardless of grants, events, origin, or pacts.
+  for +origin: +List<U32>
+  for +grants: +List<WP.WalletGrant>
+  for +events: +List<WP.ApprovalEvent>
+  for +now: Nat
+  for +registry: +List<Modulos.RegistryEntry>
+  for +ledger: +List<WP.OriginatorSpend>
+  for +ids: +List<Perms.ProtocolId>
+  for method: MethodTypes.Method
+  for +lvl: U32
+  for +tail: +List<U32>
+  for +cp: Perms.Counterparty
+  {WP.decide_request(WP.RequestPolicy{origin, grants, events, now, registry, ledger, ids}, method, WP.CryptoOp{Perms.ProtocolId{lvl, Con{97, Con{100, Con{109, Con{105, Con{110, tail}}}}}}, cp}) == WP.PermitDenied{"missing origin or reserved resource"} : WP.WalletDecision}
