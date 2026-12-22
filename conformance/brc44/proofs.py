@@ -63,7 +63,7 @@ def main(tree):
         raise SystemExit(output.stdout[-1200:])
     print(revision, output.stdout.strip().splitlines()[-1], flush=True)
 
-    # 1. Skip BRC-43 normalization in Kp.protocol_ok -> caught by quantified payment normalization law.
+    # 1. Skip BRC-43 normalization in Kp.protocol_ok -> caught by quantified admin/payment normalization laws.
     challenge(
         tree,
         "pkgs/protocols/key_protocols.bend",
@@ -71,7 +71,7 @@ def main(tree):
         b"  +norm = Brc43.normalize_protocol_name(p)",
         b"def protocol_ok(+p: String, +m: ProtocolMethod) -> Result<&2, &2, KeyProtocolsError, KeyProtocolsOk>:\n"
         b"  +norm = p",
-        "bsv_brc44_payment_normalized_eq_canonical",
+        "bsv_brc44_admin_gate_nonroot_denied",
     )
     # 2. Let privileged key override brc44_denied in exec_crypto_route -> caught by privileged-non-bypass law.
     challenge(
