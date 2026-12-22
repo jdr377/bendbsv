@@ -724,7 +724,7 @@
             }
           ],
           "assumptions": [
-            "Binds derivation-availability evidence only; the BEEF transaction payload path is BRC 62/95’s evidence, not this clause’s."
+            "Binds derivation-availability evidence only; the BEEF transaction payload path is BRC 62/95\u2019s evidence, not this clause\u2019s."
           ],
           "status": "delivered-bounded"
         }
@@ -2793,7 +2793,7 @@
           ],
           "assumptions": [
             "Pure root computation (reduce_to_root) stays distinct from height-bound BUMP conversion (to_bump rejects TscHeight disagreement with HeightMismatch) and canonical-header verification (verify_tsc_bytes_canonical / OP_TSC_VERIFY).",
-            "BRC-11 §2 legacy target deprecation is controlled by allow_legacy_targets (default false on consumer verification; opt-in verifies hash/header/merkleRoot targets with height and root binding). JSON ingestion remains unsupported."
+            "BRC-11 \u00a72 legacy target deprecation is controlled by allow_legacy_targets (default false on consumer verification; opt-in verifies hash/header/merkleRoot targets with height and root binding). JSON ingestion remains unsupported."
           ],
           "status": "delivered-bounded"
         }
@@ -3395,7 +3395,7 @@
           ],
           "assumptions": [
             "Atomic lanes verify subject anchoring and extraction consistency; they do NOT execute the transactions.",
-            "SPV-input completeness is the caller’s assertion; that is evidence, not code, in the retained model."
+            "SPV-input completeness is the caller\u2019s assertion; that is evidence, not code, in the retained model."
           ],
           "status": "delivered-bounded"
         }
@@ -3801,8 +3801,8 @@
               "type": "law",
               "id": "bsv_bkds_never_sign_master",
               "scope": "validation",
-              "statement_sha256": "ba7dbfd7411027e3f811179c94f9caacaa81a2b404a7c4ff7190ec21fc49c462",
-              "statement_bytes": 354,
+              "statement_sha256": "a7e391b43d1b67db03cbb8a84b921ce9bd5e872682a602ca9019989a77404c73",
+              "statement_bytes": 467,
               "proof_ref": "PROOF.bend:Laws.bsv_bkds_never_sign_master"
             }
           ],
@@ -3818,7 +3818,8 @@
       "delivered_by": [
         "bsv-plan-brc43-real",
         "bsv-brc43",
-        "bsv-plan-guard-invoice-level"
+        "bsv-plan-guard-invoice-level",
+        "bsv-av1e.49"
       ],
       "clauses": [
         {
@@ -4068,6 +4069,86 @@
               "statement_sha256": "9c8ec4da1c0a0d293763b4b980e881f44f0666268e7f1e3094a1381fdd77701c",
               "statement_bytes": 415,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_brc43_peer_scope"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_level0_decision",
+              "scope": "validation",
+              "statement_sha256": "b8dfb807f98e169b97614a3f0767f2ecd33aa8e7aeb37d93b9f1240abdafe86f",
+              "statement_bytes": 497,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_level0_decision"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_revoked_grant_rejected",
+              "scope": "validation",
+              "statement_sha256": "7b6a489df17e428457d9127e07c17e8eea3dd917527857a4f73940fe60e96d3b",
+              "statement_bytes": 388,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_revoked_grant_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_andb_false_r",
+              "scope": "helper",
+              "statement_sha256": "c5a235126af9e5291d4dcb1c3c34f0a347eb22cbd77c0107a0fbac857dfd36ec",
+              "statement_bytes": 180,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_andb_false_r"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_invalid_token_rejected",
+              "scope": "validation",
+              "statement_sha256": "a8166f21ea56d3034aef7b7eae82e265b90fdf4c78f4048252488501a442a731",
+              "statement_bytes": 579,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_invalid_token_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_tail_rejects_suffix",
+              "scope": "validation",
+              "statement_sha256": "bcf09ffbf65450e2c6c6a4434452a812eafaa8ada6dd3f24c06aa27e006f6900",
+              "statement_bytes": 443,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_tail_rejects_suffix"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_tail_rejects_reserved_p",
+              "scope": "validation",
+              "statement_sha256": "a992396b954018dcc4e0b6094b5c8f965ae748fce0f48331916e9d74bb3121f6",
+              "statement_bytes": 433,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_tail_rejects_reserved_p"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_tail_rejects_reserved_admin",
+              "scope": "validation",
+              "statement_sha256": "08ec446c9bf5a66e2359d24ad020bc68ef7597edc29c9ac1629b5c6cd08c45d5",
+              "statement_bytes": 416,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_tail_rejects_reserved_admin"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_public_always_permitted",
+              "scope": "validation",
+              "statement_sha256": "d67f25ac46ddb81191ccf835cd7109504f374337d45585b555e45536b64e822b",
+              "statement_bytes": 265,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_public_always_permitted"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_anyone_uses_scalar_one",
+              "scope": "validation",
+              "statement_sha256": "bdcd9cadc38124d144fd1e03f16cb518cc6d12cbf2ee005dd9de83fc2c8518fe",
+              "statement_bytes": 360,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_anyone_uses_scalar_one"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc43_explicit_passthrough",
+              "scope": "validation",
+              "statement_sha256": "4c623d07eec6d3e6b4a459b018b7754bd65a5da7c91b21eeea3c2d020b3597f2",
+              "statement_bytes": 220,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc43_explicit_passthrough"
             }
           ],
           "assumptions": [
@@ -5512,7 +5593,7 @@
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "Schemes are recognized by a supplied registry supplied at the call site (BRC-123 pattern); the pinned BRC-123 §4 basket registry ships as constants but is not a remote directory; scheme metadata beyond the (namespace, scheme id) pair is not verified."
+            "Schemes are recognized by a supplied registry supplied at the call site (BRC-123 pattern); the pinned BRC-123 \u00a74 basket registry ships as constants but is not a remote directory; scheme metadata beyond the (namespace, scheme id) pair is not verified."
           ],
           "evidence": [
             {
@@ -5567,7 +5648,7 @@
       "clauses": [
         {
           "id": "cl-99-registry",
-          "clause": "Basket-scheme registry boundary: supplied (or the pinned BRC-123 §4) registry is checked for scheme registration; unknown basket schemes are rejected.",
+          "clause": "Basket-scheme registry boundary: supplied (or the pinned BRC-123 \u00a74) registry is checked for scheme registration; unknown basket schemes are rejected.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -5707,7 +5788,7 @@
       "clauses": [
         {
           "id": "cl-123-namespace",
-          "clause": "Registry namespaces (protocol, basket, label) are strictly distinct in grammar and in supplied-registry lookup; basket registry ships the BRC-123 §4 rows (color, 1sat, bntft, bntnft, iptft, iptnft; app reserved).",
+          "clause": "Registry namespaces (protocol, basket, label) are strictly distinct in grammar and in supplied-registry lookup; basket registry ships the BRC-123 \u00a74 rows (color, 1sat, bntft, bntnft, iptft, iptnft; app reserved).",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -6212,7 +6293,7 @@
           ],
           "status": "delivered-bounded",
           "assumptions": [
-            "Base64↔hex translation to the BRC-100 reference is a consumer duty (ADAPTER port `reference_decode_availability()` reports Unavailable)."
+            "Base64\u2194hex translation to the BRC-100 reference is a consumer duty (ADAPTER port `reference_decode_availability()` reports Unavailable)."
           ],
           "evidence": [
             {
@@ -6431,7 +6512,7 @@
       "clauses": [
         {
           "id": "cl-181-pipeline",
-          "clause": "Enforcement of the ordered first-failure-wins check table over supplied data (frozen → expiry → origin binding → per-tx cap → allowlist → per-destination cap → period cap → rate limit → total budget → circuit breaker) returns verdicts ALLOW_AUTO | ESCALATE | REJECT with the normative reason prefixes verbatim. All magnitudes are U64.",
+          "clause": "Enforcement of the ordered first-failure-wins check table over supplied data (frozen \u2192 expiry \u2192 origin binding \u2192 per-tx cap \u2192 allowlist \u2192 per-destination cap \u2192 period cap \u2192 rate limit \u2192 total budget \u2192 circuit breaker) returns verdicts ALLOW_AUTO | ESCALATE | REJECT with the normative reason prefixes verbatim. All magnitudes are U64.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -6727,7 +6808,7 @@
       ]
     },
     "159": {
-      "title": "1Sat Ordinals — Single-Satoshi Tokens and Origin Tracking",
+      "title": "1Sat Ordinals \u2014 Single-Satoshi Tokens and Origin Tracking",
       "delivered_by": [
         "bsv-plan-cat-ordinal-provenance",
         "bsv-plan-ordinals-inscriptions-real"
@@ -6869,7 +6950,7 @@
       ]
     },
     "160": {
-      "title": "1Sat Ordinals — Inscription Envelopes",
+      "title": "1Sat Ordinals \u2014 Inscription Envelopes",
       "delivered_by": [
         "bsv-plan-cat-inscriptions",
         "bsv-plan-ordinals-inscriptions-real"
@@ -7261,7 +7342,7 @@
       ]
     },
     "176": {
-      "title": "BSV-21 — Validity Proofs",
+      "title": "BSV-21 \u2014 Validity Proofs",
       "delivered_by": [
         "bsv-plan-cat-bsv21",
         "bsv-plan-bsv21-validity"
@@ -7456,7 +7537,7 @@
       "clauses": [
         {
           "id": "cl-251-bnt",
-          "clause": "BNT asset id = HASH160(txid ‖ index); id bytes pinned by constants; assets are held by outputs (deploy, authority, capped, held); BNT `<holder> OP_CHECKSIG` exactly; IPT variants (one-key/shared m-of-n/release branches with disjointness) are structurally checked; claims ascend and unknown bits are rejected.",
+          "clause": "BNT asset id = HASH160(txid \u2016 index); id bytes pinned by constants; assets are held by outputs (deploy, authority, capped, held); BNT `<holder> OP_CHECKSIG` exactly; IPT variants (one-key/shared m-of-n/release branches with disjointness) are structurally checked; claims ascend and unknown bits are rejected.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -7548,7 +7629,7 @@
       "clauses": [
         {
           "id": "cl-253-ipt",
-          "clause": "IPT output forms: one-key/shared m-of-n (1≤m≤n≤5, 2m>n)/either release branches (secret ∪ disjoint-from-issuer keyset); issuer continuation not enforced on this boundary; the deploy order=A6 constraint recorded not enforced.",
+          "clause": "IPT output forms: one-key/shared m-of-n (1\u2264m\u2264n\u22645, 2m>n)/either release branches (secret \u222a disjoint-from-issuer keyset); issuer continuation not enforced on this boundary; the deploy order=A6 constraint recorded not enforced.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -7830,7 +7911,7 @@
       "clauses": [
         {
           "id": "cl-38-export-header",
-          "clause": "BRC-38 §4 checks the export version, BRC number and title; §5.1 checks timestamp form and component ranges.",
+          "clause": "BRC-38 \u00a74 checks the export version, BRC number and title; \u00a75.1 checks timestamp form and component ranges.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -7884,7 +7965,7 @@
       "clauses": [
         {
           "id": "cl-39-envelope",
-          "clause": "BRC-39 §§5–6 and §§11–11.1 validate the file header, encoded KDF bounds and payload framing.",
+          "clause": "BRC-39 \u00a7\u00a75\u20136 and \u00a7\u00a711\u201311.1 validate the file header, encoded KDF bounds and payload framing.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -7938,7 +8019,7 @@
         },
         {
           "id": "cl-39-authenticated-opening",
-          "clause": "BRC-39 §§4.4, 8 and 11 verify AES-256-GCM under the supplied derived key. The two §14 published files open, and a changed authentication tag fails.",
+          "clause": "BRC-39 \u00a7\u00a74.4, 8 and 11 verify AES-256-GCM under the supplied derived key. The two \u00a714 published files open, and a changed authentication tag fails.",
           "kind": "validation",
           "required_scope": [
             "validation"
@@ -9670,7 +9751,7 @@
         },
         {
           "id": "cl-194-ordering-repair",
-          "clause": "BRC-194 §3/§6 ordering repair: recipients and anchors are ordered by unsigned bytewise lexicographic comparison read from the FIRST differing byte; length decides only when one list is an equal prefix; duplicates stay strictly rejected",
+          "clause": "BRC-194 \u00a73/\u00a76 ordering repair: recipients and anchors are ordered by unsigned bytewise lexicographic comparison read from the FIRST differing byte; length decides only when one list is an equal prefix; duplicates stay strictly rejected",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -9934,7 +10015,7 @@
       "clauses": [
         {
           "id": "cl-221-group-membership",
-          "clause": "BRC-221 §4.2: candidates re-sorted by (opaque group_key, canonical outpoint bytes); equal keys fold together; finished groups sorted ascending by group sort key (least member ser); published six-candidate vector and permutations pinned",
+          "clause": "BRC-221 \u00a74.2: candidates re-sorted by (opaque group_key, canonical outpoint bytes); equal keys fold together; finished groups sorted ascending by group sort key (least member ser); published six-candidate vector and permutations pinned",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -9988,7 +10069,7 @@
         },
         {
           "id": "cl-221-stream",
-          "clause": "BRC-221 §4.3: HMAC-SHA256 counter stream with DST_stream; seamless block joins; position checked tracked; counter wrap typed; §4.4 seed key K = Hmac(w, DST_seed||B); fixed-width modulo draw lanes pinned",
+          "clause": "BRC-221 \u00a74.3: HMAC-SHA256 counter stream with DST_stream; seamless block joins; position checked tracked; counter wrap typed; \u00a74.4 seed key K = Hmac(w, DST_seed||B); fixed-width modulo draw lanes pinned",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -10142,7 +10223,7 @@
         },
         {
           "id": "cl-221-bounded-selection",
-          "clause": "BRC-221 §§4.5–4.6 bounded group selection and keyed tie-break match the pinned target cases.",
+          "clause": "BRC-221 \u00a7\u00a74.5\u20134.6 bounded group selection and keyed tie-break match the pinned target cases.",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -10346,7 +10427,7 @@
       "clauses": [
         {
           "id": "cl-229-grammar",
-          "clause": "p ecpm request grammar: BRC-100 getPublicKey only; operation apply/remove; pointHex is 33-byte SEC-1 compressed (02/03 prefix, x-coordinate strictly less than the secp256k1 field prime — checked before any reducing parser); logical-protocol-ID grammar; identityKey:true prohibited; forSelf MUST be absent/false",
+          "clause": "p ecpm request grammar: BRC-100 getPublicKey only; operation apply/remove; pointHex is 33-byte SEC-1 compressed (02/03 prefix, x-coordinate strictly less than the secp256k1 field prime \u2014 checked before any reducing parser); logical-protocol-ID grammar; identityKey:true prohibited; forSelf MUST be absent/false",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -10737,7 +10818,7 @@
           "status": "delivered-bounded",
           "assumptions": [
             "Permission middleware ordering (parent before call, consent-before-derive) is ADAPTER; this boundary is the namespace gate, not the whole permission system.",
-            "Generic grants/privileged access/auxiliary methods must not bypass this gate: gating is ADAPTER (BRC-43 duty); no enforcement provenance is silently absent — the gate itself is enforced here."
+            "Generic grants/privileged access/auxiliary methods must not bypass this gate: gating is ADAPTER (BRC-43 duty); no enforcement provenance is silently absent \u2014 the gate itself is enforced here."
           ],
           "evidence": [
             {
@@ -11078,7 +11159,7 @@
           "status": "delivered-bounded",
           "assumptions": [
             "Destination resolution remains an adapter; the URI is the portable claim, not the wallet payment. No whole-standard claim is made here.",
-            "Distinct byte 0 sats is unspecified per the spec — pinned as `ok:unspecified`."
+            "Distinct byte 0 sats is unspecified per the spec \u2014 pinned as `ok:unspecified`."
           ],
           "evidence": [
             {
@@ -11133,7 +11214,7 @@
       "clauses": [
         {
           "id": "cl-235-profile-records",
-          "clause": "BRC-235 profile certificates: §4 handle syntax; §5 profile certificate enforced field-wise (type, subject == certifier, zero revocation outpoint, canonical base64 serial, `handle@domain paymail`, RFC 3339 issuedAt); supplied-record decision is delivered; destination resolution adapter typed unavailable",
+          "clause": "BRC-235 profile certificates: \u00a74 handle syntax; \u00a75 profile certificate enforced field-wise (type, subject == certifier, zero revocation outpoint, canonical base64 serial, `handle@domain paymail`, RFC 3339 issuedAt); supplied-record decision is delivered; destination resolution adapter typed unavailable",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -11196,7 +11277,7 @@
       "clauses": [
         {
           "id": "cl-027-payment-terms",
-          "clause": "BRC-27 payment terms: `bitcoin-sv` network, version string, paymentUrl HTTPS-only policy, memo constraint, ≥1 payment mode; hybrid modes accepted",
+          "clause": "BRC-27 payment terms: `bitcoin-sv` network, version string, paymentUrl HTTPS-only policy, memo constraint, \u22651 payment mode; hybrid modes accepted",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -13959,7 +14040,7 @@
       "clauses": [
         {
           "id": "cl-141-part",
-          "clause": "BRC-141 §§2–7 packet layout, format and length validation, plus systematic Vector B serialization.",
+          "clause": "BRC-141 \u00a7\u00a72\u20137 packet layout, format and length validation, plus systematic Vector B serialization.",
           "kind": "vector",
           "required_scope": [
             "vector"
@@ -14663,7 +14744,7 @@
       ]
     },
     "174": {
-      "title": "Consensus-Unique Name Tokens — Identity Binding and Verified Resolution",
+      "title": "Consensus-Unique Name Tokens \u2014 Identity Binding and Verified Resolution",
       "delivered_by": [
         "bsv-plan-cat-names"
       ],
@@ -17857,7 +17938,7 @@
       ]
     },
     "170": {
-      "title": "Locked Content Header (LCH) — Licensed, Micropayment-Enabled Content",
+      "title": "Locked Content Header (LCH) \u2014 Licensed, Micropayment-Enabled Content",
       "delivered_by": [
         "bsv-plan-cat-licensed-content",
         "bsv-plan-protocol-content-evidence"
@@ -18006,7 +18087,7 @@
       ]
     },
     "173": {
-      "title": "Bitcoin Script to and from Bitcoin BASIC — a compiler and a decompiler",
+      "title": "Bitcoin Script to and from Bitcoin BASIC \u2014 a compiler and a decompiler",
       "delivered_by": [
         "bsv-plan-cat-basic",
         "bsv-plan-protocol-p2p-wire"
@@ -18855,7 +18936,7 @@
       ]
     },
     "220": {
-      "title": "NotaryHash — Privacy-Preserving Signed-Hash Notarization with SPV-Verifiable Certificates",
+      "title": "NotaryHash \u2014 Privacy-Preserving Signed-Hash Notarization with SPV-Verifiable Certificates",
       "delivered_by": [
         "bsv-plan-cat-documents",
         "bsv-plan-proto-state-docs-compute-real"
@@ -18981,7 +19062,7 @@
       ]
     },
     "224": {
-      "title": "Block Media Format (BMF) — Composable On-Chain Audio/Video",
+      "title": "Block Media Format (BMF) \u2014 Composable On-Chain Audio/Video",
       "delivered_by": [
         "bsv-plan-cat-media",
         "bsv-plan-protocol-p2p-wire"

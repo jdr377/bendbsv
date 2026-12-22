@@ -4,7 +4,7 @@ This is the active work order under [AGENTS.md](../AGENTS.md). Beads records liv
 
 **Direct assignment.** When the owner asks to implement BRC-N end-to-end, [start with that document](../AGENTS.md#implement-brc-n-end-to-end). The assignment authorizes work on its requirements and necessary dependencies. The queue below governs selection of unassigned work. A named BRC does not release unrelated holds, authorize live operations or start a sweep.
 
-[BRC-42](brc-reviews/0042.md) demonstrates this approach. Bilateral derivation passed independent executable checks, including both public projections and offline signing. Independent review, universal curve proofs and deployment qualification remain separate. Sweep 20 (`bsv-av1e.46`) and the legacy cross-BRC authorization sweep (`bsv-j64p.265`) are deferred by owner decision on 23 December 2026 so active work stays focused on one BRC end-to-end at a time.
+[BRC-42](brc-reviews/0042.md) and [BRC-43](brc-reviews/0043.md) demonstrate this approach. Bilateral derivation (BRC-42) and protocol identity, permissions and invoices (BRC-43, `bsv-av1e.49`) passed quantified proof checks, mutation controls, and independent executable checks across Bend, C, JS and unmodified `bendbsv-wallet`. Independent review, universal curve proofs and deployment qualification remain separate. Sweep 20 (`bsv-av1e.46`) and the legacy cross-BRC authorization sweep (`bsv-j64p.265`) are deferred by owner decision on 23 December 2026 so active work stays focused on one BRC end-to-end at a time.
 
 ## Resync checkpoint
 
@@ -55,7 +55,8 @@ Do not reward proof length or counts. For each priority clause write down the do
 
 | Order | Owner | Finish line |
 |---|---|---|
-| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following [BRC-42](brc-reviews/0042.md). Suggested core order: BRC-43/44, BRC-12, BRC-74/62. |
+| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following [BRC-42](brc-reviews/0042.md) and [BRC-43](brc-reviews/0043.md). Suggested next core order: BRC-44, BRC-12, BRC-74/62. |
+| Completed | `bsv-av1e.49` | [BRC-43 end-to-end](brc-reviews/0043.md) on BendBSV `6635875` and sibling `afea188` (`bash conformance/brc43/replay.sh`). |
 | Completed | `bsv-av1e.45` | [Installed offline acceptance](#installed-wallet) on sibling `afea188` with pinned `@bendbsv/core` `a41975f` (no patch loader; replay `npm run test:installed` in `bendbsv-wallet`). |
 | Deferred | `bsv-av1e.46` | Codec proof feasibility pilot ([EMBER-SWEEP-20.md](brc-reviews/EMBER-SWEEP-20.md)); deferred by owner decision on 23 December 2026. |
 | Deferred | `bsv-j64p.265` | Remaining BRC-116/181/213/214 follow-ups; deferred on 23 December 2026 to be absorbed by individual BRC end-to-end assignments. |

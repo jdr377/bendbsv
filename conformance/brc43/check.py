@@ -38,6 +38,8 @@ def derive_expected(sk_bytes, cp_mode, cp_pub_bytes, invoice_bytes, for_self, wa
         peer_sec = oracle.priv_to_pub(sk_bytes)
     elif cp_mode == 1:
         peer_sec = oracle.priv_to_pub(oracle.word(1))
+    elif len(cp_pub_bytes) == 65 and cp_pub_bytes[0] == 4:
+        peer_sec = bytes([2 + (cp_pub_bytes[64] & 1)]) + cp_pub_bytes[1:33]
     else:
         peer_sec = cp_pub_bytes
     if want_priv:
@@ -221,7 +223,7 @@ def run_compiled_bend(work):
         cwd=ROOT, text=True,
     )
     art_100 = json.loads(prep100)["artifact"]
-    all_lines = (ROOT / "conformance/fixtures/interface100/engine_fixtures.jsonl").read_text(encoding="utf8").splitlines()
+    all_lines = (ROOT / "conformance/fixtures/interface100/fixtures.jsonl").read_text(encoding="utf8").split("\n")
     selected = []
     wanted_prefixes = (
         "engine-policy-level0", "engine-policy-level1", "engine-policy-level2",
