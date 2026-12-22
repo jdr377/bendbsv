@@ -12324,3 +12324,37 @@ def Laws.bsv_bkds_never_sign_master(master, digest):
     Result<&2, &2, Bkds.SignError, Ecl.EcdsaSignature>, Bkds.sign.result,
     Bkds.sign.child(master, digest, master), Fail{Ecl.PrivateKeyInvalid{}},
     Laws.bsv_bkds_identity_refused(master, master, digest, Laws.bsv_bkds_bytes_reflexive(master)))
+
+def Laws.bsv_brc43_level0_decision(origin, method, op, grants, events, now, ledger):
+  {==}
+
+def Laws.bsv_brc43_revoked_grant_rejected(token, op, now, originator, prior_spent):
+  {==}
+
+def Laws.bsv_brc43_andb_false_r(b):
+  match b:
+    case True{}: {==}
+    case False{}: {==}
+
+def Laws.bsv_brc43_invalid_token_rejected(token_origin, expiry, scope, op, now, req_origin, prior_spent, h):
+  %Equal.sym(Bool, Perms.token_valid(Perms.Token{token_origin, expiry, scope}, now), False{}, h) :
+    {WP.andb(WP.bytes_eq(token_origin, req_origin), WP.andb(_, WP.scope_matches_scope(token_origin, scope, op, prior_spent))) == False{} : Bool}
+  Laws.bsv_brc43_andb_false_r(WP.bytes_eq(token_origin, req_origin))
+
+def Laws.bsv_brc43_tail_rejects_suffix(normalized, bytes, p_prefix, admin_prefix):
+  {==}
+
+def Laws.bsv_brc43_tail_rejects_reserved_p(normalized, bytes, admin_prefix):
+  {==}
+
+def Laws.bsv_brc43_tail_rejects_reserved_admin(normalized, bytes):
+  {==}
+
+def Laws.bsv_brc43_public_always_permitted(name):
+  {==}
+
+def Laws.bsv_brc43_anyone_uses_scalar_one(priv):
+  {==}
+
+def Laws.bsv_brc43_explicit_passthrough(priv, sec):
+  {==}

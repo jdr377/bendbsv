@@ -1229,15 +1229,25 @@ def brc43_level(b0: Bool, b1: Bool, b2: Bool) -> Maybe<Brc43.SecurityLevel>:
     case _ _ _:
       None{}
 
-def brc43_cp(b0: Bool, b1: Bool, b2: Bool, pub: +List<U32>) -> Maybe<&2, Brc43.Counterparty>:
-  match b0 b1 b2:
-    case True{} _ _:
+def brc43_bool_ok(+x: U32) -> Bool:
+  (U32.is_eq(x, 0) || U32.is_eq(x, 1))
+
+def brc43_cp_empty(pub: +List<U32>) -> Bool:
+  match pub:
+    case Nil{}:
+      True{}
+    case _:
+      False{}
+
+def brc43_cp(b0: Bool, b1: Bool, b2: Bool, empty: Bool, pub: +List<U32>) -> Maybe<&2, Brc43.Counterparty>:
+  match b0 b1 b2 empty:
+    case True{} _ _ True{}:
       Some{Brc43.Self{}}
-    case _ True{} _:
+    case _ True{} _ True{}:
       Some{Brc43.Anyone{}}
-    case _ _ True{}:
+    case _ _ True{} _:
       Some{Brc43.Explicit{pub}}
-    case _ _ _:
+    case _ _ _ _:
       None{}
 
 def op_brc43.res(r: Result<&2, &2, Common.Diagnostic, Brc43.DerivationResult>) -> +List<U32>:
@@ -1265,21 +1275,29 @@ def op_brc43.run(want_priv: Bool, for_self: Bool, priv: +List<U32>, inv: Brc43.I
     case False{}:
       op_brc43.pub(Brc43.derive_public_key_with_target(priv, inv, cp, for_self))
 
-def op_brc43.inv(ml: Maybe<Brc43.SecurityLevel>, mcp: Maybe<&2, Brc43.Counterparty>, rp: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>, rk: Result<&2, &2, Common.Diagnostic, Common.KeyId>, for_self: Bool, want_priv: Bool, priv: +List<U32>) -> +List<U32>:
-  match ml mcp rp rk:
-    case Some{lvl} Some{cp} Done{pn} Done{ki}:
+def op_brc43.inv(lvl: Brc43.SecurityLevel, cp: Brc43.Counterparty, rp: Result<&2, &2, Common.Diagnostic, Brc43.ProtocolName>, rk: Result<&2, &2, Common.Diagnostic, Common.KeyId>, for_self: Bool, want_priv: Bool, priv: +List<U32>) -> +List<U32>:
+  match rp rk:
+    case Done{pn} Done{ki}:
       op_brc43.run(want_priv, for_self, priv, Brc43.Invoice43{lvl, pn, ki}, cp)
-    case _ _ _ _:
+    case _ _:
       [29]
+
+def op_brc43.meta(flags_ok: Bool, ml: Maybe<Brc43.SecurityLevel>, mcp: Maybe<&2, Brc43.Counterparty>, proto: +List<U32>, kid: +List<U32>, for_self: Bool, want_priv: Bool, priv: +List<U32>) -> +List<U32>:
+  match flags_ok ml mcp:
+    case True{} Some{lvl} Some{cp}:
+      op_brc43.inv(lvl, cp, Brc43.protocol_utf8(proto), Common.key_id_or_invalid(kid), for_self, want_priv, priv)
+    case _ _ _:
+      [1]
 
 def op_brc43(args: +List<+List<U32>>) -> +List<U32>:
   match args:
-    case [[+lvl, +cpm, +fs, +wp], priv, proto, kid, cp_pub]:
-      op_brc43.inv(
+    case [[+lvl, +cpm, +fs, +wp], priv, proto, kid, +cp_pub]:
+      op_brc43.meta(
+        (brc43_bool_ok(fs) && brc43_bool_ok(wp)),
         brc43_level(U32.is_eq(lvl, 0), U32.is_eq(lvl, 1), U32.is_eq(lvl, 2)),
-        brc43_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), cp_pub),
-        Brc43.protocol_utf8(proto),
-        Common.key_id_or_invalid(kid),
+        brc43_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), brc43_cp_empty(cp_pub), cp_pub),
+        proto,
+        kid,
         U32.is_eq(fs, 1),
         U32.is_eq(wp, 1),
         priv

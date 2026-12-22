@@ -17613,3 +17613,77 @@ law bsv_bkds_never_sign_master:
   for +master: +List<U32>
   for +digest: +List<U32>
   {Bkds.sign.derived(Done{master}, master, digest) == Fail{Bkds.SigningFailed{Ecl.PrivateKeyInvalid{}}} : Result<&2, &2, Bkds.SignError, Ecl.EcdsaSignature>}
+
+# BRC-43 lines 37-39. Security level 0 authorizes without grants or approval events once known-extension holds.
+law bsv_brc43_level0_decision:
+  for +origin: +List<U32>
+  for +method: MethodTypes.Method
+  for +op: WP.OperationScope
+  for +grants: +List<WP.WalletGrant>
+  for +events: +List<WP.ApprovalEvent>
+  for now: Nat
+  for +ledger: +List<WP.OriginatorSpend>
+  {WP.decide_wallet_step2(origin, method, op, grants, events, now, ledger, False{}, True{}) == WP.PermitAuthorized{"security-level-0"} : WP.WalletDecision}
+
+# BRC-43 lines 39-41. A revoked grant never matches any operation, time, or originator.
+law bsv_brc43_revoked_grant_rejected:
+  for +token: Perms.Token
+  for +op: WP.OperationScope
+  for now: Nat
+  for +originator: +List<U32>
+  for +prior_spent: Result<&2, &2, U64.AmountError, U64.U64>
+  {WP.scope_matches(WP.WalletGrant{token, True{}}, op, now, originator, prior_spent) == False{} : Bool}
+
+# BRC-43 supporting lemma. Boolean conjunction with False absorbs any left operand.
+law bsv_brc43_andb_false_r:
+  for b: Bool
+  {WP.andb(b, False{}) == False{} : Bool}
+
+# BRC-43 line 41. An expired or invalid grant token never matches any operation or originator.
+law bsv_brc43_invalid_token_rejected:
+  for +token_origin: +List<U32>
+  for +expiry: Nat
+  for +scope: Perms.TokenScope
+  for +op: WP.OperationScope
+  for +now: Nat
+  for +req_origin: +List<U32>
+  for +prior_spent: Result<&2, &2, U64.AmountError, U64.U64>
+  for +h: {Perms.token_valid(Perms.Token{token_origin, expiry, scope}, now) == False{} : Bool}
+  {WP.scope_matches(WP.WalletGrant{Perms.Token{token_origin, expiry, scope}, False{}}, op, now, req_origin, prior_spent) == False{} : Bool}
+
+# BRC-43 line 50. Normalized protocol IDs ending with ' protocol' are always rejected.
+law bsv_brc43_tail_rejects_suffix:
+  for +normalized: String
+  for bytes: +List<U32>
+  for p_prefix: Bool
+  for admin_prefix: Bool
+  {Brc43Contract.protocol_name_tail(normalized, bytes, True{}, p_prefix, admin_prefix) == Fail{Common.Invalid{"protocol name must not end with ' protocol'"}} : Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>}
+
+# BRC-43 line 61 (BRC-100/98). Normalized protocol IDs starting with 'p ' are rejected.
+law bsv_brc43_tail_rejects_reserved_p:
+  for +normalized: String
+  for bytes: +List<U32>
+  for admin_prefix: Bool
+  {Brc43Contract.protocol_name_tail(normalized, bytes, False{}, True{}, admin_prefix) == Fail{Common.Invalid{"protocol name uses the reserved 'p ' prefix (BRC-98)"}} : Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>}
+
+# BRC-43 line 63 (BRC-44). Normalized protocol IDs starting with 'admin' are rejected.
+law bsv_brc43_tail_rejects_reserved_admin:
+  for +normalized: String
+  for bytes: +List<U32>
+  {Brc43Contract.protocol_name_tail(normalized, bytes, False{}, False{}, True{}) == Fail{Common.Invalid{"protocol name uses the reserved 'admin' prefix (BRC-44)"}} : Result<&2, &2, Common.Diagnostic, Brc43Contract.ProtocolName>}
+
+# BRC-43 line 63 (BRC-44). Public derivation is permitted for every validated protocol name.
+law bsv_brc43_public_always_permitted:
+  for +name: Brc43Contract.ProtocolName
+  {Brc43Contract.namespace_permits(name, Brc43Contract.Public{}) == True{} : Bool}
+
+# BRC-43 line 35. Anyone counterparty resolves from scalar 1 independent of the caller's private key.
+law bsv_brc43_anyone_uses_scalar_one:
+  for +priv: +List<U32>
+  {Brc43Contract.counterparty_sec_bytes(priv, Brc43Contract.Anyone{}) == Brc43Contract.pub_from_scalars(Scalar.secret_from_bytes(Brc43Contract.one_priv_bytes())) : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+# BRC-43 line 35. Explicit counterparty preserves supplied SEC bytes into derivation.
+law bsv_brc43_explicit_passthrough:
+  for +priv: +List<U32>
+  for +sec: +List<U32>
+  {Brc43Contract.counterparty_sec_bytes(priv, Brc43Contract.Explicit{sec}) == Done{sec} : Result<&2, &2, Common.Diagnostic, +List<U32>>}

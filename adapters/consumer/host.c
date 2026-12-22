@@ -1658,6 +1658,9 @@ static bendbsv_status impl_brc43_derive(exec_target t,
                                         size_t *out_len) {
     if (!valid_target(t) || security_level > 2 || !protocol_name || !key_id ||
         counterparty_mode > 2 || !valid_buf(counterparty_pub, counterparty_pub_len) ||
+        (counterparty_mode == 2
+            ? (counterparty_pub_len != 33 && counterparty_pub_len != 65)
+            : counterparty_pub_len != 0) ||
         for_self > 1 || want_private > 1 || !priv || (!out && out_cap > 0))
         return BENDBSV_BAD_ARGUMENT;
     size_t plen = strlen(protocol_name);
