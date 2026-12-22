@@ -2697,8 +2697,8 @@
     "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
     "symbol": "async _requireApproval(request)",
     "lines": [],
-    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
-    "binding_sha256": "ecea429e1898338b63b4fa143ca8fff59b06a0274b37b2ece2a6288e66982760",
+    "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
+    "binding_sha256": "8c1b6aa96e9748cc96cef270d69b8f909dc06c778bf60290cf2643b949d9d2e8",
     "execution_status": "source_inspection_only",
     "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
     "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
@@ -2708,10 +2708,10 @@
     "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
     "symbol": "a01-explicit-refusal-denied",
     "lines": [],
-    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
     "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
     "execution_status": "executed_this_audit",
-    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "scope": "Clean sibling JS wallet (afea188) with installed hash-verified @bendbsv/core a41975f passes all 7 approval controls including a01-explicit-approval-permits.",
     "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    },
    {
@@ -2719,10 +2719,10 @@
     "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
     "symbol": "a01-provider-error-denied-as-permission",
     "lines": [],
-    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
     "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
     "execution_status": "executed_this_audit",
-    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "scope": "Clean sibling JS wallet (afea188) with installed hash-verified @bendbsv/core a41975f passes all 7 approval controls including a01-explicit-approval-permits.",
     "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    },
    {
@@ -2730,10 +2730,10 @@
     "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
     "symbol": "a01-explicit-approval-permits",
     "lines": [],
-    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
     "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
     "execution_status": "executed_this_audit",
-    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "scope": "Clean sibling JS wallet (afea188) with installed hash-verified @bendbsv/core a41975f passes all 7 approval controls including a01-explicit-approval-permits.",
     "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    }
   ],
@@ -3179,8 +3179,8 @@
     "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
     "symbol": "async _requireApproval(request)",
     "lines": [],
-    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
-    "binding_sha256": "ecea429e1898338b63b4fa143ca8fff59b06a0274b37b2ece2a6288e66982760",
+    "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
+    "binding_sha256": "8c1b6aa96e9748cc96cef270d69b8f909dc06c778bf60290cf2643b949d9d2e8",
     "execution_status": "source_inspection_only",
     "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
     "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
@@ -3190,10 +3190,10 @@
     "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
     "symbol": "a01-absent-provider-protected-op-denied",
     "lines": [],
-    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
     "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
     "execution_status": "executed_this_audit",
-    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "scope": "Clean sibling JS wallet (afea188) with installed hash-verified @bendbsv/core a41975f passes all 7 approval controls; implicit-approval mutant fails both absent-provider cases.",
     "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    },
    {
@@ -3201,10 +3201,10 @@
     "path": "../bendbsv-wallet/test/test_wave6_approval.mjs",
     "symbol": "a01-no-seek-never-prompts",
     "lines": [],
-    "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
+    "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
     "binding_sha256": "020d2fe3b774eb11f1340f485edf72fb99ab16a34b5c13e4a52502a79887bc5b",
     "execution_status": "executed_this_audit",
-    "scope": "Committed JS wallet with hash-checked core 04f4256 in an isolated archive. Installed core fails the allow control.",
+    "scope": "Clean sibling JS wallet (afea188) with installed hash-verified @bendbsv/core a41975f passes all 7 approval controls; implicit-approval mutant fails both absent-provider cases.",
     "limitations": "Offline case on the cited surface only. No general proof or live deployment."
    },
    {

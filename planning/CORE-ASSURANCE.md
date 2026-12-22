@@ -4,15 +4,13 @@ This is the active work order under [AGENTS.md](../AGENTS.md). Beads records liv
 
 **Direct assignment.** When the owner asks to implement BRC-N end-to-end, [start with that document](../AGENTS.md#implement-brc-n-end-to-end). The assignment authorizes work on its requirements and necessary dependencies. The queue below governs selection of unassigned work. A named BRC does not release unrelated holds, authorize live operations or start a sweep.
 
-[BRC-42](brc-reviews/0042.md) demonstrates this approach. Bilateral derivation passed independent executable checks, including both public projections and offline signing. Independent review, universal curve proofs and deployment qualification remain separate. Sweep 20 remains paused. The owner must release the [held assignment](brc-reviews/EMBER-SWEEP-20.md) before dispatch.
+[BRC-42](brc-reviews/0042.md) demonstrates this approach. Bilateral derivation passed independent executable checks, including both public projections and offline signing. Independent review, universal curve proofs and deployment qualification remain separate. Sweep 20 (`bsv-av1e.46`) and the legacy cross-BRC authorization sweep (`bsv-j64p.265`) are deferred by owner decision on 23 December 2026 so active work stays focused on one BRC end-to-end at a time.
 
 ## Resync checkpoint
 
-[Evidence and offline replay](brc-formalization/README.md#resync-checkpoint) use core 5e45b40 and sibling 0c2ba70. The 15 broken references prompted a semantic review of 30 records. Three more references were masked by a global substring fallback. Read the current JSON evidence before relying on older prose. The installed wallet still fails the affirmative approval control. Staging the same source with 04f4256 clears it.
+[Evidence and offline replay](brc-formalization/README.md#resync-checkpoint) originally used core 5e45b40 and sibling 0c2ba70. On 23 December 2026, `bsv-av1e.45` completed offline installed acceptance on clean sibling checkout `afea188` (`codex/native-wallet-recovery`) with the W11–W18 receive runtime consolidated and a freshly built, hash-pinned `@bendbsv/core` (`a41975f`, including W19 GAP1 canonicality and BRC-42 bilateral exports) installed with no patch loader. All 20 JS suites (including `test_wave6_approval.mjs` passing all 7 controls against the installed package, `test_address_bend.mjs`, `test_recoverable_flow.mjs`, all W11–W18 receive/store-exclusion/single-save/gap suites, and `test_certificates.mjs`) passed on both Linux/WSL2 and Windows/NTFS (Node v22.23.5), and `test_native_c.py` passed against the matching `libbendbsv` archive. Local store and platform limits are recorded in the sibling README (`FileCasStore` requires `node:sqlite`, Node >= 22.5, local filesystem, single writer; no live-wallet, network, or power-loss claims).
 
-Local priority order is bsv-av1e.46, bsv-av1e.45, then bsv-j64p.265. The 12 original layer, plan and guidance epics are historical containers with all child issues disposed. Three programme epics remain open for traceability. Desktop, catalogue, recovery and other unfinished streams are deferred. Preserve the individual acceptance gaps. Review the queue with `bd list --status in_progress`, `bd ready --limit 3` and `bd list --status deferred --limit 0`.
-
-Before releasing the pilot, record the precise production signatures and mutation in its Bead. Stop for a decision at either outcome. No automatic follow-on or wallet installation.
+No legacy tasks remain open; only the three programme epics remain open for traceability (`bsv-av1e`, `bsv-h1wa`, `bsv-j64p`), and `bsv-av1e.46` and `bsv-j64p.265` are deferred with their remaining scope preserved. Review live state with `bd list --status in_progress`, `bd ready` and `bd list --status deferred --limit 0`.
 
 ## Product and release decision
 
@@ -57,10 +55,10 @@ Do not reward proof length or counts. For each priority clause write down the do
 
 | Order | Owner | Finish line |
 |---|---|---|
-| P0.1 | Codec lead, bsv-av1e.46 | One production primitive with reusable proofs, or the smallest reproducible obstruction. [Held pilot](brc-reviews/EMBER-SWEEP-20.md). |
-| P0.2 | Wallet integration lead | [Installed offline acceptance](#installed-wallet) under bsv-av1e.45. |
-| P1 | Authorization lead | BRC-100 request, approval scope and spend intent preserved through signing. Start from bsv-j64p.265. |
-| Review queue | Coordinator | BRC-42/43 key identity, BRC-12 lengths and sighash, then BRC-74/62 proof binding. Reuse prior evidence. File repairs only for demonstrated gaps. |
+| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following [BRC-42](brc-reviews/0042.md). Suggested core order: BRC-43/44, BRC-12, BRC-74/62. |
+| Completed | `bsv-av1e.45` | [Installed offline acceptance](#installed-wallet) on sibling `afea188` with pinned `@bendbsv/core` `a41975f` (no patch loader; replay `npm run test:installed` in `bendbsv-wallet`). |
+| Deferred | `bsv-av1e.46` | Codec proof feasibility pilot ([EMBER-SWEEP-20.md](brc-reviews/EMBER-SWEEP-20.md)); deferred by owner decision on 23 December 2026. |
+| Deferred | `bsv-j64p.265` | Remaining BRC-116/181/213/214 follow-ups; deferred on 23 December 2026 to be absorbed by individual BRC end-to-end assignments. |
 
 When a ticket meets its original criteria, close it with evidence. Keep later deployment obligations separate. For example, bsv-av1e.35 covers the BRC-29 validator and shared recovery exports. A wallet installation has a different acceptance test.
 

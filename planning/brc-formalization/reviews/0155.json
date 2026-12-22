@@ -212,11 +212,12 @@
       {
         "classification": "EXECUTABLE",
         "path": "../bendbsv-wallet/src/runtime/wallet_reconciler.mjs",
-        "symbol": "async _internalizeReceiveHint(entry, utxo, origin) {",
-        "lines": [764, 796],
-        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "symbol": "async _internalizeReceiveHint(entry, utxo, origin, adopt = null) {",
+        "lines": [],
+        "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
+        "binding_sha256": "fda8703c163520a7b855bb02b2eb97b2bdc4b7a8f749c403a20da886d630d13e",
         "execution_status": "executed_this_audit",
-        "scope": "JS wallet fetches raw tx + BUMP (or funding BEEF), checks hash256(rawTx) equals the hinted txid, builds a mined Atomic BEEF, obtains canonical headers/anchor from the header store, and internalizes through Bend SPV; exercised end-to-end by the executed recoverable-flow test (brc155_discovery=ok).",
+        "scope": "JS wallet (afea188, installed @bendbsv/core a41975f) fetches raw tx + BUMP (or funding BEEF), checks hash256(rawTx) equals the hinted txid, builds a mined Atomic BEEF, obtains canonical headers/anchor from the header store, internalizes through Bend SPV, and commits credit + receipt adoption in one CAS save; exercised by npm run test:installed (RECOVERABLE_FLOW_OK, SINGLE_SAVE_OK, RECEIVE_CRASH_OK).",
         "limitations": "If proof material or anchor is unavailable the hint is skipped (return null) rather than credited; idempotency is enforced by seen+tracked checks plus Bend duplicate-outpoint rejection. Bend's own internalize port remains typed Unavailable."
       }
     ],
