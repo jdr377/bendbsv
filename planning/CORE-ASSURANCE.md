@@ -4,7 +4,7 @@ This is the active work order under [AGENTS.md](../AGENTS.md). Beads records liv
 
 **Direct assignment.** When the owner asks to implement BRC-N end-to-end, [start with that document](../AGENTS.md#implement-brc-n-end-to-end). The assignment authorizes work on its requirements and necessary dependencies. The queue below governs selection of unassigned work. A named BRC does not release unrelated holds, authorize live operations or start a sweep.
 
-[BRC-42](brc-reviews/0042.md), [BRC-43](brc-reviews/0043.md), and [BRC-44](brc-reviews/0044.md) demonstrate this approach. Bilateral derivation (BRC-42), protocol identity/permissions/invoices (BRC-43, `bsv-av1e.49`), and admin/payment namespace restrictions (BRC-44, `bsv-av1e.50`) passed quantified proof checks, mutation controls, and independent executable checks across Bend, C, JS and unmodified `bendbsv-wallet`. Independent review, universal curve proofs and deployment qualification remain separate. Sweep 20 (`bsv-av1e.46`) and the legacy cross-BRC authorization sweep (`bsv-j64p.265`) are deferred by owner decision on 23 December 2026 so active work stays focused on one BRC end-to-end at a time.
+[BRC-42](brc-reviews/0042.md), [BRC-43](brc-reviews/0043.md), [BRC-44](brc-reviews/0044.md), and [BRC-12](brc-reviews/0012.md) demonstrate this approach. Bilateral derivation (BRC-42), protocol identity/permissions/invoices (BRC-43, `bsv-av1e.49`), admin/payment namespace restrictions (BRC-44, `bsv-av1e.50`), and raw transaction + 44-byte v1 framing (BRC-12, `bsv-av1e.51`) passed quantified proof checks, mutation controls, and independent executable checks across Bend, CLI, C, JS and unmodified `bendbsv-wallet`. Independent review, universal curve proofs and deployment qualification remain separate. Sweep 20 (`bsv-av1e.46`) and the legacy cross-BRC authorization sweep (`bsv-j64p.265`) are deferred by owner decision on 23 December 2026 so active work stays focused on one BRC end-to-end at a time.
 
 ## Resync checkpoint
 
@@ -55,7 +55,8 @@ Do not reward proof length or counts. For each priority clause write down the do
 
 | Order | Owner | Finish line |
 |---|---|---|
-| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following [BRC-42](brc-reviews/0042.md), [BRC-43](brc-reviews/0043.md), and [BRC-44](brc-reviews/0044.md). Suggested next core order: BRC-12, BRC-74/62. |
+| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following [BRC-42](brc-reviews/0042.md), [BRC-43](brc-reviews/0043.md), [BRC-44](brc-reviews/0044.md), and [BRC-12](brc-reviews/0012.md). Suggested next core order: BRC-74/62. |
+| Completed | `bsv-av1e.51` | [BRC-12 end-to-end](brc-reviews/0012.md) on BendBSV `5fa3602` (build `6635875`) and sibling `afea188` (`bash conformance/brc12/replay.sh`). |
 | Completed | `bsv-av1e.50` | [BRC-44 end-to-end](brc-reviews/0044.md) on BendBSV `9b08b50` (build `6635875`) and sibling `afea188` (`bash conformance/brc44/replay.sh`). |
 | Completed | `bsv-av1e.49` | [BRC-43 end-to-end](brc-reviews/0043.md) on BendBSV `6635875` and sibling `afea188` (`bash conformance/brc43/replay.sh`). |
 | Completed | `bsv-av1e.45` | [Installed offline acceptance](#installed-wallet) on sibling `afea188` with pinned `@bendbsv/core` `a41975f` (no patch loader; replay `npm run test:installed` in `bendbsv-wallet`). |

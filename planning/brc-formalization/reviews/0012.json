@@ -9,19 +9,22 @@
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def serialize(tx: TransactionBytes)", "lines": [291, 298], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "serialize emits put_u32_le(version) || CompactSize(count inputs) || inputs || CompactSize(count outputs) || outputs || put_u32_le(locktime); deserialize_checked reads the same order (version -> n_in -> inputs -> n_out -> outputs -> locktime).", "limitations": "Quantified roundtrip law requires wf_tx preconditions (LAWS.bend:13029-13034); serializer trusts record shape (comment at tx_bytes:288-290)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_parse_small", "lines": [1771, 1773], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed parse of a 1-input/1-output transaction in the specified field order.", "limitations": "Single closed case; order is enforced by the sequential cursor chain inspected in tx_bytes deserialize_checked (621-634)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_parse_small", "lines": [1771, 1773], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed parse of a 1-input/1-output transaction in the specified field order.", "limitations": "Single closed case; order is enforced by the sequential cursor chain inspected in tx_bytes deserialize_checked (621-634)."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_proof_raw_deserialize_checked_roundtrip", "lines": [13350, 13356], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): quantified serialize/deserialize_checked roundtrip under wf_tx.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_decoder_deserialize_checked_sound", "lines": [10566, 10574], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): quantified decoder soundness under RP-01..RP-04.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["Field order in the bullet list (lines 15-28) is normative; the prose list in line 13 is read in that light."],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: a parser reading locktime before outputs would misparse every multi-output transaction; inspected serializer and parser are mirror sequential constructions, so no such path was found on the main codec.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Serializer and checked parser implement the specified field order exactly and are quantified roundtrip inverses on well-formed records, reachable via Bend, library tx_deserialize_checked, CLI verify tx lane, and C/JS consumer bridge raw lane.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low for the main codec; auxiliary prefix parsers (parse_prefix) intentionally stop after locktime and return the remainder (see R019).",
     "recommended_verification": ["Retain executed raw-decoder and wire fixture runs (raw-distinct-fields) at this revision."],
     "related_brcs": [30, 62],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -32,19 +35,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def read_fixed_u32(+c: Cursor.Cursor)", "lines": [340, 341], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Version (and vout/sequence/locktime) read via Cursor.read_u32_le, which composes b0+b1*256+b2*65536+b3*16777216; serialize uses Hash.put_u32_le(version).", "limitations": "Endianness correctness rests on the shared cursor/hash helpers inspected, plus distinct-fields fixtures (not executed here)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def read_fixed_u32(+c: Cursor.Cursor)", "lines": [340, 341], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Version (and vout/sequence/locktime) read via Cursor.read_u32_le, which composes b0+b1*256+b2*65536+b3*16777216; serialize uses Hash.put_u32_le(version).", "limitations": "Endianness correctness rests on the shared cursor/hash helpers inspected, plus distinct-fields fixtures (not executed here)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Distinguishing hypothetical: version bytes 80 b1 c2 d3 must read as 0x80b1c2d3 = 2159133395 (fixture raw-distinct-fields); a big-endian reader would give a different version. Inspected LE composition matches.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Version is read and written as exactly 4 little-endian bytes on all main codec paths.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain raw-distinct-fields fixture execution."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -56,19 +60,20 @@
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def read_count(+c: Cursor.Cursor)", "lines": [363, 402], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Input count decoded via CompactSize then narrowed only when high word is zero and the count fits remaining bytes; parse_inputs then consumes exactly that many inputs as loop fuel.", "limitations": "Stricter bounds (TooLong) are local policy assessed in R019; count semantics themselves match."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/raw-decoder/fixtures.jsonl", "symbol": "raw-count-zero", "lines": [1, 5], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Count boundary fixtures: zero counts parse to empty lists; lo-max/hi counts reject TooLong; fits-exact/fits-minus1 pin the remaining-bytes guard.", "limitations": "Fixtures present, runner not executed in this audit."}
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/raw-decoder/fixtures.jsonl", "symbol": "raw-count-zero", "lines": [1, 5], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Count boundary fixtures: zero counts parse to empty lists; lo-max/hi counts reject TooLong; fits-exact/fits-minus1 pin the remaining-bytes guard.", "limitations": "Fixtures present, runner not executed in this audit."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical distinguishing case: declared input count 2 with only 1 input present must fail (the second input parse consumes the output count/scripts or truncates); inspected fuel-exact parsing fails closed, typically Truncated/Trailing-class errors.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Input count is CompactSize-decoded, bounded before narrowing, and drives exact-count input parsing on the main codec paths.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Count/Nat narrowing hazards are handled by hi-zero+fits checks before U32.to_nat (R019).",
     "recommended_verification": ["Retain raw-count-* fixture executions."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -79,19 +84,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def read_txid_exact(+c: Cursor.Cursor)", "lines": [353, 361], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Previous hash read as Cursor.read_exact(32,32) and stored verbatim in Prevout.Outpoint wire order; serialize_input prepends the stored 32 bytes unchanged. Module header (lines 34-37) records that display-reversed hex is a caller concern.", "limitations": "No reversal is applied anywhere in this codec, by design; display conversion is assessed under outpoint/BRC-36 surfaces, not here."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def read_txid_exact(+c: Cursor.Cursor)", "lines": [353, 361], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Previous hash read as Cursor.read_exact(32,32) and stored verbatim in Prevout.Outpoint wire order; serialize_input prepends the stored 32 bytes unchanged. Module header (lines 34-37) records that display-reversed hex is a caller concern.", "limitations": "No reversal is applied anywhere in this codec, by design; display conversion is assessed under outpoint/BRC-36 surfaces, not here."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["'Little-endian' for a hash means internal byte order as used on the wire (see also frame TXID field, R026)."],
     "host_responsibilities": ["Reverse bytes only for display TXID hex; never mutate stored wire-order hashes."],
     "counterexample": {"description": "Distinguishing hypothetical: reversing the 32 bytes at parse time would flip every outpoint; inspected code stores bytes verbatim and the distinct-fields fixture pins hash bytes in original order.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Previous-hash bytes are consumed exactly 32 at a time and preserved verbatim in wire order by parser and serializer.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low; display/wire confusion is a caller-side hazard documented in the module header.",
     "recommended_verification": ["Retain raw-distinct-fields execution with non-palindromic hash patterns."],
     "related_brcs": [36],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -102,19 +108,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def parse_input.vout", "lines": [460, 470], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "After the 32-byte hash, vout is read via read_fixed_u32 (Cursor.read_u32_le) and stored in Prevout.Outpoint; serialize_input writes Hash.put_u32_le(vout).", "limitations": "Shared LE helper; see R002."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def parse_input.vout", "lines": [460, 470], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "After the 32-byte hash, vout is read via read_fixed_u32 (Cursor.read_u32_le) and stored in Prevout.Outpoint; serialize_input writes Hash.put_u32_le(vout).", "limitations": "Shared LE helper; see R002."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: index bytes 98 ba dc fe must read as 4275878552 (distinct-fields fixture); BE reading would differ. Inspected LE composition matches the fixture expectation.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Output index is exactly 4 LE bytes in both directions of the main codec.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain distinct-fields fixture execution."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -125,19 +132,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def read_script(+c: Cursor.Cursor)", "lines": [404, 438], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "read_script CompactSize-decodes the length, requires high word zero, then Cursor.read_exact bounded by remaining bytes; parse_input.script stores bytes verbatim as script_sig.", "limitations": "Length bounds (TooLong for hi!=0) are local policy (R019); script bytes are opaque at this layer (R016)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def read_script(+c: Cursor.Cursor)", "lines": [404, 438], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "read_script CompactSize-decodes the length, requires high word zero, then Cursor.read_exact bounded by remaining bytes; parse_input.script stores bytes verbatim as script_sig.", "limitations": "Length bounds (TooLong for hi!=0) are local policy (R019); script bytes are opaque at this layer (R016)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical distinguishing case: a declared script length one larger than the actual script would swallow the sequence bytes and desynchronize the parse, failing later reads; inspected exact-length reads fail closed on truncation rather than guessing boundaries.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Unlocking scripts are length-prefixed by CompactSize and consumed exactly, in order, by the parser; serializer emits CompactSize.encode(count) before the stored bytes.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low on main codec; prefix parsers share the same bounded readers.",
     "recommended_verification": ["Retain raw-script-length-* fixture executions (FD/FE/FF tiers)."],
     "related_brcs": [14],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -148,19 +156,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def parse_input.seq", "lines": [442, 449], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Sequence read via read_fixed_u32 (LE) after the script and stored as TxInBytes.sequence; serialize_input appends Hash.put_u32_le(sequence).", "limitations": "Shared LE helper; see R002."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def parse_input.seq", "lines": [442, 449], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Sequence read via read_fixed_u32 (LE) after the script and stored as TxInBytes.sequence; serialize_input appends Hash.put_u32_le(sequence).", "limitations": "Shared LE helper; see R002."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: sequence bytes ff ff ff ff (common final value) are endian-invariant and cannot distinguish; distinct-fields fixture uses asymmetric sequence patterns pinning LE order.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Sequence is exactly 4 LE bytes at the end of each input in the main codec.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain distinct-fields fixture execution."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -171,19 +180,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def deserialize_checked.step_n_out", "lines": [594, 610], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "After inputs, read_count decodes the output count (CompactSize + fits/hi-zero narrowing) and parse_outputs consumes exactly that many outputs.", "limitations": "Bounds are local policy (R019)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def deserialize_checked.step_n_out", "lines": [594, 610], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "After inputs, read_count decodes the output count (CompactSize + fits/hi-zero narrowing) and parse_outputs consumes exactly that many outputs.", "limitations": "Bounds are local policy (R019)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: declared output count exceeding actual outputs fails on truncated output/locktime reads; inspected fuel-exact parsing has no partial-output success path.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Output count handling mirrors input count through the same bounded CompactSize reader and exact-fuel parser.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain raw-count fixture executions for the output-count position as well (wire suite)."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -195,19 +205,21 @@
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def parse_output.sat_go", "lines": [513, 532], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Amount read as Cursor.read_exact(8,8) (read_fixed_exact8) and stored verbatim as TxOutBytes.satoshis; sat64 (lines 322-325) requires exactly 8 bytes then U64.from_le_bytes, and serialize_output prepends the stored 8 bytes (wf_output requires length 8).", "limitations": "Serializer does not itself length-check a hand-built TxOutBytes (comment tx_bytes:288-290: malformed records emitted as-is, untrusted callers own that); parsed transactions always carry exactly 8 bytes, and U64.to_le_bytes construction is the intended path. Syntax parse accepts any 8-byte amount incl. all-0xFF; money-range policy lives in deserialize_transaction/validate (separate boundary)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_sat64_big", "lines": [1791, 1793], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Wide-amount law: bytes [0,0,0,0,1,0,0,0] read as U64{0,1} (2^32), pinning LE8 interpretation above 32 bits; companion small law at 1787-1789.", "limitations": "Amounts are never narrowed through Nat in the codec (U64 two-word domain)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_sat64_big", "lines": [1791, 1793], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Wide-amount law: bytes [0,0,0,0,1,0,0,0] read as U64{0,1} (2^32), pinning LE8 interpretation above 32 bits; companion small law at 1787-1789.", "limitations": "Amounts are never narrowed through Nat in the codec (U64 two-word domain)."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_sat64_big", "lines": [1817, 1819], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): 8-byte LE sat64 decoding above 32 bits.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["Well-formed records carry exactly 8 satoshi bytes (wf_tx precondition)."],
     "host_responsibilities": ["Construct TxOutBytes amounts via U64.to_le_bytes (exactly 8 bytes); do not hand-build short/long amount lists for serialization."],
     "counterexample": {"description": "Hypothetical distinguishing case: amount bytes ef cd ab 89 67 45 23 f1 (distinct-fields fixture) must round-trip verbatim and read LE; a BE interpretation would produce a different monetary value. Inspected LE8 handling matches. Separately, a hand-built 7-byte satoshis list serializes short (documented caller-owned shape), but cannot arise from parsing.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Amounts are exactly 8 bytes, little-endian, preserved verbatim by the parser, interpreted only through checked U64.from_le_bytes with an exact-length gate, and emitted verbatim by the serializer for well-formed records on all main surfaces.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Serializer shape trust is the residual: internal callers building records by hand own the 8-byte invariant; consumer builders use U64 helpers.",
     "recommended_verification": ["Retain distinct-fields and sat64 wide laws/fixtures; keep wf_output precondition in roundtrip proofs."],
     "related_brcs": [30],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -218,19 +230,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def parse_output.done", "lines": [513, 520], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "parse_output reads amount then read_script (CompactSize length + exact bytes) storing script_pubkey verbatim; serialize_output emits CompactSize.encode(script length) + bytes.", "limitations": "Bounds local policy (R019); bytes opaque (R016)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def parse_output.done", "lines": [513, 520], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "parse_output reads amount then read_script (CompactSize length + exact bytes) storing script_pubkey verbatim; serialize_output emits CompactSize.encode(script length) + bytes.", "limitations": "Bounds local policy (R019); bytes opaque (R016)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: script-length tier errors (FD/FE/FF) are covered by raw-script-length fixtures; a length overrunning the input truncates rather than clamping on the Bend parser (JS wallet presentation parsers clamp slices, see R018).", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Locking scripts are CompactSize-length-prefixed and consumed exactly by the main codec in both directions.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low on Bend paths; JS wallet local parsers are presentation-only and Bend-gated before signing (R019).",
     "recommended_verification": ["Retain raw-script-length FD/FE/FF fixture executions."],
     "related_brcs": [14],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -241,19 +254,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def deserialize_checked.locktime", "lines": [573, 580], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Locktime read via read_fixed_u32 (LE) after outputs; serialize appends Hash.put_u32_le(locktime) last.", "limitations": "Shared LE helper; see R002. Short locktime truncates (raw-locktime-short fixture)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def deserialize_checked.locktime", "lines": [573, 580], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Locktime read via read_fixed_u32 (LE) after outputs; serialize appends Hash.put_u32_le(locktime) last.", "limitations": "Shared LE helper; see R002. Short locktime truncates (raw-locktime-short fixture)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: only 3 bytes after outputs (raw-locktime-short) must reject Truncated; inspected read_u32_le fits-check does so.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Locktime is the final exactly-4-byte LE field in both directions of the main codec.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain raw-locktime-short fixture execution."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -264,19 +278,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def decode_small", "lines": [212, 240], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "decode dispatches on U32.cmp(v,253): LT returns U64{v,0} consuming 1 byte; encode emits a single byte for values <=252 (encode_gt252 lines 54-65).", "limitations": "Input byte domain is validated by Cursor.new_cursor at codec entry and per-read byte checks in cursor readers."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def decode_small", "lines": [212, 240], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "decode dispatches on U32.cmp(v,253): LT returns U64{v,0} consuming 1 byte; encode emits a single byte for values <=252 (encode_gt252 lines 54-65).", "limitations": "Input byte domain is validated by Cursor.new_cursor at codec entry and per-read byte checks in cursor readers."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical boundary: byte 0xfc (252) stays single-byte while 0xfd switches tier; inspected cmp thresholds match (253/254 dispatch).", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "Single-byte CompactSize form is implemented exactly for values 0..252 in encoder and decoder.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain CompactSize tier-boundary laws (253/65535/2^32 edges) in gate."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -288,19 +303,20 @@
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def read16(rest: Cursor.Cursor)", "lines": [109, 119], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "0xfd tier reads exactly 2 bytes and composes b1+b2*256 (LE); encoder emits [253, lo%256, (lo/256)%256] for 253..65535.", "limitations": "Canonicality (value >=253) is stricter than the pinned definition - assessed in R019."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/raw-decoder/fixtures.jsonl", "symbol": "raw-script-length-fd", "lines": [7, 7], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "253-byte script via FD FD 00 spelling parses with exact consumption before locktime.", "limitations": "Not executed here."}
+      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/raw-decoder/fixtures.jsonl", "symbol": "raw-script-length-fd", "lines": [7, 7], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "253-byte script via FD FD 00 spelling parses with exact consumption before locktime.", "limitations": "Not executed here."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: FD 00 01 must read 256 (LE), not 1 (BE); inspected composition b1+b2*256 and the FD fixture pin LE.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "The 0xfd tier is exactly tag + 2-byte LE in encoder and decoder.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain FD-tier fixtures/laws."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -311,19 +327,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def read32(rest: Cursor.Cursor)", "lines": [152, 162], "revision": "61f43051fadf46075c7490174e860a4b", "execution_status": "source_inspection_only", "scope": "0xfe tier reads exactly 4 bytes LE into U64 lo word; encoder emits [254 + 4 LE bytes] for 65536..4294967295.", "limitations": "Canonicality stricter than pinned definition (R019)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def read32(rest: Cursor.Cursor)", "lines": [152, 162], "revision": "61f43051fadf46075c7490174e860a4b", "execution_status": "source_inspection_only", "scope": "0xfe tier reads exactly 4 bytes LE into U64 lo word; encoder emits [254 + 4 LE bytes] for 65536..4294967295.", "limitations": "Canonicality stricter than pinned definition (R019)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: FE 00 00 01 00 declares 65536 (fixture raw-script-length-short expects Truncated for the overrunning script, proving the LE value was read as 65536, not 256).", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "The 0xfe tier is exactly tag + 4-byte LE in both directions.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Retain FE-tier fixtures/laws."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -334,19 +351,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def read64(rest: Cursor.Cursor)", "lines": [183, 193], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "0xff tier reads exactly 8 bytes via U64.from_le_bytes; encoder emits [255 + 8 LE bytes] for values >4294967295. In the transaction codec such magnitudes then reject TooLong at count/script narrowing (hi!=0), which is the R019 bound, not a decode failure of the tier itself.", "limitations": "CompactSize.decode itself is unbounded U64; tx_bytes narrowing applies the profile bound."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def read64(rest: Cursor.Cursor)", "lines": [183, 193], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "0xff tier reads exactly 8 bytes via U64.from_le_bytes; encoder emits [255 + 8 LE bytes] for values >4294967295. In the transaction codec such magnitudes then reject TooLong at count/script narrowing (hi!=0), which is the R019 bound, not a decode failure of the tier itself.", "limitations": "CompactSize.decode itself is unbounded U64; tx_bytes narrowing applies the profile bound."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: FF + 8-byte LE 2^32 count decodes canonically at CompactSize layer then rejects TooLong in tx_bytes (raw-count-hi fixture); a literal BRC-12 reader would attempt the huge parse and fail on truncation - different error, same rejection outcome for counts/scripts.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "The 0xff tier is exactly tag + 8-byte LE at the CompactSize layer used by the transaction codec, with profile narrowing layered on top (R019).",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low for decoding; error-taxonomy differences (TooLong vs Truncated) are local policy.",
     "recommended_verification": ["Retain FF-tier laws (canonical wide branch, LAWS.bend:9993-9997) and raw-count-hi fixture."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -357,7 +375,8 @@
     "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "Parsing accepts SYNTAX only", "lines": [38, 42], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Raw codec deliberately preserves script bytes opaquely (syntax only, line 40-41); Script interpretation/execution is delegated to the BRC-14 script packages, which parse the same byte strings.", "limitations": "BRC-12 itself imposes no script-validity rule beyond byte preservation; a syntactically valid tx with unparsable scripts still parses at this layer (by design)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "Parsing accepts SYNTAX only", "lines": [38, 42], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Raw codec deliberately preserves script bytes opaquely (syntax only, line 40-41); Script interpretation/execution is delegated to the BRC-14 script packages, which parse the same byte strings.", "limitations": "BRC-12 itself imposes no script-validity rule beyond byte preservation; a syntactically valid tx with unparsable scripts still parses at this layer (by design)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw and framed codecs preserve unlocking/locking script bytes verbatim; client.mjs verifies the P2PKH unlocking script extracted from decoded BRC-12 frames under OpenSSL.", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
     "assumptions": ["Script-layer validation, where required, composes BRC-14 parsing over the preserved bytes."],
@@ -369,7 +388,7 @@
     "risk": "Embedders mistaking parse success for script validity; mitigated by explicit module documentation.",
     "recommended_verification": ["Ensure consumer docs state syntax-only acceptance; retain BRC-14 suite coverage separately."],
     "related_brcs": [14],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -380,19 +399,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def txid(tx: TransactionBytes)", "lines": [300, 301], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "txid(tx) = Hash.hash256(serialize(tx)) over the canonical serialization; CLI verify_txid parses with deserialize_checked first (rejecting trailing/nonminimal input) then hashes. Display reversal is caller-side (tx_bytes:34-37; cli txid_hex_of at verify_core:137-148 reverses only for hex display).", "limitations": "Hash correctness rests on the shared SHA-256 backend (BRC-42/43 audits); serialize shape precondition wf_tx applies (R009)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def txid(tx: TransactionBytes)", "lines": [300, 301], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "txid(tx) = Hash.hash256(serialize(tx)) over canonical serialization in internal byte order; CLI verify_txid and verify_tx_frame_* parse via checked decoders then emit internal-order TXID hex (tx_bytes:34-37; display byte-reversal is caller-side).", "limitations": "Hash correctness rests on the shared SHA-256 backend (BRC-42/43 audits); serialize shape precondition wf_tx applies (R009)."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["Serialization is canonical (minimal CompactSize), so the hashed bytes are unique for a given transaction record."],
     "host_responsibilities": ["Reverse bytes only for display; keep internal-order TXIDs for wire/outpoint use."],
     "counterexample": {"description": "Distinguishing hypothetical: hashing a non-canonical re-serialization (e.g. JS wallet local parser output) instead of the original bytes would change the TXID; inspected Bend paths hash serialize(tx) after checked parse, and JS wallet hashes original raw bytes via consumer.hash256 for identity (wallet_runtime), avoiding the trap.", "status": "hypothetical"},
     "verdict": "SATISFIED",
     "rationale": "TXID computation is double-SHA256 over the entire canonical serialization in internal order on Bend/library/CLI/C/JS paths, with display reversal kept separate.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low; main hazard is embedders hashing re-serialized forms from lenient local parsers (R019).",
     "recommended_verification": ["Retain raw-mainnet-txid fixture execution (independent generator digest)."],
     "related_brcs": [30, 62],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -404,7 +424,9 @@
     "implementation_status": "PARTIAL",
     "evidence": [
       {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_proof_raw_deserialize_checked_rejects_trailing", "lines": [13036, 13046], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Quantified: for every wf_tx tx, byte b<256 and valid rest, deserialize_checked(serialize(tx) ++ b<>rest) == Fail{Trailing{}}; deserialize_checked.done (tx_bytes:563-571) enforces remaining==0. CLI/C/JS raw lanes go through deserialize_checked (bridge consumer_eval raw lane, verify_core tx lane).", "limitations": "Pinned BRC-12 text defines the format but does not explicitly state a trailing-rejection rule; strictness is the TS-reference behaviour (Transaction.fromBinaryView throws on trailing data), used here as interoperability evidence, hence AMBIGUOUS_SPECIFICATION. parse_prefix (tx_bytes:677-746) deliberately returns the remainder for embedded transactions."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/dpp.bend", "symbol": "def tx_parses.go3", "lines": [146, 151], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Counter-path: DPP/http402/private-remittance 'transaction parses' predicates accept Some{TransactionPrefix} via parse_prefix ignoring any remainder (dpp comment lines 33-34 records 'trailing bytes are tolerated'); block-frame coinbase uses parse_prefix legitimately for embedded transactions followed by more block data.", "limitations": "Those predicates answer 'does a transaction start here' for protocol fields, not standalone raw-tx parsing; JS wallet transactionDetails/parseRawOutputs likewise ignore trailing bytes but are presentation/compiler-gated (delegated signer first calls Bend inspectRawTx)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/dpp.bend", "symbol": "def tx_parses.go3", "lines": [146, 151], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Counter-path: DPP/http402/private-remittance 'transaction parses' predicates accept Some{TransactionPrefix} via parse_prefix ignoring any remainder (dpp comment lines 33-34 records 'trailing bytes are tolerated'); block-frame coinbase uses parse_prefix legitimately for embedded transactions followed by more block data.", "limitations": "Those predicates answer 'does a transaction start here' for protocol fields, not standalone raw-tx parsing; JS wallet transactionDetails/parseRawOutputs likewise ignore trailing bytes but are presentation/compiler-gated (delegated signer first calls Bend inspectRawTx)."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_proof_raw_deserialize_checked_rejects_trailing", "lines": [13358, 13366], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): quantified trailing-byte rejection on deserialize_checked.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
     "assumptions": ["Standalone raw transactions are parsed via deserialize_checked/deserialize_transaction/deserialize (all funnel to the exact-remainder checker)."],
@@ -416,7 +438,7 @@
     "risk": "Protocol fields validated only by prefix predicates (BRC-28 rawtx, x402, remittance) could carry smuggled trailing bytes into downstream consumers that assume exact transactions.",
     "recommended_verification": ["Audit tx_parses callers: switch standalone-field checks to deserialize_checked or assert rest empty.", "Execute raw-trailing fixture and add a trailing case per prefix-predicate consumer."],
     "related_brcs": [28, 29, 62],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -428,7 +450,9 @@
     "implementation_status": "PARTIAL",
     "evidence": [
       {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/primitives/compactsize.bend", "symbol": "def decode_u16_canon", "lines": [83, 128], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "NonMinimal rejection at every tier: FD form iff value>=253 (decode_u16_canon), FE iff >65535 (decode_u32_canon), FF iff >0xffffffff (decode_u64_canon); comparisons in U64 domain. tx_bytes read_count additionally requires hi==0 and Cursor.fits(remaining, lo) before U32.to_nat; read_script requires hi==0 then bounded read_exact.", "limitations": "Pinned text states the four forms without an explicit minimality MUST; Bend/TS strict reading is stricter (a literal reader could accept FD FC 00 = 252). BEEF read_count_nat (beef_wire:177-185) omits the fits check (hi-zero only) though subsequent parsing truncates."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_rejects_nonminimal", "lines": [1783, 1785], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed laws: FD 00 00 input count rejects NonMinimal at transaction level; CompactSize laws at LAWS.bend:897-909 pin all three nonminimal tiers; fixtures raw-count-nonminimal/raw-script-nonminimal/raw-count-hi/raw-script-length-wide retained.", "limitations": "Not executed here; JS wallet local varint readers accept nonminimal FD/FE spellings (presentation only, R018)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_rejects_nonminimal", "lines": [1783, 1785], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed laws: FD 00 00 input count rejects NonMinimal at transaction level; CompactSize laws at LAWS.bend:897-909 pin all three nonminimal tiers; fixtures raw-count-nonminimal/raw-script-nonminimal/raw-count-hi/raw-script-length-wide retained.", "limitations": "Not executed here; JS wallet local varint readers accept nonminimal FD/FE spellings (presentation only, R018)."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_raw_wire_rejects_nonminimal", "lines": [1809, 1811], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): nonminimal FD count rejected on deserialize_checked.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): raw_decoder_driver (14 fixtures + mutate control), offline CLI verify.mjs (tx/txid/tx-frame), public C libbendbsv (35 cases), public JS @bendbsv/core + unmodified bendbsv-wallet afea188 (local & companion signers, 33 shared cases + OpenSSL sig verify).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
     "assumptions": ["Canonical minimal encoding is the intended reading (consensus/TS strict varint), recorded as local policy where the pinned text is silent."],
@@ -440,7 +464,7 @@
     "risk": "Interoperability divergence with literal readers on nonminimal inputs; DoS surface is bounded on main paths (fits checked before Nat conversion).",
     "recommended_verification": ["Execute nonminimal/hi-count fixtures on Bend and JS wallet parsers; align BEEF read_count_nat with fits check.", "Record minimality as explicit local policy in capability evidence (already labelled in fixtures)."],
     "related_brcs": [62],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51"]
   },
   {
     "brc": 12,
@@ -449,21 +473,25 @@
     "normative_strength": "DEFINITION",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format", "lines": [43, 61]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "UNIMPLEMENTED",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "checked transaction prefix for framed payloads", "lines": [677, 680], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Searched pkgs/ for the frame magic/version constants and a 44-byte header codec: no BRC-12 frame parser/serializer exists; the only 'framed' helper is parse_prefix for transactions embedded in other protocols (BEEF/block frames), and magic-constant hits belong to multicast BRC-124/127/130/131/133-135 frames with different headers.", "limitations": "Absence-of-implementation claim is by targeted grep of pkgs/transactions and magic constants repo-wide, not an exhaustive proof; JS/native wallets likewise showed no E3E1F3E8 frame handling."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def decode_frame_header", "lines": [422, 542], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Pure Bend BRC-12 v1 44-byte frame codec: fixed 44-byte big-endian header (magic 4B + proto 2B BE + frame_ver 1B + reserved 1B + internal TXID 32B + payload_len 4B BE) followed by checked raw tx payload.", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "adapters/consumer/bridge.bend", "symbol": "def op_frame_exact", "lines": [2127, 2188], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Public consumer bridge exposing exact decode, stream decode, and raw encode over C (host.c:2452) and JS (consumer.mjs:810), plus offline CLI tx-frame (cli/verify_core.bend:174).", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_w6c_brc12_frame_header_44", "lines": [560, 566], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_w6c_brc12_frame_header_44): emitted header is exactly 44 bytes for every 32-byte TXID and payload length.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_w6c_brc12_frame_encode_length", "lines": [568, 578], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): emitted frame length is 44 + len(payload).", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
-    "host_responsibilities": ["No Bend host contract exists for this frame; any host implementing it must do so outside the audited codec."],
-    "counterexample": {"description": "Hypothetical distinguishing case: feeding a well-formed 44-byte frame (magic+02BF+01+00+txid+BE length+payload) to inspectRawTx/deserialize_checked returns an error (too-long/truncated-class) because the payload parser misreads the header as a version/count - the frame is simply unsupported, not misvalidated. Not executed this audit; prior review recorded the same observation.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The payload half of the envelope is fully implemented, but the 44-byte BRC-12 frame itself (header parse/build, BE fields, receiver validation) has no Bend/library/CLI/C/JS implementation found; the document is therefore only partially satisfied.",
-    "confidence": "MEDIUM",
-    "risk": "Peers speaking this framing cannot interoperate with BendBSV consumers; no incorrect acceptance was found because no receiver exists.",
-    "recommended_verification": ["Implement the 44-byte frame codec (or record a permanent host-only boundary) with magic/version/reserved/length/TXID-binding tests."],
+    "host_responsibilities": ["Route framed BRC-12 traffic to txFrameDecodeExact/Stream (not raw inspectRawTx) and respect transport framing / 16 MiB Bend / 64 KiB bridge resource caps."],
+    "counterexample": {"description": "Distinguishing executed controls: dropping the reserved byte from frame_header is caught by MUTATION_CAUGHT bsv_w6c_brc12_frame_header_44; feeding a 44-byte frame to raw inspectRawTx is rejected (raw-frame-as-raw-rejected), and a 92-byte BRC-124 multicast header (ver 0x02) is rejected as frame-version (c01-multicast92-exact).", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "The 44-byte BRC-12 v1 wire frame codec (header layout, big-endian multi-byte header fields, exact and stream decoding, and canonical encoding) is implemented in pure Bend and verified across Bend, CLI, C, JS, and unmodified bendbsv-wallet.",
+    "confidence": "HIGH",
+    "risk": "Low; hosts must keep raw and framed entrypoints distinct.",
+    "recommended_verification": ["Retain conformance/brc12/replay.sh and Wave-6 Track C 74-case suite in CI."],
     "related_brcs": [124, 127, 130],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   },
   {
     "brc": 12,
@@ -472,21 +500,24 @@
     "normative_strength": "MUST_NOT",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format / Network Magic", "lines": [52, 67]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "UNIMPLEMENTED",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "BRC-12 raw transactions, checked (bsv-plan-raw-wire)", "lines": [10, 19], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No receiver exists to reject bad magic; module scope is the raw payload only. Magic [227,225,243,232] checks exist only in multicast frame modules for other BRCs.", "limitations": "Absence by grep, see R020 limitations."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def magic_go", "lines": [277, 426], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Compares bytes 0..3 against [227, 225, 243, 232] (0xE3E1F3E8) and fails closed with BadMagic on any mismatch.", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_bad_magic", "lines": [17787, 17790], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc12_frame_bad_magic): magic_go(False, c) returns Fail{BadMagic} for every Cursor.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_bad_magic_header", "lines": [17792, 17796], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): wrong magic prefix fails decode_frame_header for every valid trailing byte list.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
-    "host_responsibilities": ["A future frame receiver must compare bytes 0-3 to E3 E1 F3 E8 and reject otherwise."],
-    "counterexample": {"description": "Hypothetical: a frame with corrupted magic fed to any BendBSV raw parser fails for unrelated length/version reasons, not a magic-specific rejection; no acceptance of bad magic was found because no frame parser exists.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Unimplemented: no frame receiver performs (or needs) the magic check today; assessed partially only because the enclosing document's payload is implemented.",
-    "confidence": "MEDIUM",
-    "risk": "If a host frame receiver is added without the magic check, firewall/classification assumptions in the pinned text would break.",
-    "recommended_verification": ["Implement with bad-magic negative fixtures (cf. multicast mc*-bad-magic lanes for other BRCs)."],
+    "host_responsibilities": ["Do not bypass Bend frame decoding before trusting network magic classification."],
+    "counterexample": {"description": "Distinguishing executed controls: mutating magic_go in tx_frame.bend is caught by MUTATION_CAUGHT bsv_brc12_frame_bad_magic; bypassing magic_go in consumer_core.mjs breaks client.mjs on frame-bad-magic (PASS control-bend-bypass-magic); C negative control PASS control-c-frame-bad-magic confirms bad magic rejects with status 46.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Network magic 0xE3E1F3E8 is emitted canonically and enforced on decode across Bend, CLI, C, and JS with quantified rejection proofs and executed mutation/bypass controls.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Retain bsv_brc12_frame_bad_magic* proofs and control-bend-bypass-magic."],
     "related_brcs": [124, 127],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   },
   {
     "brc": 12,
@@ -495,21 +526,23 @@
     "normative_strength": "DEFINITION",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format / Protocol Version", "lines": [53, 71]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "UNIMPLEMENTED",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "BRC-12 raw transactions, checked (bsv-plan-raw-wire)", "lines": [10, 19], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No frame emitter or receiver exists to emit 02BF or to ignore other values; see R020 absence evidence.", "limitations": "Absence by grep."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def proto_stage_go", "lines": [309, 542], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Emits 0x02BF (703) big-endian at bytes 4-5 on encode_frame_raw; receiver reads any 2-byte big-endian u16 as informational without rejecting.", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_proto_informational", "lines": [17810, 17815], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): proto_stage_go accepts every (b0, b1) pair as b0*256 + b1.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
-    "host_responsibilities": ["Future emitters should write 02BF; future receivers must ignore the field."],
-    "counterexample": {"description": "Hypothetical: a future receiver validating protocol version would reject otherwise-valid frames from newer peers; no such receiver exists today.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Unimplemented with the rest of the frame; neither emission nor receiver non-validation exists in audited code.",
-    "confidence": "MEDIUM",
-    "risk": "Low today; forward-compatibility hazard if implemented incorrectly later.",
-    "recommended_verification": ["When implementing the frame, add a changed-protocol-version acceptance test."],
+    "host_responsibilities": ["Treat decoded protocol version as informational metadata only."],
+    "counterexample": {"description": "Distinguishing executed cases: protocol versions 0x0000 (frame-exact-proto-0000-ok, c01-altproto-zero-exact) and 0xFFFF (frame-exact-proto-ffff-ok, cli-frame-proto-ffff, c01-altproto-ffff-exact) are accepted across Bend, CLI, C, and JS while encode_frame_raw emits 0x02BF.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Emission writes 0x02BF big-endian and decoding accepts every 16-bit protocol version without rejecting, backed by a quantified proof and cross-surface vectors.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Retain bsv_brc12_frame_proto_informational and 0x0000/0xFFFF fixtures."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   },
   {
     "brc": 12,
@@ -518,21 +551,23 @@
     "normative_strength": "MUST_NOT",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format / Frame Version", "lines": [54, 75]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "UNIMPLEMENTED",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "BRC-12 raw transactions, checked (bsv-plan-raw-wire)", "lines": [10, 19], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No frame receiver exists to enforce version 0x01; see R020 absence evidence. (Multicast frames enforce their own version bytes, a different protocol.)", "limitations": "Absence by grep."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def ver_go", "lines": [327, 350], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Emits frame version 0x01 at byte 6 and rejects every other value with BadFrameVersion (CLI rejected:frame-version, C/JS status 47).", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_bad_version", "lines": [17798, 17802], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): ver_go(False, proto, c) returns Fail{BadFrameVersion} for every proto and Cursor.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
-    "host_responsibilities": ["Future receivers must reject frame-version != 0x01."],
-    "counterexample": {"description": "Hypothetical: a version-0x02 frame would fail raw parsing for incidental reasons today; no version-specific rejection exists.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Unimplemented: the version-byte receiver rule has no implementing code.",
-    "confidence": "MEDIUM",
-    "risk": "Treating BRC-12 frame bytes as raw transactions misparses rather than cleanly rejecting unknown versions.",
-    "recommended_verification": ["Implement with unknown-version negative fixtures."],
+    "host_responsibilities": ["Route non-0x01 frame versions (such as BRC-124 multicast 0x02) to their own protocol decoders."],
+    "counterexample": {"description": "Distinguishing executed cases: frame versions 0x00, 0x02 (including 92-byte multicast header c01-multicast92-exact), and 0xFF are rejected across Bend, CLI, C, and JS.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Frame version 0x01 is emitted canonically and unknown version bytes are rejected with BadFrameVersion across all surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Retain bsv_brc12_frame_bad_version and version 0x00/0x02/0xFF fixtures."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   },
   {
     "brc": 12,
@@ -541,21 +576,23 @@
     "normative_strength": "MUST",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format / Reserved", "lines": [55, 79]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "UNIMPLEMENTED",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "BRC-12 raw transactions, checked (bsv-plan-raw-wire)", "lines": [10, 19], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No frame codec emits or checks the reserved byte; see R020.", "limitations": "Absence by grep."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def res_go", "lines": [352, 375], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Emits 0x00 at byte 7 and rejects every nonzero reserved byte with BadReserved (CLI rejected:reserved, C/JS status 48).", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_bad_reserved", "lines": [17804, 17808], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): res_go(False, proto, c) returns Fail{BadReserved} for every proto and Cursor.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
-    "host_responsibilities": ["Future emitters must zero the reserved byte; receivers should reject nonzero values per 'must be 0x00'."],
-    "counterexample": {"description": "Hypothetical: nonzero reserved byte in a future frame would be silently tolerated if a receiver ignored it; no receiver exists today.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Unimplemented with the frame; no code emits or enforces the reserved zero byte.",
-    "confidence": "MEDIUM",
-    "risk": "Low today.",
-    "recommended_verification": ["Implement with nonzero-reserved negative fixture (clarify emit-only vs receiver-reject in implementation notes)."],
+    "host_responsibilities": ["Keep byte 7 zeroed on emission."],
+    "counterexample": {"description": "Distinguishing executed cases: reserved bytes 0x01 and 0xFF reject with BadReserved across Bend, CLI, C, and JS (frame-bad-reserved-01, c02-reserved-01/ff).", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Reserved byte 0x00 is emitted canonically and nonzero values are rejected fail-closed across all surfaces with a quantified proof.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Retain bsv_brc12_frame_bad_reserved and nonzero reserved fixtures."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   },
   {
     "brc": 12,
@@ -564,21 +601,25 @@
     "normative_strength": "DEFINITION",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format / Transaction ID", "lines": [56, 83]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "UNIMPLEMENTED",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def txid(tx: TransactionBytes)", "lines": [300, 301], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Internal-order TXID computation exists for payloads (R017), but no frame code places it at bytes 8-39 or binds a received header TXID to the payload hash.", "limitations": "Absence by grep (R020)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def txid_stage2", "lines": [441, 458], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Emits Hash.hash256(payload) in internal byte order at bytes 8-39 and verifies received header TXID == Hash.hash256(payload) before accepting, failing closed with TxidMismatch (CLI rejected:txid-mismatch, C/JS status 49).", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_txid_mismatch_rejected", "lines": [17828, 17831], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc12_frame_txid_mismatch_rejected): txid_stage2(False, slice) returns Fail{TxidMismatch} for every FrameSlice.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_bytes_eq_refl", "lines": [17841, 17844], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): byte-list equality in TxFrame is reflexive for every list.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_txid_self_matches", "lines": [17846, 17853], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): when header TXID equals hash256(payload), txid_check always succeeds preserving the slice.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
-    "host_responsibilities": ["Future frame code must copy internal-order TXID bytes and verify header-vs-payload binding if receivers rely on it."],
-    "counterexample": {"description": "Hypothetical: a frame whose header TXID disagrees with double-SHA256(payload) has no receiver to detect the mismatch today.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "TXID computation in internal order is implemented for payloads, but the frame field, its placement and any header/payload binding are unimplemented.",
-    "confidence": "MEDIUM",
-    "risk": "Medium if framing is adopted by hosts without TXID binding (wrong-transaction substitution).",
-    "recommended_verification": ["Implement header TXID binding test: mismatched header TXID must reject (or be explicitly ignored by documented design)."],
+    "host_responsibilities": ["Reverse the returned 32-byte internal TXID only when formatting human display hex."],
+    "counterexample": {"description": "Distinguishing executed controls: mutating txid_stage2 is caught by MUTATION_CAUGHT bsv_brc12_frame_txid_mismatch_rejected; bypassing bytes_eq in consumer_core.mjs breaks client.mjs on frame-txid-mismatch (PASS control-bend-bypass-txid); 1-bit flipped header TXID rejects across Bend, CLI, C, and JS.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Internal-order 256-bit TXID emission and header-vs-payload double-SHA256 binding are implemented, proved with quantified mismatch/self-match laws, and verified across all surfaces including mutation and bypass controls.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Retain bsv_brc12_frame_txid_* proofs and control-bend-bypass-txid."],
     "related_brcs": [95],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   },
   {
     "brc": 12,
@@ -587,21 +628,25 @@
     "normative_strength": "DEFINITION",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format / Payload Length", "lines": [57, 87]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "UNIMPLEMENTED",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "BRC-12 raw transactions, checked (bsv-plan-raw-wire)", "lines": [10, 19], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "No BE u32 length field is read or written for this frame; payload delimitation in Bend protocols uses cursor remainders/prefix parsing instead.", "limitations": "Absence by grep (R020)."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def len_cap_go", "lines": [395, 458], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Reads/writes big-endian uint32 payload length at bytes 40-43, enforces local 16 MiB cap (ResourceLimitExceeded) before reading payload, slices exactly declared bytes (TruncatedPayload if short), rejects trailing bytes in exact mode (TrailingBytes), and returns exact leftover bytes in stream mode.", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_resource_limit_rejected", "lines": [17833, 17839], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): lengths above max_frame_payload reject with ResourceLimitExceeded before payload reads.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_exact_rejects_trailing", "lines": [17817, 17820], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc12_frame_exact_rejects_trailing): exact mode rejects any trailing bytes after the declared span.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_stream_preserves_leftover", "lines": [17822, 17826], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): stream mode preserves arbitrary unconsumed leftover bytes untouched.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": [],
-    "host_responsibilities": ["Future receivers must require remaining bytes == declared BE length (and payload parse consuming exactly that span)."],
-    "counterexample": {"description": "Hypothetical: a frame declaring length 200 with 199 payload bytes (or trailing bytes beyond the span) has no receiver to reject on length grounds today.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Unimplemented: no BE payload-length handling exists for the BRC-12 frame.",
-    "confidence": "MEDIUM",
-    "risk": "Length-confusion if hosts hand-roll framing without the exact-span check.",
-    "recommended_verification": ["Implement with short/long declared-length negative fixtures."],
+    "host_responsibilities": ["Choose exact mode for single-frame messages or stream mode for concatenated frame streams, and enforce transport-layer limits compatible with the 16 MiB Bend / 64 KiB consumer bridge caps."],
+    "counterexample": {"description": "Distinguishing executed cases: declared length +1 rejects TruncatedPayload; -1 rejects TrailingBytes in exact mode and TxidMismatch in stream mode; 0xFFFFFFFF rejects ResourceLimitExceeded without allocating; back-to-back wallet-signed frames split cleanly in stream mode; mutating slice_exact_go is caught by MUTATION_CAUGHT bsv_brc12_frame_exact_rejects_trailing.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "Big-endian uint32 payload length encoding, bounded pre-read capping, exact-span enforcement, and stream leftover preservation are implemented, proved, and exercised across Bend, CLI, C, JS, and bendbsv-wallet.",
+    "confidence": "HIGH",
+    "risk": "Low; local 16 MiB / 64 KiB caps are documented policy limits.",
+    "recommended_verification": ["Retain exact/stream/resource-limit laws and fixtures."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   },
   {
     "brc": 12,
@@ -610,20 +655,22 @@
     "normative_strength": "DEFINITION",
     "source": {"path": "ReferenceRepos/BRCs/transactions/0012.md", "sha256": "51d6ee22bd9781a3599b4100fe2b667e38cbfaad96f836efac82b7decdabe079", "section": "Wire Frame Format / Payload", "lines": [58, 91]},
     "nature": ["FORMALIZABLE"],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_bytes.bend", "symbol": "def deserialize_checked(+bs: +List<U32>)", "lines": [643, 644], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The payload format itself is fully implemented and exact (R001-R019); what is missing is only the 44-byte envelope that would delimit it (R020-R026). A host frame receiver could feed bytes 44..44+len to deserialize_checked unchanged.", "limitations": "Example frame in the pinned text (lines 95-108) elides payload bytes, so it is not an executable vector; no frame+payload integration test exists."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/tx_frame.bend", "symbol": "def parse_payload_done", "lines": [459, 542], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Slices the exact declared payload starting at byte 44, verifies header TXID binding, and parses the payload with TxBytes.deserialize_checked, wrapping any wire failure in BadPayload.", "limitations": "Checked under bend --check-only and executed via conformance/brc12/check.py."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc12_frame_bad_payload_propagates", "lines": [17855, 17859], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc12/proofs.py (PREFLIGHT PASSED): every TxWireError from payload parsing propagates as Fail{BadPayload{wire}}.", "limitations": "Lean --verdict kernel check not run in this task."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc12/check.py", "symbol": "BRC12_OK", "lines": [1, 397], "revision": "5fa36020eff13d3e3e15f364dc2c6ac79c3dc67d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc12/check.py (BRC12_OK): Wave-6 Track C 74-case BRC-12 frame suite (ESM), offline CLI tx-frame exact/stream (11 frame requests), public C bendbsv_tx_frame_* (35 shared cases + 65537-byte limit), public JS txFrame* + unmodified bendbsv-wallet local/companion framing & back-to-back stream decode, plus distinguishing controls (control-c-frame-bad-magic, control-bend-bypass-magic, control-bend-bypass-txid).", "limitations": "Offline synthetic transactions and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."}
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["Payload span is exactly the declared length."],
-    "host_responsibilities": ["Frame hosts must slice exactly the declared payload span before handing bytes to the raw parser."],
-    "counterexample": {"description": "Hypothetical: handing the whole frame (header+payload) to deserialize_checked misparses the header as version/counts; correct use requires the missing envelope slice.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Payload definition satisfied by the raw codec; envelope carriage unimplemented, so the frame-level requirement is only partially met.",
-    "confidence": "MEDIUM",
-    "risk": "Low until framing is adopted; then slice/binding correctness becomes critical.",
-    "recommended_verification": ["Add frame integration fixture: header + known raw payload round-trips through one entrypoint."],
+    "host_responsibilities": ["Run BRC-14 script execution and SPV/value validation separately after syntactic frame/raw decoding."],
+    "counterexample": {"description": "Distinguishing executed cases: nonminimal or trailing-byte raw payloads wrapped inside an otherwise valid 44-byte header (matching TXID and length) still fail with BadPayload (frame-bad-payload-nonminimal, frame-bad-payload-trailing); real bendbsv-wallet local & companion signed transactions roundtrip through encode -> stream -> exact decode and verify under OpenSSL.", "status": "hypothetical"},
+    "verdict": "SATISFIED",
+    "rationale": "The frame payload starting at byte 44 is delimited by the 44-byte header, TXID-bound, and parsed through the authoritative checked raw transaction codec across all surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Retain bad-payload propagation law, nonminimal/trailing framed payload vectors, and wallet signed-tx framing checks."],
     "related_brcs": [62, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.13"]
+    "beads": ["bsv-j64p", "bsv-j64p.13", "bsv-av1e.51", "bsv-av1e.29"]
   }
 ]
