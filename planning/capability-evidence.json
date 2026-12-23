@@ -2059,7 +2059,8 @@
       "title": "Simplified Payment Verification",
       "delivered_by": [
         "bsv-plan-spv",
-        "bsv-plan-spv-package-engine"
+        "bsv-plan-spv-package-engine",
+        "bsv-av1e.55"
       ],
       "clauses": [
         {
@@ -2323,6 +2324,22 @@
               "statement_sha256": "b0f8b3535bd7c132b42ecf4335e3eb6ef41a7f8442484b31b3b16325082df870",
               "statement_bytes": 1248,
               "proof_ref": "PROOF.bend:Laws.bsv_plan_proof_beef_untrusted_anchor_status"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_receipt_untrusted_anchor_rejected",
+              "scope": "validation",
+              "statement_sha256": "f703357ec1e024251e4482cec3d988f00f2592cdf53cd31220e4a8751467230e",
+              "statement_bytes": 480,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_receipt_known_assumed_rejected",
+              "scope": "validation",
+              "statement_sha256": "55e9bf19a5ffb5307a05781b7369e79ff8ae0a560842a68cc2a5ca9d9d6818d2",
+              "statement_bytes": 491,
+              "proof_ref": "PROOF.bend"
             }
           ],
           "assumptions": [
@@ -2729,6 +2746,78 @@
               "statement_sha256": "ba312ea0a52204d28a974439eccf193efd8a0ffd68005d5327cc7bc9317b1b5d",
               "statement_bytes": 682,
               "proof_ref": "PROOF.bend:Laws.bsv_plan_spv_receipt_terms_seq_count_mismatch_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_script_invalid_rejected",
+              "scope": "validation",
+              "statement_sha256": "68e20a1d464d6c4c312176e2ee7ef0627d1940fcaa8a388ee2c31dcfb31f00ea",
+              "statement_bytes": 377,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_script_budget_rejected",
+              "scope": "validation",
+              "statement_sha256": "e512846ad9135ea29a7cd15a226de08c6e7f2b76382be046dae5a3388805175a",
+              "statement_bytes": 347,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_unmined_fee_below_policy_rejected",
+              "scope": "validation",
+              "statement_sha256": "dad0587329e8a90d5c13d2d3ed00e96a6365a662ae94d963948e67d9e8260744",
+              "statement_bytes": 495,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_unmined_insufficient_value_rejected",
+              "scope": "validation",
+              "statement_sha256": "d4185add760e086487b5cf9d51e99e03a554a66f421d23eeea6d8dd6cf8aa3d3",
+              "statement_bytes": 487,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_finality_unspecified_rejected",
+              "scope": "validation",
+              "statement_sha256": "5ed2002823d22e42f88546e00014fb0f74974afb4f37c7a56275f6bb71e7ac81",
+              "statement_bytes": 378,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_finality_zero_locktime_always_final",
+              "scope": "validation",
+              "statement_sha256": "bc9204825946a050d85e223af3928c835e9f6f0d3cf57ee915f46e9b13425dcd",
+              "statement_bytes": 357,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_payment_empty_expectation_rejected",
+              "scope": "validation",
+              "statement_sha256": "508a6160e2249609167af5b2ed161ac0a41c839cccd22b133fb11b3d767423dd",
+              "statement_bytes": 374,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_payment_script_mismatch_rejected",
+              "scope": "validation",
+              "statement_sha256": "55dfd64c2dd62ffc7a4790a242772fe0dc08de6c16d77eac11ed67c3523cb969",
+              "statement_bytes": 393,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc67_payment_amount_short_rejected",
+              "scope": "validation",
+              "statement_sha256": "90a7c4273d578957e882ae52776b1a443b0c5e34840b7d0e4321bb2e13ecdcc5",
+              "statement_bytes": 402,
+              "proof_ref": "PROOF.bend"
             }
           ],
           "assumptions": [

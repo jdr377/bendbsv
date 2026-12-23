@@ -4,291 +4,1291 @@
   "requirement_id": "BRC-0067-R001",
   "requirement": "Simplified Payment Verification is defined without external reference so any client can ascertain validity of data from peers and identify tampered data (abstract/motivation).",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Abstract / Motivation", "lines": [3, 9]},
-  "nature": ["NON_FORMAL"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Abstract / Motivation",
+   "lines": [
+    3,
+    9
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
   "implementation_status": "NOT_APPLICABLE",
-  "evidence": [{"classification": "NO_EVIDENCE", "path": "ReferenceRepos/BRCs/transactions/0067.md", "symbol": "Simplified Payment Verification", "lines": [1, 5], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Purpose statement only; no assessable predicate.", "limitations": "Operative obligations are the numbered steps assessed in R003-R006."}],
-  "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
-  "assumptions": [], "host_responsibilities": [],
-  "counterexample": {"description": "Purpose prose has no executable predicate; tamper-identification is assessed via Steps 1-4, not here.", "status": "not_applicable"},
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "ReferenceRepos/BRCs/transactions/0067.md",
+    "symbol": "Simplified Payment Verification",
+    "lines": [
+     1,
+     5
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Purpose statement only; no assessable predicate.",
+    "limitations": "Operative obligations are the numbered steps assessed in R003-R006."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Purpose prose has no executable predicate; tamper-identification is assessed via Steps 1-4, not here.",
+   "status": "not_applicable"
+  },
   "verdict": "JUSTIFIED_DEFERRAL",
   "rationale": "Abstract and motivation are explanatory non-formal text with no independently assessable MUST; deferring them is justified and the deterministic steps are assessed separately below.",
-  "confidence": "HIGH", "risk": "Low: prose misread risk only if its language is mistaken for a complete verification algorithm.",
-  "recommended_verification": ["Assess Steps 1-4 and the section-level elaborations as the operative requirements."],
-  "related_brcs": [62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Low: prose misread risk only if its language is mistaken for a complete verification algorithm.",
+  "recommended_verification": [
+   "Assess Steps 1-4 and the section-level elaborations as the operative requirements."
+  ],
+  "related_brcs": [
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R002",
   "requirement": "Implementation-specific checks such as encoding errors or malformed transactions are essential but are not covered by BRC-67's definitive list.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Motivation (scope exclusion)", "lines": [11, 11]},
-  "nature": ["NON_FORMAL"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Motivation (scope exclusion)",
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
   "implementation_status": "NOT_APPLICABLE",
-  "evidence": [{"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "deserialize_checked", "lines": [506, 507], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Bend adds strict wire/malformed rejection beyond BRC-67 list (local policy).", "limitations": "Stricter rejection is not a BRC-67 violation and is not credited as BRC-67 evidence."}],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Malformed-input rejection is local stricter policy, explicitly outside BRC-67 scope."],
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "deserialize_checked",
+    "lines": [
+     506,
+     507
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend adds strict wire/malformed rejection beyond BRC-67 list (local policy).",
+    "limitations": "Stricter rejection is not a BRC-67 violation and is not credited as BRC-67 evidence."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "Malformed-input rejection is local stricter policy, explicitly outside BRC-67 scope."
+  ],
   "host_responsibilities": [],
-  "counterexample": {"description": "A transaction rejected only for malformed encoding does not violate BRC-67 because this clause scopes such checks out.", "status": "not_applicable"},
+  "counterexample": {
+   "description": "A transaction rejected only for malformed encoding does not violate BRC-67 because this clause scopes such checks out.",
+   "status": "not_applicable"
+  },
   "verdict": "JUSTIFIED_DEFERRAL",
   "rationale": "The clause is a substantive scope exclusion: BRC-67 neither requires nor forbids malformed-input checks, so no BRC-67 obligation attaches to Bend's stricter parsers.",
-  "confidence": "HIGH", "risk": "Low for BRC-67; interop risk if strictness rejects peer encodings other implementations accept is assessed under BRC-62.",
-  "recommended_verification": ["Keep malformed-input evidence labelled local policy / BRC-12/BRC-62, never as BRC-67 proof."],
-  "related_brcs": [12, 62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Low for BRC-67; interop risk if strictness rejects peer encodings other implementations accept is assessed under BRC-62.",
+  "recommended_verification": [
+   "Keep malformed-input evidence labelled local policy / BRC-12/BRC-62, never as BRC-67 proof."
+  ],
+  "related_brcs": [
+   12,
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R003",
   "requirement": "Step 1: script evaluation of each unlocking script on receipt of a transaction from a counterparty results in TRUE.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Verification Steps, step 1", "lines": [17, 17]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Verification Steps, step 1",
+   "lines": [
+    17,
+    17
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "verify_unmined", "lines": [328, 333], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Every unmined record (ancestors and subject) runs finality, value conservation and Script replay via verify_spend_scripts.", "limitations": "Mined (BumpAt) records are not script-replayed; a mined subject is rejected in strict receipt rather than replayed (see R013). Script flags/budget are caller policy."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/spv-package/fixtures.jsonl", "symbol": "spv-script-first-input-invalid", "lines": [12, 12], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Fixture expects ScriptInvalid/0/FalseFinalTop for a bad first-input script.", "limitations": "Present in repo; not executed in this audit (no expensive runs)."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "verify_unmined",
+    "lines": [
+     328,
+     333
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Every unmined record (ancestors and subject) runs finality, value conservation and Script replay via verify_spend_scripts.",
+    "limitations": "Mined (BumpAt) records are not script-replayed; a mined subject is rejected in strict receipt rather than replayed (see R013). Script flags/budget are caller policy."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+    "symbol": "spv-script-first-input-invalid",
+    "lines": [
+     12,
+     12
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Fixture expects ScriptInvalid/0/FalseFinalTop for a bad first-input script.",
+    "limitations": "Present in repo; not executed in this audit (no expensive runs)."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Caller supplies Script policy flags, per-script budget, finality context and trusted ChainView through PackagePolicy."],
-  "host_responsibilities": ["Supply authenticated ChainView/anchor and headers at required heights.", "Supply Script policy flags and work budget; unsupported/budget outcomes surface as typed errors, never success."],
-  "counterexample": {"description": "Distinguishing case: a mined ancestor whose own unlocking script would fail local replay is accepted as a funding source by inclusion alone (its outputs fund the child whose spend is replayed); plausible but not proven harmful because mined inclusion is the BRC-62 marking rule.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Caller supplies Script policy flags, per-script budget, finality context and trusted ChainView through PackagePolicy."
+  ],
+  "host_responsibilities": [
+   "Supply authenticated ChainView/anchor and headers at required heights.",
+   "Supply Script policy flags and work budget; unsupported/budget outcomes surface as typed errors, never success."
+  ],
+  "counterexample": {
+   "description": "Distinguishing case: a mined ancestor whose own unlocking script would fail local replay is accepted as a funding source by inclusion alone (its outputs fund the child whose spend is replayed); plausible but not proven harmful because mined inclusion is the BRC-62 marking rule.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "Unmined subject and ancestors are script-replayed input-by-input with sig context; coverage stops at mined records and strict receipt rejects mined subjects instead of replaying them, so Step 1 is not literally met for every input of an already-mined subject.",
-  "confidence": "MEDIUM", "risk": "Medium: trusting inclusion for mined ancestors is the spec's SPV model, but a caller expecting literal replay of all inputs will not get it.",
-  "recommended_verification": ["Full-width fixture with a mined ancestor carrying a deliberately invalid unlocking script, expecting inclusion-only acceptance to be documented as the scoped semantics.", "Keep strict-receipt mined-subject rejection fail-closed in CLI/consumer mappings."],
-  "related_brcs": [62, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Medium: trusting inclusion for mined ancestors is the spec's SPV model, but a caller expecting literal replay of all inputs will not get it.",
+  "recommended_verification": [
+   "Full-width fixture with a mined ancestor carrying a deliberately invalid unlocking script, expecting inclusion-only acceptance to be documented as the scoped semantics.",
+   "Keep strict-receipt mined-subject rejection fail-closed in CLI/consumer mappings."
+  ],
+  "related_brcs": [
+   62,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R004",
   "requirement": "Step 2: the sum of satoshis-in must be greater than the sum of satoshis-out for the received transaction.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Verification Steps, step 2", "lines": [19, 19]},
-  "nature": ["FORMALIZABLE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Verification Steps, step 2",
+   "lines": [
+    19,
+    19
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "check_receipt_subject", "lines": [671, 676], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Unmined subject fee (computed by validate_spend as in-out) must compare GT zero; aggregate ancestor fees do not substitute.", "limitations": "Checked-sum/nonnegativity is in validate.bend; fee positivity is exact for the subject, ancestors use caller minimum_tx_fee."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_spv_receipt_zero_subject_fee_rejected", "lines": [13646, 13652], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Quantified law: zero subject fee rejects for all txid/tx/total/terms/allow_mined.", "limitations": "Law statement inspected only; proof not re-run in this audit."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/spv-package/fixtures.jsonl", "symbol": "spv-zero-fee-subject-receipt-reject", "lines": [20, 20], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Zero-fee subject rejects SubjectFeeNotPositive; one-sat subject accepted at line 21.", "limitations": "Fixture present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "check_receipt_subject",
+    "lines": [
+     671,
+     676
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Unmined subject fee (computed by validate_spend as in-out) must compare GT zero; aggregate ancestor fees do not substitute.",
+    "limitations": "Checked-sum/nonnegativity is in validate.bend; fee positivity is exact for the subject, ancestors use caller minimum_tx_fee."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_spv_receipt_zero_subject_fee_rejected",
+    "lines": [
+     13646,
+     13652
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified law: zero subject fee rejects for all txid/tx/total/terms/allow_mined.",
+    "limitations": "Law statement inspected only; proof not re-run in this audit."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+    "symbol": "spv-zero-fee-subject-receipt-reject",
+    "lines": [
+     20,
+     20
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Zero-fee subject rejects SubjectFeeNotPositive; one-sat subject accepted at line 21.",
+    "limitations": "Fixture present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Source output amounts come from the verified in-package ancestors; caller agreement (known set) is never used by the SPV package verifier."],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Source output amounts come from the verified in-package ancestors; caller agreement (known set) is never used by the SPV package verifier."
+  ],
   "host_responsibilities": [],
-  "counterexample": {"description": "Distinguishing case handled: ancestor fees positive but subject fee zero rejects (spv-pos-ancestor-zero-subject-receipt-reject); overdrawn subject rejects InsufficientInputValue via validate_spend.", "status": "not_applicable"},
+  "counterexample": {
+   "description": "Distinguishing case handled: ancestor fees positive but subject fee zero rejects (spv-pos-ancestor-zero-subject-receipt-reject); overdrawn subject rejects InsufficientInputValue via validate_spend.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "Strict receipt enforces subject in>out exactly (fee>0) in addition to per-record conservation and checked sums; generic package mode allowing zero fee is a separately-named profile and CLI defaults to the receipt profile.",
-  "confidence": "MEDIUM", "risk": "Low-medium: callers using generic verifySpv instead of the receipt profile get no subject-positivity guarantee.",
-  "recommended_verification": ["Retain zero-fee and ancestor-fee fixtures as negative controls for every receipt surface."],
-  "related_brcs": [62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Low-medium: callers using generic verifySpv instead of the receipt profile get no subject-positivity guarantee.",
+  "recommended_verification": [
+   "Retain zero-fee and ancestor-fee fixtures as negative controls for every receipt surface."
+  ],
+  "related_brcs": [
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R005",
   "requirement": "Step 3: each input must be associated with a Merkle path to a block.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Verification Steps, step 3", "lines": [21, 21]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Verification Steps, step 3",
+   "lines": [
+    21,
+    21
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "graph_bump.find", "lines": [399, 411], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "BumpAt record requires bumps[i] in range, a marked level-0 leaf equal to the computed txid, BUMP validation and trusted-anchor SPV resolution; NoBump records must resolve inputs to earlier records.", "limitations": "A mined subject itself is rejected by strict receipt (R013); this step is fully exercised for ancestors of an unmined subject."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv.bend", "symbol": "bind_root", "lines": [474, 475], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Computed BUMP root is bound to the header at the BUMP's exact height (base+offset); wrong/missing height fails.", "limitations": "Header chain/anchor supplied by host; best-chain selection is host responsibility."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_validate.bend",
+    "symbol": "graph_bump.find",
+    "lines": [
+     399,
+     411
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "BumpAt record requires bumps[i] in range, a marked level-0 leaf equal to the computed txid, BUMP validation and trusted-anchor SPV resolution; NoBump records must resolve inputs to earlier records.",
+    "limitations": "A mined subject itself is rejected by strict receipt (R013); this step is fully exercised for ancestors of an unmined subject."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv.bend",
+    "symbol": "bind_root",
+    "lines": [
+     474,
+     475
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Computed BUMP root is bound to the header at the BUMP's exact height (base+offset); wrong/missing height fails.",
+    "limitations": "Header chain/anchor supplied by host; best-chain selection is host responsibility."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Host supplies a trusted anchor and headers covering every BUMP height (required_header_heights)."],
-  "host_responsibilities": ["Provide authenticated headers/anchor at all required heights and establish best-chain membership.", "Treat UntrustedAnchor/UnknownHeight as failure, never success."],
-  "counterexample": {"description": "Distinguishing cases present as fixtures: correct root at wrong height rejects UnknownHeight/RootMismatch (spv-payment-wrong-height-*), wrong anchor rejects AnchorMismatch, no anchor rejects UntrustedAnchor; not executed in this audit.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Host supplies a trusted anchor and headers covering every BUMP height (required_header_heights)."
+  ],
+  "host_responsibilities": [
+   "Provide authenticated headers/anchor at all required heights and establish best-chain membership.",
+   "Treat UntrustedAnchor/UnknownHeight as failure, never success."
+  ],
+  "counterexample": {
+   "description": "Distinguishing cases present as fixtures: correct root at wrong height rejects UnknownHeight/RootMismatch (spv-payment-wrong-height-*), wrong anchor rejects AnchorMismatch, no anchor rejects UntrustedAnchor; not executed in this audit.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "For an unmined subject every input chain terminates at a BUMP-anchored mined ancestor checked against trusted headers at the exact height; the mined-subject path is scoped out of strict receipt, hence PARTIAL rather than SATISFIED for Step 3 read literally over all receipts.",
-  "confidence": "MEDIUM", "risk": "Medium: security rests entirely on host anchor/header authenticity; Bend cannot establish longest-chain membership by itself.",
-  "recommended_verification": ["Retain wrong-height/other-block-root, wrong-anchor and no-anchor fixtures as negative controls on all surfaces."],
-  "related_brcs": [62, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Medium: security rests entirely on host anchor/header authenticity; Bend cannot establish longest-chain membership by itself.",
+  "recommended_verification": [
+   "Retain wrong-height/other-block-root, wrong-anchor and no-anchor fixtures as negative controls on all surfaces."
+  ],
+  "related_brcs": [
+   62,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R006",
   "requirement": "Step 4: nLocktime and nSequence of each input are set to the expected values on receipt.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Verification Steps, step 4", "lines": [23, 23]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Verification Steps, step 4",
+   "lines": [
+    23,
+    23
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "check_payment_terms", "lines": [636, 641], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Subject locktime must equal expected; sequences must be all-final or exact ordered list with exact count.", "limitations": "Terms are enforced on the subject only; unmined ancestors get consensus finality (check_finality), not the caller's payment terms."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_spv_receipt_terms_locktime_mismatch_rejected", "lines": [13675, 13683], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Quantified locktime-mismatch rejection; sequence-count law at LAWS.bend 13687-13696.", "limitations": "Statements inspected only; proofs not re-run in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "check_payment_terms",
+    "lines": [
+     636,
+     641
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Subject locktime must equal expected; sequences must be all-final or exact ordered list with exact count.",
+    "limitations": "Terms are enforced on the subject only; unmined ancestors get consensus finality (check_finality), not the caller's payment terms."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_spv_receipt_terms_locktime_mismatch_rejected",
+    "lines": [
+     13675,
+     13683
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Quantified locktime-mismatch rejection; sequence-count law at LAWS.bend 13687-13696.",
+    "limitations": "Statements inspected only; proofs not re-run in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Caller supplies the expected PaymentTerms; default is locktime 0 with all-final sequences (see R012)."],
-  "host_responsibilities": ["Supply expected locktime/sequences for the payment being received.", "Supply authenticated finality height/MTP when a non-final subject is expected, else MissingFinalityContext fails closed."],
-  "counterexample": {"description": "An ancestor with non-default locktime/sequence that is final at the supplied context is accepted without the subject's payment terms; this is the documented subject-scope gap, not a demonstrated false payment.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Caller supplies the expected PaymentTerms; default is locktime 0 with all-final sequences (see R012)."
+  ],
+  "host_responsibilities": [
+   "Supply expected locktime/sequences for the payment being received.",
+   "Supply authenticated finality height/MTP when a non-final subject is expected, else MissingFinalityContext fails closed."
+  ],
+  "counterexample": {
+   "description": "An ancestor with non-default locktime/sequence that is final at the supplied context is accepted without the subject's payment terms; this is the documented subject-scope gap, not a demonstrated false payment.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "Subject terms are enforced exactly (including ordered sequence count and later-input mismatches in fixtures), but 'each input' is read as subject inputs in the receipt profile; ancestors receive only consensus finality checks.",
-  "confidence": "MEDIUM", "risk": "Medium-low: a counterparty could nuisance-anchor ancestors with odd final sequences, but subject validity and finality are still enforced.",
-  "recommended_verification": ["Document subject-only terms scope at every receipt API; add fixture pinning ancestor non-default-but-final acceptance if that scope is intended."],
-  "related_brcs": [62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Medium-low: a counterparty could nuisance-anchor ancestors with odd final sequences, but subject validity and finality are still enforced.",
+  "recommended_verification": [
+   "Document subject-only terms scope at every receipt API; add fixture pinning ancestor non-default-but-final acceptance if that scope is intended."
+  ],
+  "related_brcs": [
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R007",
   "requirement": "Script evaluation concatenates each unlocking script with the previous locking script, runs the interpreter, and requires a truthy value left on the stack; otherwise the UTXO has not been unlocked.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Script Evaluation", "lines": [28, 28]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Script Evaluation",
+   "lines": [
+    28,
+    28
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "script_eval", "lines": [221, 225], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Interpreter.evaluate_script runs parsed unlocking then locking instructions with a SigContext binding version/locktime/all inputs+outputs/input index/locking script/amount; only Engine.Verified yields Done.", "limitations": "Applies to unmined records only (see R003); budget/flags are caller policy and unsupported opcodes fail closed as ScriptUnsupported."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/spv-package/fixtures.jsonl", "symbol": "spv-script-second-input-invalid", "lines": [13, 13], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Second-input script failure rejects with ScriptInvalid/1, showing per-input (not first-input-only) evaluation.", "limitations": "Fixture present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "script_eval",
+    "lines": [
+     221,
+     225
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Interpreter.evaluate_script runs parsed unlocking then locking instructions with a SigContext binding version/locktime/all inputs+outputs/input index/locking script/amount; only Engine.Verified yields Done.",
+    "limitations": "Applies to unmined records only (see R003); budget/flags are caller policy and unsupported opcodes fail closed as ScriptUnsupported."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+    "symbol": "spv-script-second-input-invalid",
+    "lines": [
+     13,
+     13
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Second-input script failure rejects with ScriptInvalid/1, showing per-input (not first-input-only) evaluation.",
+    "limitations": "Fixture present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Locking script and amount for each input come from the resolved source output in the verified prefix."],
-  "host_responsibilities": ["Choose Script policy flags (e.g. chronicle/low-s/null-dummy) and budget per script."],
-  "counterexample": {"description": "Valid signature for the wrong input index or substituted locking script fails because SigContext binds index, amount and locking script; fixtures spv-signed-output-mismatch/spv-parent-locking-mismatch cover variants (unexecuted here).", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Locking script and amount for each input come from the resolved source output in the verified prefix."
+  ],
+  "host_responsibilities": [
+   "Choose Script policy flags (e.g. chronicle/low-s/null-dummy) and budget per script."
+  ],
+  "counterexample": {
+   "description": "Valid signature for the wrong input index or substituted locking script fails because SigContext binds index, amount and locking script; fixtures spv-signed-output-mismatch/spv-parent-locking-mismatch cover variants (unexecuted here).",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "The mechanism matches the clause for every replayed (unmined) input including truthy-terminal enforcement; mined records bypass replay by the BRC-62 inclusion rule, so the literal 'each unlocking script' reading is only partially met.",
-  "confidence": "MEDIUM", "risk": "Medium: interpreter-policy differences (flags/budget) can change accept/reject outcomes between peers.",
-  "recommended_verification": ["Differential Script fixtures across policy flags; keep budget-exceeded as a distinct non-success outcome."],
-  "related_brcs": [62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Medium: interpreter-policy differences (flags/budget) can change accept/reject outcomes between peers.",
+  "recommended_verification": [
+   "Differential Script fixtures across policy flags; keep budget-exceeded as a distinct non-success outcome."
+  ],
+  "related_brcs": [
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R008",
   "requirement": "Fees are derived from previous-transaction amounts, compared with transaction size to give a sats/byte rate against the well-known acceptable rate; at publishing the check could simply be sumInputAmounts > sumOutputAmounts.",
   "normative_strength": "AMBIGUOUS",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Check Fees", "lines": [32, 36]},
-  "nature": ["HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Check Fees",
+   "lines": [
+    32,
+    36
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "AMBIGUOUS_SPECIFICATION"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "verify_unmined.values", "lines": [312, 319], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Each unmined record's fee (in-out) must be >= caller minimum_tx_fee (absolute satoshis); subject additionally >0 (R004).", "limitations": "No per-byte rate computation anywhere in the package verifier; size-aware rate is entirely caller-side minimum_tx_fee choice."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/spv-package/fixtures.jsonl", "symbol": "spv-subject-below-caller-floor-receipt-reject", "lines": [22, 22], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Subject below caller floor rejects FeeBelowPolicy even when fee>0.", "limitations": "Fixture present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "verify_unmined.values",
+    "lines": [
+     312,
+     319
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Each unmined record's fee (in-out) must be >= caller minimum_tx_fee (absolute satoshis); subject additionally >0 (R004).",
+    "limitations": "No per-byte rate computation anywhere in the package verifier; size-aware rate is entirely caller-side minimum_tx_fee choice."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+    "symbol": "spv-subject-below-caller-floor-receipt-reject",
+    "lines": [
+     22,
+     22
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Subject below caller floor rejects FeeBelowPolicy even when fee>0.",
+    "limitations": "Fixture present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["The acceptable rate is time-varying external knowledge (services publish it), so Bend treats it as a caller policy input, not a constant."],
-  "host_responsibilities": ["Set minimum_tx_fee (or pre-check a sats/byte rate) appropriate to current network policy and transaction size.", "Do not treat fee>0 alone as evidence of an acceptable rate."],
-  "counterexample": {"description": "With minimum_tx_fee=0 a very large transaction paying a 1-sat subject fee passes positivity and the absolute floor; no size term exists to reject it, contradicting the rate sentence read strictly (the '> simply' sentence makes this ambiguous, hence hypothetical not VIOLATED).", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "The acceptable rate is time-varying external knowledge (services publish it), so Bend treats it as a caller policy input, not a constant."
+  ],
+  "host_responsibilities": [
+   "Set minimum_tx_fee (or pre-check a sats/byte rate) appropriate to current network policy and transaction size.",
+   "Do not treat fee>0 alone as evidence of an acceptable rate."
+  ],
+  "counterexample": {
+   "description": "With minimum_tx_fee=0 a very large transaction paying a 1-sat subject fee passes positivity and the absolute floor; no size term exists to reject it, contradicting the rate sentence read strictly (the '> simply' sentence makes this ambiguous, hence hypothetical not VIOLATED).",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "The simplified check stated in the text (strict >) is implemented and strengthened by an absolute caller floor, but the sats/byte rate comparison is not computed in Bend; it is delegated to host policy, matching the library's declared fee-rate host obligation.",
-  "confidence": "MEDIUM", "risk": "Medium: underpriced large transactions may be accepted as valid receipts though miners may not relay/mine them promptly.",
-  "recommended_verification": ["Add a size-aware rate helper or host-contract fixture: large tx with 1-sat fee must be labelled FeeBelowPolicy when the host rate requires more.", "Document that minimum_tx_fee is absolute, not per-byte, in consumer APIs."],
-  "related_brcs": [62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Medium: underpriced large transactions may be accepted as valid receipts though miners may not relay/mine them promptly.",
+  "recommended_verification": [
+   "Add a size-aware rate helper or host-contract fixture: large tx with 1-sat fee must be labelled FeeBelowPolicy when the host rate requires more.",
+   "Document that minimum_tx_fee is absolute, not per-byte, in consumer APIs."
+  ],
+  "related_brcs": [
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R009",
   "requirement": "If all inputs come from transactions mined in a block, the associated Merkle path leads that txid to a Merkle root.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Merkle Path (mined case)", "lines": [40, 40]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Merkle Path (mined case)",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv.bend", "symbol": "spv_verify_pow", "lines": [664, 665], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "BUMP validation folds marked leaves to one root; root+height bind to a header whose declared PoW target is checked for every supplied header.", "limitations": "Network difficulty parameters and best-chain choice remain host adapter duties (module header)."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/spv-package/fixtures.jsonl", "symbol": "spv-bump-sibling-mismatch", "lines": [9, 9], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Corrupted BUMP sibling rejects RootMismatch.", "limitations": "Fixture present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv.bend",
+    "symbol": "spv_verify_pow",
+    "lines": [
+     664,
+     665
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "BUMP validation folds marked leaves to one root; root+height bind to a header whose declared PoW target is checked for every supplied header.",
+    "limitations": "Network difficulty parameters and best-chain choice remain host adapter duties (module header)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+    "symbol": "spv-bump-sibling-mismatch",
+    "lines": [
+     9,
+     9
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Corrupted BUMP sibling rejects RootMismatch.",
+    "limitations": "Fixture present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["BUMP uses the BRC-74 compound-path model; header at the BUMP height is supplied by the host."],
-  "host_responsibilities": ["Supply the header view; required_header_heights enumerates the needed heights."],
-  "counterexample": {"description": "Correct-root/wrong-height binding fails (UnknownHeight or RootMismatch at the other header); sibling-corruption fixture covers the root-fold side. No static contradiction found.", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "BUMP uses the BRC-74 compound-path model; header at the BUMP height is supplied by the host."
+  ],
+  "host_responsibilities": [
+   "Supply the header view; required_header_heights enumerates the needed heights."
+  ],
+  "counterexample": {
+   "description": "Correct-root/wrong-height binding fails (UnknownHeight or RootMismatch at the other header); sibling-corruption fixture covers the root-fold side. No static contradiction found.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "Mined inclusion is proved by folding the BUMP to a root and binding root and exact height to a PoW-checked header under a trusted anchor; untrusted anchors yield UntrustedAnchor, never Verified.",
-  "confidence": "MEDIUM", "risk": "Low-medium: correctness depends on host anchor authenticity, which is explicitly out of Bend's trust boundary.",
-  "recommended_verification": ["Keep sibling/root/height/anchor negative fixtures in the gate for CLI and consumer surfaces."],
-  "related_brcs": [62, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Low-medium: correctness depends on host anchor authenticity, which is explicitly out of Bend's trust boundary.",
+  "recommended_verification": [
+   "Keep sibling/root/height/anchor negative fixtures in the gate for CLI and consumer surfaces."
+  ],
+  "related_brcs": [
+   62,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R010",
   "requirement": "If some inputs are not in a block, previous transaction data must be included and history followed until all inputs come from mined transactions; the universal rule is to prove all inputs come from legitimate transactions.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Merkle Path (unmined ancestry)", "lines": [40, 40]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Merkle Path (unmined ancestry)",
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "resolve_inputs", "lines": [331, 332], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "NoBump record inputs must resolve to earlier in-package records (prefix rule) with in-range vout; the SPV package passes an empty known set so caller agreement cannot substitute for a raw parent.", "limitations": "Graph layer alone accepts caller-known agreements; the reachable SPV/receipt path passes Nil{} known (verify_beef_v2_receipt) and rejects GraphKnownAssumed."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/spv-package/fixtures.jsonl", "symbol": "spv-multi-hop-beef-v1", "lines": [2, 2], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Multi-hop unmined chain terminating at a mined ancestor verifies with total fee 500 (V2 twin at line 1).", "limitations": "Fixture present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_validate.bend",
+    "symbol": "resolve_inputs",
+    "lines": [
+     331,
+     332
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "NoBump record inputs must resolve to earlier in-package records (prefix rule) with in-range vout; the SPV package passes an empty known set so caller agreement cannot substitute for a raw parent.",
+    "limitations": "Graph layer alone accepts caller-known agreements; the reachable SPV/receipt path passes Nil{} known (verify_beef_v2_receipt) and rejects GraphKnownAssumed."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+    "symbol": "spv-multi-hop-beef-v1",
+    "lines": [
+     2,
+     2
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Multi-hop unmined chain terminating at a mined ancestor verifies with total fee 500 (V2 twin at line 1).",
+    "limitations": "Fixture present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Package is in dependency (prefix) order; forward/self references reject as MissingDependency."],
-  "host_responsibilities": ["Provide the complete ancestry package; Bend fails closed (MissingParentOutput) when a parent output is absent or txid-only."],
-  "counterexample": {"description": "A txid-only parent or missing ancestor rejects MissingParentOutput in the package verifier (fixture spv-parent-txid-only); a forged parent txid inside a BUMP rejects BumpMissingTxid (spv-parent-amount-mismatch).", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Package is in dependency (prefix) order; forward/self references reject as MissingDependency."
+  ],
+  "host_responsibilities": [
+   "Provide the complete ancestry package; Bend fails closed (MissingParentOutput) when a parent output is absent or txid-only."
+  ],
+  "counterexample": {
+   "description": "A txid-only parent or missing ancestor rejects MissingParentOutput in the package verifier (fixture spv-parent-txid-only); a forged parent txid inside a BUMP rejects BumpMissingTxid (spv-parent-amount-mismatch).",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "Ancestry is followed record-by-record in prefix order until BUMP-anchored mined roots, with raw source outputs required for every unmined spend; agreement shortcuts are rejected on the receipt path.",
-  "confidence": "MEDIUM", "risk": "Low-medium: completeness depends on sender including full ancestry; receiver fails closed rather than accepting partial history.",
-  "recommended_verification": ["Retain txid-only-parent, forward-reference and missing-ancestor negative fixtures."],
-  "related_brcs": [62, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Low-medium: completeness depends on sender including full ancestry; receiver fails closed rather than accepting partial history.",
+  "recommended_verification": [
+   "Retain txid-only-parent, forward-reference and missing-ancestor negative fixtures."
+  ],
+  "related_brcs": [
+   62,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R011",
   "requirement": "In a long offline chain each new transaction appends to the SPV data so all prior ancestry propagates to counterparties until broadcast; large payloads are expected only with many offline transactions.",
   "normative_strength": "AMBIGUOUS",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Merkle Path (offline chains)", "lines": [42, 42]},
-  "nature": ["NON_FORMAL", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Merkle Path (offline chains)",
+   "lines": [
+    42,
+    42
+   ]
+  },
+  "nature": [
+   "NON_FORMAL",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_ops.bend", "symbol": "sort_records", "lines": [386, 387], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Merge topologically orders in-package parents before children and dedups shared ancestors, supporting offline chain accumulation.", "limitations": "No offline-broadcast or long-chain growth fixture was inspected; propagation across peers/devices is host behaviour."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_ops.bend",
+    "symbol": "sort_records",
+    "lines": [
+     386,
+     387
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Merge topologically orders in-package parents before children and dedups shared ancestors, supporting offline chain accumulation.",
+    "limitations": "No offline-broadcast or long-chain growth fixture was inspected; propagation across peers/devices is host behaviour."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
-  "assumptions": ["Peers/hosts retain and forward ancestry; Bend only validates/merges packages it is given."],
-  "host_responsibilities": ["Retain ancestry, append new transactions, and propagate the full package until broadcast."],
-  "counterexample": {"description": "An offline chain whose intermediate transaction is dropped by a host would reject MissingParentOutput; whether hosts retain ancestry is untested host behaviour, hence hypothetical.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "UNVERIFIED",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "Peers/hosts retain and forward ancestry; Bend only validates/merges packages it is given."
+  ],
+  "host_responsibilities": [
+   "Retain ancestry, append new transactions, and propagate the full package until broadcast."
+  ],
+  "counterexample": {
+   "description": "An offline chain whose intermediate transaction is dropped by a host would reject MissingParentOutput; whether hosts retain ancestry is untested host behaviour, hence hypothetical.",
+   "status": "hypothetical"
+  },
   "verdict": "INDETERMINATE",
   "rationale": "The sentence is a descriptive expectation about offline usage, not a checkable MUST; Bend's merge/ancestry machinery supports it, but no evidence inspected shows end-to-end offline propagation, so the outcome is indeterminate rather than satisfied.",
-  "confidence": "LOW", "risk": "Medium operational risk: ancestry loss offline breaks receipt verification (fail-closed, so no false acceptance).",
-  "recommended_verification": ["Host-level offline-chain test: build N-deep unmined chain via merge, verify receipt at the end, drop one ancestor and expect rejection."],
-  "related_brcs": [62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "MEDIUM",
+  "risk": "Medium operational risk: ancestry loss offline breaks receipt verification (fail-closed, so no false acceptance).",
+  "recommended_verification": [
+   "Host-level offline-chain test: build N-deep unmined chain via merge, verify receipt at the end, drop one ancestor and expect rejection."
+  ],
+  "related_brcs": [
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R012",
   "requirement": "The nLocktime default is 0x00000000 and the nSequence default is 0xFFFFFFFF; non-default values impose a nuanced condition on the transaction.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Locktime and Sequence", "lines": [49, 49]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Locktime and Sequence",
+   "lines": [
+    49,
+    49
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "default_payment_terms", "lines": [104, 105], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Defaults are PaymentTerms{0, AllFinalSequences{}}; AllFinalSequences requires every subject sequence == 4294967295 (terms.check_all_final). Wallet internalize uses these defaults.", "limitations": "Non-default expected terms are caller/profile supplied; finality context is required for non-final transactions."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "cli/verify.mjs", "symbol": "parsePaymentTerms", "lines": [305, 307], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "CLI defaults absent payment_terms to locktime 0 and all-final sequences.", "limitations": "JS parsing inspected only; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "default_payment_terms",
+    "lines": [
+     104,
+     105
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Defaults are PaymentTerms{0, AllFinalSequences{}}; AllFinalSequences requires every subject sequence == 4294967295 (terms.check_all_final). Wallet internalize uses these defaults.",
+    "limitations": "Non-default expected terms are caller/profile supplied; finality context is required for non-final transactions."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "cli/verify.mjs",
+    "symbol": "parsePaymentTerms",
+    "lines": [
+     305,
+     307
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "CLI defaults absent payment_terms to locktime 0 and all-final sequences.",
+    "limitations": "JS parsing inspected only; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Expected terms are known to the receiving host (invoice/order terms)."],
-  "host_responsibilities": ["Supply expected terms or accept the defaults explicitly; supply finality context for non-default locktimes."],
-  "counterexample": {"description": "A default-terms receipt whose subject has locktime!=0 or a non-final sequence rejects (fixtures spv-terms-wrong-locktime-allfinal-reject line 33, spv-terms-wrong-later-sequence-reject line 34); matching non-default terms accept (line 28).", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Expected terms are known to the receiving host (invoice/order terms)."
+  ],
+  "host_responsibilities": [
+   "Supply expected terms or accept the defaults explicitly; supply finality context for non-default locktimes."
+  ],
+  "counterexample": {
+   "description": "A default-terms receipt whose subject has locktime!=0 or a non-final sequence rejects (fixtures spv-terms-wrong-locktime-allfinal-reject line 33, spv-terms-wrong-later-sequence-reject line 34); matching non-default terms accept (line 28).",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "Both the Bend default terms and every CLI/consumer default (locktime 0, all-final sequences) implement the stated defaults, with explicit exact-term overrides for nuanced non-default conditions.",
-  "confidence": "MEDIUM", "risk": "Low: default-profile misuse (accepting defaults when a non-default was agreed) is a host configuration error Bend cannot detect.",
-  "recommended_verification": ["Keep defaults-ok, wrong-locktime, wrong-sequence and nondefault-matching fixtures as controls."],
-  "related_brcs": [62],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "Low: default-profile misuse (accepting defaults when a non-default was agreed) is a host configuration error Bend cannot detect.",
+  "recommended_verification": [
+   "Keep defaults-ok, wrong-locktime, wrong-sequence and nondefault-matching fixtures as controls."
+  ],
+  "related_brcs": [
+   62
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  },
  {
   "brc": 67,
   "requirement_id": "BRC-0067-R013",
   "requirement": "Receipt acceptance must bind to the intended subject transaction and (for payment acceptance) its outputs/amounts, and must distinguish mined from unmined subjects without treating inclusion alone as spend verification.",
   "normative_strength": "AMBIGUOUS",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0067.md", "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232", "section": "Verification Steps (receipt of a transaction from a counterparty) + Merkle Path universal rule", "lines": [15, 40]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0067.md",
+   "sha256": "2cb62d70c5e63b16ffad2f97b00597e2856a6c4d9355d4d543948be8dd88f232",
+   "section": "Verification Steps (receipt of a transaction from a counterparty) + Merkle Path universal rule",
+   "lines": [
+    15,
+    40
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "verify_payment_outputs", "lines": [964, 969], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Payment profile: each expected output must match a distinct subject output with exact locking-script bytes and amount >= expected; empty expectation rejects; one output cannot satisfy two lines (consume_matching_output).", "limitations": "BRC-67 text itself never names expected-output matching (that is the BRC-9 step-12 profile); receipt-only profile performs no output check by design."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "finalize_receipt_atomic", "lines": [756, 765], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Atomic subject is matched by txid (matched_subject); fee/terms checked on that subject. Bare-BEEF subject is positional (last record, finalize_receipt_beef). Mined subject: strict profile rejects MinedSubjectMissingSpendEvidence; allow_mined returns the distinct ConfirmedInclusionVerified without fee/terms/script replay.", "limitations": "Bare BEEF has no explicit subject field, so an appended later record becomes the positional subject; callers must compare the returned txid / use Atomic BEEF. Wallet internalize deliberately accepts ConfirmedInclusionVerified as its scoped confirmed path."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "verify_payment_outputs",
+    "lines": [
+     964,
+     969
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Payment profile: each expected output must match a distinct subject output with exact locking-script bytes and amount >= expected; empty expectation rejects; one output cannot satisfy two lines (consume_matching_output).",
+    "limitations": "BRC-67 text itself never names expected-output matching (that is the BRC-9 step-12 profile); receipt-only profile performs no output check by design."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "finalize_receipt_atomic",
+    "lines": [
+     756,
+     765
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Atomic subject is matched by txid (matched_subject); fee/terms checked on that subject. Bare-BEEF subject is positional (last record, finalize_receipt_beef). Mined subject: strict profile rejects MinedSubjectMissingSpendEvidence; allow_mined returns the distinct ConfirmedInclusionVerified without fee/terms/script replay.",
+    "limitations": "Bare BEEF has no explicit subject field, so an appended later record becomes the positional subject; callers must compare the returned txid / use Atomic BEEF. Wallet internalize deliberately accepts ConfirmedInclusionVerified as its scoped confirmed path."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/check.py",
+    "symbol": "BRC67_OK",
+    "lines": [
+     1,
+     768
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/check.py (BRC67_OK): verified pinned 0067.md SHA-256; all 67 retained compiled Bend spv-package fixtures (+ altered-expectation control); offline CLI op=spv-spend across brc67-receipt and brc9-payment profiles (21 requests + forbidden-want control); public C libbendbsv (33 cases incl. 131073-byte limits) and public JS @bendbsv/core (31 shared independent-oracle cases covering non-signature Scripts, 2-input 2nd-bad-sig, work budget, 1-sat vs 0-sat & ancestor-fee vs policy-floor, 4-tx offline chain, strict mined rejection, default & custom PaymentTerms + finality, and verifyReceipt vs verifyPayment); unmodified bendbsv-wallet afea188 2-tx & offline 3-tx spend verification; and distinguishing controls (control-c-rcpt-zero-fee, control-bend-bypass-rcpt-pos-fee, control-bend-bypass-rcpt-locktime).",
+    "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc67/proofs.py",
+    "symbol": "BRC67_PROOFS_OK",
+    "lines": [
+     1,
+     156
+    ],
+    "revision": "2aee692a5cf328c64676bef6ce199e9b648419c9",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc67/proofs.py on clean 2aee692 archive: PREFLIGHT PASSED (3 groups) across bsv_brc67_, bsv_plan_spv_receipt_, bsv_plan_spv_package_script_verified_terminal, plus 4 type-correct mutations caught in pkgs/merkle/spv_package.bend (zero subject fee, locktime mismatch, minimum_tx_fee floor, underpaid payment output).",
+    "limitations": "Targeted BRC-67 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Payment-accepting callers use the payment profile with ExpectedOutputs, or independently check the returned subject txid and outputs.", "Atomic BEEF (BRC-95) is used when explicit subject binding is required."],
-  "host_responsibilities": ["Compare returned ReceiptVerified/PaymentFulfilled txid with the expected subject txid.", "Use verifyPayment (not verifyReceipt alone) before crediting a payment.", "Treat ConfirmedInclusionVerified as inclusion only, never as receipt/spend verification."],
-  "counterexample": {"description": "Validly-signed subject paying the wrong recipient or 1 sat short passes the receipt-only profile (no expected outputs exist there) but rejects PaymentScriptMismatch/PaymentAmountShort in the payment profile (fixtures lines 53-54); correct root at wrong height rejects in both. Receipt-only acceptance of wrong-recipient payment is a static code fact, but not a BRC-67 violation because the text omits output matching - hence hypothetical/PARTIAL, not VIOLATED.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Payment-accepting callers use the payment profile with ExpectedOutputs, or independently check the returned subject txid and outputs.",
+   "Atomic BEEF (BRC-95) is used when explicit subject binding is required."
+  ],
+  "host_responsibilities": [
+   "Compare returned ReceiptVerified/PaymentFulfilled txid with the expected subject txid.",
+   "Use verifyPayment (not verifyReceipt alone) before crediting a payment.",
+   "Treat ConfirmedInclusionVerified as inclusion only, never as receipt/spend verification."
+  ],
+  "counterexample": {
+   "description": "Validly-signed subject paying the wrong recipient or 1 sat short passes the receipt-only profile (no expected outputs exist there) but rejects PaymentScriptMismatch/PaymentAmountShort in the payment profile (fixtures lines 53-54); correct root at wrong height rejects in both. Receipt-only acceptance of wrong-recipient payment is a static code fact, but not a BRC-67 violation because the text omits output matching - hence hypothetical/PARTIAL, not VIOLATED.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "Atomic subject binding, distinct-output payment matching and the mined/unmined return-type separation are implemented and fixture-pinned; residual gaps are bare-BEEF positional subject identification and the receipt/payment API split that a careless caller can misuse.",
-  "confidence": "MEDIUM", "risk": "High if misused: crediting on verifyReceipt alone accepts wrong-recipient/underpaid subjects; low when payment profile or txid comparison is used.",
-  "recommended_verification": ["Rename/warn at receipt-only APIs that outputs are unchecked; add expected-txid parameter to bare-BEEF payment verification.", "Retain wrong-recipient, short-amount, wrong-height-other-block and mined-subject fixtures on CLI+C+JS."],
-  "related_brcs": [9, 62, 95],
-  "beads": ["bsv-j64p", "bsv-j64p.63"]
+  "confidence": "HIGH",
+  "risk": "High if misused: crediting on verifyReceipt alone accepts wrong-recipient/underpaid subjects; low when payment profile or txid comparison is used.",
+  "recommended_verification": [
+   "Rename/warn at receipt-only APIs that outputs are unchecked; add expected-txid parameter to bare-BEEF payment verification.",
+   "Retain wrong-recipient, short-amount, wrong-height-other-block and mined-subject fixtures on CLI+C+JS."
+  ],
+  "related_brcs": [
+   9,
+   62,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.63",
+   "bsv-av1e.55"
+  ]
  }
 ]
