@@ -12669,3 +12669,36 @@ def Laws.bsv_brc29_peerpay_rejects_numeric_key_object():
 
 def Laws.bsv_brc29_peerpay_rejects_gt255_and_negative_and_float_and_str():
   {==}
+
+def Laws.bsv_brc3_create_sig_brc44_not_permitted(master, reason, digest, st):
+  {==}
+
+def Laws.bsv_brc3_create_sig_identity_signing_forbidden(child, digest, st):
+  {==}
+
+def Laws.bsv_brc3_create_sig_invalid_protocol_rejected(d, priv, cp, digest, st):
+  {==}
+
+def Laws.bsv_brc3_create_sig_der_encode_fail_errors(e, st):
+  {==}
+
+def Laws.bsv_brc3_create_sig_der_emits_signature_result(der_bs, st):
+  {==}
+
+def Laws.bsv_brc3_verify_sig_bad_der_errors(e, digest, pub_sec, st):
+  {==}
+
+def Laws.bsv_brc3_verify_sig_valid_returns_true(st):
+  {==}
+
+def Laws.bsv_brc3_verify_sig_ecdsa_err_errors(e, st):
+  {==}
+
+def Laws.bsv_brc3_verify_sig_key_derivation_fail_errors(d, digest, sig_bs, st):
+  {==}
+
+def Laws.bsv_brc3_sig_digest_direct_hash_preserves(h):
+  {==}
+
+def Laws.bsv_brc3_exactly_one_payload_mode_enforced():
+  {==}

@@ -47,6 +47,7 @@ const OP_WALLET_RECEIVE_PRUNE = 63;
 const OP_WALLET_RECEIVE_DEEP_RESURRECT = 64;
 const OP_WALLET_RECEIVE_RECOVER = 65;
 const OP_WALLET_RECEIVE_GAP = 69;
+const OP_BRC3 = 71;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -445,6 +446,70 @@ export function brc43Derive(options) {
   return wantPrivate
     ? { status: 'ok', privateKey: r.payload }
     : { status: 'ok', publicKey: r.payload };
+}
+
+/* --- BRC-3 Digital Signature Creation & Verification (OP 71) --- */
+
+function parseBrc3Counterparty(counterparty) {
+  if (counterparty === 'self') return { mode: 0, pub: new Uint8Array(0) };
+  if (counterparty === 'anyone') return { mode: 1, pub: new Uint8Array(0) };
+  if (isBytes(counterparty, 33)) return { mode: 2, pub: counterparty };
+  return null;
+}
+
+export function brc3CreateSignature(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const {
+    securityLevel, protocolName, keyId, counterparty = 'anyone',
+    data = undefined, hashToDirectlySign = undefined, privateKey,
+  } = options;
+  if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
+      || typeof protocolName !== 'string' || typeof keyId !== 'string'
+      || /[\uD800-\uDFFF]/u.test(protocolName) || /[\uD800-\uDFFF]/u.test(keyId)
+      || !isBytes(privateKey, 32)) return failed(1);
+  const cp = parseBrc3Counterparty(counterparty);
+  if (!cp) return failed(1);
+  const hasData = data !== undefined && data !== null;
+  const hasHash = hashToDirectlySign !== undefined && hashToDirectlySign !== null;
+  if (hasData === hasHash) return failed(1);
+  const payload = hasHash ? hashToDirectlySign : toBytes(data);
+  if (!isBytes(payload)) return failed(1);
+  const protoBytes = utf8Enc.encode(protocolName);
+  const kidBytes = utf8Enc.encode(keyId);
+  if (protoBytes.length > MAX_DATA_BYTES || kidBytes.length > MAX_DATA_BYTES
+      || payload.length > MAX_DATA_BYTES) return failed(17);
+  const meta = new Uint8Array([0, securityLevel, cp.mode, Number(hasHash)]);
+  const r = callWallet(OP_BRC3, [meta, privateKey, protoBytes, kidBytes, cp.pub, payload]);
+  return r.ok ? { status: 'ok', signature: r.payload } : r.res;
+}
+
+export function brc3VerifySignature(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const {
+    securityLevel, protocolName, keyId, counterparty = 'self',
+    forSelf = false, data = undefined, hashToDirectlyVerify = undefined,
+    signature, privateKey,
+  } = options;
+  if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
+      || typeof protocolName !== 'string' || typeof keyId !== 'string'
+      || /[\uD800-\uDFFF]/u.test(protocolName) || /[\uD800-\uDFFF]/u.test(keyId)
+      || typeof forSelf !== 'boolean' || !isBytes(signature) || !isBytes(privateKey, 32)) return failed(1);
+  const cp = parseBrc3Counterparty(counterparty);
+  if (!cp) return failed(1);
+  const hasData = data !== undefined && data !== null;
+  const hasHash = hashToDirectlyVerify !== undefined && hashToDirectlyVerify !== null;
+  if (hasData === hasHash) return failed(1);
+  const payload = hasHash ? hashToDirectlyVerify : toBytes(data);
+  if (!isBytes(payload)) return failed(1);
+  const protoBytes = utf8Enc.encode(protocolName);
+  const kidBytes = utf8Enc.encode(keyId);
+  if (protoBytes.length > MAX_DATA_BYTES || kidBytes.length > MAX_DATA_BYTES
+      || payload.length > MAX_DATA_BYTES) return failed(17);
+  if (signature.length > 128) return failed(29);
+  const meta = new Uint8Array([1, securityLevel, cp.mode, Number(hasHash), Number(forSelf)]);
+  const r = callWallet(OP_BRC3, [meta, privateKey, protoBytes, kidBytes, cp.pub, payload, signature], 1);
+  if (!r.ok) return r.res;
+  return r.payload[0] === 1 ? { status: 'ok', valid: true } : runtimeFailed();
 }
 
 /* --- BRC-77 Signed Messages & BRC-78 Encrypted Messages --- */

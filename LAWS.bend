@@ -18210,3 +18210,75 @@ law bsv_brc29_peerpay_rejects_numeric_key_object:
 law bsv_brc29_peerpay_rejects_gt255_and_negative_and_float_and_str:
   # BRC-29 R017 (0029.md:192). PeerPay decoder rejects >255 ([256]), negative ([-1]), float ([0.5]), string element (["0"]), and empty ([]).
   {Brc29Enc.decode_peerpay_tx_bytes([91, 50, 53, 54, 93]) == Fail{Common.Invalid{"PeerPay byte array element exceeds 255"}} : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+law bsv_brc3_create_sig_brc44_not_permitted:
+  # BRC-3 R003 / BRC-44 (0003.md:31-34). Any NotPermitted derivation result forbids application signing with ERR_NOT_PERMITTED, leaving wallet state unchanged and emitting no events.
+  for +master: +List<U32>
+  for +reason: String
+  for +digest: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_create_sig.key(master, Done{Brc43Contract.NotPermitted{reason}}, digest, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids application signing in this namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_create_sig_identity_signing_forbidden:
+  # BRC-3 R003 / BRC-42 containment. Even a degenerate zero tweak (child == master) is rejected with ERR_IDENTITY_SIGNING, preserving wallet state with zero events.
+  for +child: +List<U32>
+  for +digest: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_create_sig.guard(True{}, child, digest, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_IDENTITY_SIGNING", "direct identity signing forbidden", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_create_sig_invalid_protocol_rejected:
+  # BRC-3 R003/R005 (0003.md:31-54). Any invalid BRC-43 protocolID or keyID rejects with ERR_INVALID_PROTOCOL without mutating wallet state.
+  for +d: Common.Diagnostic
+  for +priv: +List<U32>
+  for +cp: Brc43Contract.Counterparty
+  for +digest: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_create_sig.inv(Fail{d}, priv, cp, digest, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_INVALID_PROTOCOL", "invalid BRC-43 protocolID or keyID", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_create_sig_der_encode_fail_errors:
+  # BRC-3 R006/R009 (0003.md:56, 81-99). Any DER encoding failure returns ERR_DER_ENCODE with status "error" and unchanged wallet state.
+  for +e: Der.DerError
+  for +st: Actions100.WalletState
+  {Interface100.exec_create_sig.der(Fail{e}, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_DER_ENCODE", "DER encoding of ECDSA signature failed", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_create_sig_der_emits_signature_result:
+  # BRC-3 R006 (0003.md:56). Successful DER encoding emits RespCreateSignature carrying the exact DER bytes with unchanged wallet state and no events.
+  for +der_bs: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_create_sig.der(Done{der_bs}, st) == Interface100.EngineOutcome{st, Interface100.RespCreateSignature{Interface100.CreateSignatureResult{der_bs}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_verify_sig_bad_der_errors:
+  # BRC-3 R006/R007/R009 (0003.md:60-71, 81-99). Malformed DER bytes always reject with ERR_INVALID_SIGNATURE and unchanged wallet state.
+  for +e: Der.DerError
+  for +digest: +List<U32>
+  for +pub_sec: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_sig.parsed(Fail{e}, digest, pub_sec, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_INVALID_SIGNATURE", "malformed DER signature bytes", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_verify_sig_valid_returns_true:
+  # BRC-3 R004/R008 (0003.md:36-40, 73-79). A Done{True{}} ECDSA verdict returns RespVerifySignature{True{}} with unchanged wallet state and no events.
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_sig.checked(Done{True{}}, st) == Interface100.EngineOutcome{st, Interface100.RespVerifySignature{Interface100.VerifySignatureResult{True{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_verify_sig_ecdsa_err_errors:
+  # BRC-3 R008/R009 (0003.md:73-99). Any ECDSA verification error returns ERR_INVALID_SIGNATURE with unchanged wallet state and no events.
+  for +e: Ecl.EcdsaLimbError
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_sig.checked(Fail{e}, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_INVALID_SIGNATURE", "ECDSA signature verification failed", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_verify_sig_key_derivation_fail_errors:
+  # BRC-3 R004/R009 (0003.md:36-40, 81-99). Failed BRC-42 verification key derivation returns ERR_KEY_DERIVATION with unchanged wallet state.
+  for +d: Common.Diagnostic
+  for +digest: +List<U32>
+  for +sig_bs: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_sig.pub(Fail{d}, digest, sig_bs, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_KEY_DERIVATION", "failed to derive BRC-3 verification public key", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc3_sig_digest_direct_hash_preserves:
+  # BRC-3 / BRC-100 direct-hash mode. When data is None and hashToDirectlySign/Verify is Some{h}, sig_digest_of returns h verbatim without re-hashing.
+  for +h: +List<U32>
+  {Interface100.sig_digest_of(None{}, Some{h}) == h : +List<U32>}
+
+law bsv_brc3_exactly_one_payload_mode_enforced:
+  # BRC-3 / BRC-100 payload exclusivity. Supplying both data and direct hash, or supplying neither, fails exactly_one_of.
+  {Interface100.exactly_one_of(True{}, True{}) == False{} : Bool}

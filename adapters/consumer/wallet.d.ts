@@ -135,6 +135,28 @@ export declare function brc43Derive(options: {
   privateKey: Uint8Array;
 }): WalletResult<{ publicKey?: Uint8Array; privateKey?: Uint8Array }>;
 
+export declare function brc3CreateSignature(options: {
+  securityLevel: 0 | 1 | 2;
+  protocolName: string;
+  keyId: string;
+  counterparty?: 'self' | 'anyone' | Uint8Array;
+  data?: Uint8Array | string;
+  hashToDirectlySign?: Uint8Array;
+  privateKey: Uint8Array;
+}): WalletResult<{ signature: Uint8Array }>;
+
+export declare function brc3VerifySignature(options: {
+  securityLevel: 0 | 1 | 2;
+  protocolName: string;
+  keyId: string;
+  counterparty?: 'self' | 'anyone' | Uint8Array;
+  forSelf?: boolean;
+  data?: Uint8Array | string;
+  hashToDirectlyVerify?: Uint8Array;
+  signature: Uint8Array;
+  privateKey: Uint8Array;
+}): WalletResult<{ valid: true }>;
+
 export declare function brc77Sign(options: {
   signerPriv: Uint8Array;
   verifierPub?: Uint8Array | null;

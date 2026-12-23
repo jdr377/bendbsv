@@ -80,7 +80,10 @@ enum {
     OP_WALLET_RECEIVE_GAP = 69,
     /* BRC-74 standalone BUMP operations (bsv-av1e.52): validate, combine,
        to-json, from-json, trim. */
-    OP_BUMP = 70
+    OP_BUMP = 70,
+    /* BRC-3 digital signature creation and verification (bsv-av1e.57):
+       sub-op 0 = createSignature, sub-op 1 = verifySignature. */
+    OP_BRC3 = 71
 };
 
 enum {
@@ -148,7 +151,8 @@ static inline int valid_op(uint8_t op) {
 
 static inline int valid_wallet_op(uint8_t op) {
     return (op >= OP_BRC43 && op <= OP_WALLET_RECEIVE_RECOVER)
-        || op == OP_WALLET_RECEIVE_GAP;
+        || op == OP_WALLET_RECEIVE_GAP
+        || op == OP_BRC3;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {
@@ -216,6 +220,9 @@ static inline int domain_status(uint8_t op, uint8_t code) {
             || code == BENDBSV_INVALID_FORMAT;
     if (op == OP_BRC43)
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
+    if (op == OP_BRC3)
+        return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_AUTH_FAILED
+            || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
     if (op >= OP_BRC77_SIGN && op <= OP_BRC78_DEC)
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_AUTH_FAILED
             || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_WRONG_RECIPIENT

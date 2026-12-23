@@ -26,6 +26,7 @@ unimplemented operations). Existing public numbers are never renumbered.
 | 68 | OP_WALLET_DOCUMENT | - | RESERVED (T23 BRC-38 document; W9 proposal 63 superseded) |
 | 69 | OP_WALLET_RECEIVE_GAP | wallet RCV1/GAP1 (`receiveGap`) | implemented Sweep 18 (incremental BRC-155 gap completion) |
 | 70 | OP_BUMP | consumer (`consumer.mjs`, `bridge.bend`, `bendbsv_bump_*`) | implemented `bsv-av1e.52` (BRC-74 standalone BUMP validate/combine/toJson/fromJson/trim) |
+| 71 | OP_BRC3 | wallet (`wallet.mjs`, `wallet_bridge.bend`, `bendbsv_brc3_*`) | implemented `bsv-av1e.57` (BRC-3 digital signature creation and verification via Interface100) |
 
 Collision history: W9 `consumer/N21-N23-FINDINGS.md` proposed 61–65 for receive
 decide/finish/prune/deep/recover; W9 `peerpay/proposed-consumer-patch.md`

@@ -4358,8 +4358,130 @@ def op_receive_gap(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+# ==============================================================================
+# OP 71: BRC-3 DIGITAL SIGNATURE CREATION & VERIFICATION (bsv-av1e.57)
+# Delegates directly to Interface100.validate_*/exec_* (zero duplicated logic).
+# ==============================================================================
+
+def brc3_empty_state() -> Actions.WalletState:
+  Actions.WalletState{Nil{}, Nil{}, Nil{}, Nil{}}
+
+def brc3_cp(b0: Bool, b1: Bool, b2: Bool, empty: Bool, pub: +List<U32>) -> Maybe<&2, Interface100.Counterparty>:
+  match b0 b1 b2 empty:
+    case True{} _ _ True{}:
+      Some{Interface100.Self{}}
+    case _ True{} _ True{}:
+      Some{Interface100.Anyone{}}
+    case _ _ True{} _:
+      Some{Interface100.Explicit{pub}}
+    case _ _ _ _:
+      None{}
+
+def brc3_err_code.step(is_perm: Bool, is_sig: Bool, is_fmt: Bool) -> +List<U32>:
+  match is_perm is_sig is_fmt:
+    case True{} _ _:
+      [37]
+    case _ True{} _:
+      [25]
+    case _ _ True{}:
+      [29]
+    case _ _ _:
+      [24]
+
+def brc3_err_code(+code: String) -> +List<U32>:
+  brc3_err_code.step(
+    (String.eq(code, "ERR_NOT_PERMITTED") || String.eq(code, "ERR_IDENTITY_SIGNING")),
+    String.eq(code, "ERR_INVALID_SIGNATURE"),
+    (String.eq(code, "ERR_INVALID_PROTOCOL") || String.eq(code, "ERR_INVALID_ARGS")))
+
+def brc3_create_outcome(out: Interface100.EngineOutcome) -> +List<U32>:
+  match out:
+    case Interface100.EngineOutcome{_, Interface100.RespCreateSignature{Interface100.CreateSignatureResult{der_bs}}, _}:
+      ok_bytes(der_bs)
+    case Interface100.EngineOutcome{_, Interface100.RespError{Interface100.WalletError{_, code, _, _}}, _}:
+      brc3_err_code(code)
+    case _:
+      [24]
+
+def brc3_verify_outcome(out: Interface100.EngineOutcome) -> +List<U32>:
+  match out:
+    case Interface100.EngineOutcome{_, Interface100.RespVerifySignature{Interface100.VerifySignatureResult{True{}}}, _}:
+      [0, 1]
+    case Interface100.EngineOutcome{_, Interface100.RespError{Interface100.WalletError{_, code, _, _}}, _}:
+      brc3_err_code(code)
+    case _:
+      [25]
+
+def brc3_create_checked(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +args: Interface100.CreateSignatureArgs, +priv: +List<U32>) -> +List<U32>:
+  match v:
+    case Fail{_}:
+      [29]
+    case Done{_}:
+      brc3_create_outcome(Interface100.exec_create_signature(args, priv, brc3_empty_state()))
+
+def brc3_create_run(+cargs: Interface100.CreateSignatureArgs, +priv: +List<U32>) -> +List<U32>:
+  brc3_create_checked(Interface100.validate_create_signature_args(cargs), cargs, priv)
+
+def brc3_create_kid(rk: Result<&2, &2, Common.Diagnostic, +List<U32>>, is_hash: Bool, +lvl: U32, +proto: +List<U32>, +cp: Interface100.Counterparty, +payload: +List<U32>, +priv: +List<U32>) -> +List<U32>:
+  match rk is_hash:
+    case Fail{_} _:
+      [29]
+    case Done{cps} False{}:
+      brc3_create_run(Interface100.CreateSignatureArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, Some{payload}, None{}}, priv)
+    case Done{cps} True{}:
+      brc3_create_run(Interface100.CreateSignatureArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, None{}, Some{payload}}, priv)
+
+def brc3_create_meta(ok: Bool, mcp: Maybe<&2, Interface100.Counterparty>, +lvl: U32, is_hash: Bool, +priv: +List<U32>, +proto: +List<U32>, +kid_bs: +List<U32>, +payload: +List<U32>) -> +List<U32>:
+  match ok mcp:
+    case True{} Some{cp}:
+      brc3_create_kid(Common.utf8_decode(kid_bs), is_hash, lvl, proto, cp, payload, priv)
+    case _ _:
+      [1]
+
+def brc3_verify_checked(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +args: Interface100.VerifySignatureArgs, +priv: +List<U32>) -> +List<U32>:
+  match v:
+    case Fail{_}:
+      [29]
+    case Done{_}:
+      brc3_verify_outcome(Interface100.exec_verify_signature(args, priv, brc3_empty_state()))
+
+def brc3_verify_run(+vargs: Interface100.VerifySignatureArgs, +priv: +List<U32>) -> +List<U32>:
+  brc3_verify_checked(Interface100.validate_verify_signature_args(vargs), vargs, priv)
+
+def brc3_verify_kid(rk: Result<&2, &2, Common.Diagnostic, +List<U32>>, is_hash: Bool, +lvl: U32, +proto: +List<U32>, +cp: Interface100.Counterparty, for_self: Bool, +payload: +List<U32>, +sig_bs: +List<U32>, +priv: +List<U32>) -> +List<U32>:
+  match rk is_hash:
+    case Fail{_} _:
+      [29]
+    case Done{cps} False{}:
+      brc3_verify_run(Interface100.VerifySignatureArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, Some{payload}, None{}, sig_bs, Some{for_self}}, priv)
+    case Done{cps} True{}:
+      brc3_verify_run(Interface100.VerifySignatureArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, None{}, Some{payload}, sig_bs, Some{for_self}}, priv)
+
+def brc3_verify_meta(ok: Bool, mcp: Maybe<&2, Interface100.Counterparty>, +lvl: U32, is_hash: Bool, for_self: Bool, +priv: +List<U32>, +proto: +List<U32>, +kid_bs: +List<U32>, +payload: +List<U32>, +sig_bs: +List<U32>) -> +List<U32>:
+  match ok mcp:
+    case True{} Some{cp}:
+      brc3_verify_kid(Common.utf8_decode(kid_bs), is_hash, lvl, proto, cp, for_self, payload, sig_bs, priv)
+    case _ _:
+      [1]
+
+def op_brc3(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[0, +lvl, +cpm, +dh], priv, proto, kid_bs, +cp_pub, payload]:
+      brc3_create_meta(
+        (U32.is_le(lvl, 2) && brc43_bool_ok(dh)),
+        brc3_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), brc43_cp_empty(cp_pub), cp_pub),
+        lvl, U32.is_eq(dh, 1), priv, proto, kid_bs, payload)
+    case [[1, +lvl, +cpm, +dh, +fs], priv, proto, kid_bs, +cp_pub, payload, sig_bs]:
+      brc3_verify_meta(
+        (U32.is_le(lvl, 2) && brc43_bool_ok(dh) && brc43_bool_ok(fs)),
+        brc3_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), brc43_cp_empty(cp_pub), cp_pub),
+        lvl, U32.is_eq(dh, 1), U32.is_eq(fs, 1), priv, proto, kid_bs, payload, sig_bs)
+    case _:
+      [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 71] <> args: op_brc3(args)
     case [66, 83, 86, 69] <> args: op_receive_gap(args)
     case [66, 83, 86, 61] <> args: op_receive_decide(args)
     case [66, 83, 86, 62] <> args: op_receive_finish(args)

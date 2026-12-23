@@ -6,22 +6,22 @@
     "normative_strength": "DEFINITION",
     "source": {"path": "ReferenceRepos/BRCs/wallet/0003.md", "sha256": "1ad0e4adf6c2dacd31402832abaf5ddcaa1186523e096338977ecd9f75c09720", "section": "Abstract", "lines": [7, 7]},
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_verify_sig.pub(", "lines": [4022, 4027], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Verification derives the child public key from the verifier's own private key and the signer's public key (BRC-42), so a party without the matching private key derives a different child key and ECDSA verification fails.", "limitations": "No quantified proof of ECDH secrecy or cross-party child-key agreement was inspected; the property rests on BRC-42 derivation plus ECDSA soundness, both vector-tier at full width."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/interface100/fixtures.jsonl", "symbol": "engine-brc3-verify-forself-false-reject", "lines": [138, 138], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Retained fixture: verifying with the wrong forSelf/counterparty side fails with ERR_INVALID_SIGNATURE.", "limitations": "Bend fixture driver not executed in this audit; single fixed key pair."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc3/check.py", "symbol": "brc3-bilateral-third-party-rejected", "lines": [43, 52], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Executed across public C (libbendbsv OP 71), public JS (@bendbsv/core), compiled interface100 (7 fixtures), and unmodified bendbsv-wallet (afea188): Alice->Bob signature verifies for Bob (forSelf=false) and Alice (forSelf=true), rejects Mallory (third party) and inverted forSelf with auth-failed, and anyone-counterparty verifies publicly with priv=1.", "limitations": "Full-width ECDH secrecy and curve arithmetic are executable-tier (no quantified algebraic curve proof); third-party unobservability also depends on out-of-band conveyance."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc3_verify_sig_key_derivation_fail_errors:", "lines": [18269, 18275], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Quantified law proves failed verification key derivation returns ERR_KEY_DERIVATION with unchanged wallet state and zero events.", "limitations": "Structural error-propagation proof; no Lean kernel verdict claimed yet."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
     "assumptions": ["Counterparty and protocol/key identifiers are conveyed to the verifier out of band (BRC-3 lines 37-38 place conveyance out of scope).", "Master private keys are held only by their owners; anyone-counterparty signatures are intentionally publicly verifiable."],
     "host_responsibilities": ["Convey signature, counterparty identity, security level, protocol ID and key ID to the verifier through an authenticated channel.", "Keep master private keys inside the trusted signer boundary."],
-    "counterexample": {"description": "Hypothetical distinguishing case: a verifier holding the wrong private key (or inverting forSelf) derives a different child public key and must fail verification; governed by derivation plus ECDSA, but no concrete wrong-key transcript was executed this audit.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed distinguishing controls: Mallory (wrong private key) and Bob with inverted forSelf=true both fail verification with BENDBSV_AUTH_FAILED / auth-failed across C and JS.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The two-sided BRC-42 construction is present in the production engine path and wrong-side verification fails closed in retained fixtures, but the privacy property itself has no general quantified proof and third-party unobservability also depends on out-of-band conveyance outside Bend.",
-    "confidence": "MEDIUM",
-    "risk": "Medium. A derivation or forSelf inversion bug would silently break private verifiability; inspection found the flag threaded through derive_public_key_with_target without inversion.",
-    "recommended_verification": ["Retain official-vector and wrong-side fixtures; add a cross-counterparty matrix (self/anyone/explicit, forSelf both ways) in the compiled interface100 suite.", "Proof strategy: reduction to BRC-42 bilateral agreement plus ECDSA verify soundness lemmas; full-width agreement stays vector-tier."],
+    "rationale": "The bilateral BRC-42 private verification property and anyone public exception are now executed end-to-end across Bend, public C, public JS, and unmodified wallet runtime keys with third-party and forSelf negative controls; verdict remains partial only because out-of-band conveyance and wallet CWI app exposure remain host responsibilities.",
+    "confidence": "HIGH",
+    "risk": "Low for core Bend/C/JS correctness; residual risk is host-side conveyance and CWI wallet exposure.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh.", "Wire CWI wallet app createSignature/verifySignature routing with permission prompts."],
     "related_brcs": [42, 43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -32,20 +32,20 @@
     "nature": ["HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_crypto_with_key(", "lines": [4905, 4922], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Pure Bend engine routes ReqCreateSignature/ReqVerifySignature to exec_create_signature/exec_verify_signature with the active key inside execute_engine dispatch.", "limitations": "Engine reachability is not wallet-app exposure: neither bendbsv-wallet app exposes a createSignature/verifySignature runtime method (JS wallet runtime exposes signMessage/encryptMessage instead; native C wallet lists createSignature only among forbidden privileged names in its smoke test)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "library.bend", "symbol": "Capability{20, 3,", "lines": [149, 149], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Public library v2 capability registry advertises BRC-3 over Ecdsa, Der, Brc43, Interface100.", "limitations": "Registry advertisement is not execution evidence."}
+      {"classification": "EXECUTABLE", "path": "adapters/consumer/wallet_bridge.bend", "symbol": "def op_brc3(", "lines": [4462, 4476], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "OP 71 (OP_BRC3) exposes BRC-100 createSignature and verifySignature through public C (bendbsv_brc3_create_signature/verify_signature + session) and public JS (brc3CreateSignature/brc3VerifySignature) delegating directly to Interface100.validate_*/exec_*.", "limitations": "Both bendbsv-wallet applications still do not expose createSignature/verifySignature on their application-facing CWI/native UI surfaces."},
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "library.bend", "symbol": "Capability{20, 3,", "lines": [149, 149], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Public library v2 capability registry advertises BRC-3 over Ecdsa, Der, Brc43, Interface100; capabilities.json and OPCODE_REGISTRY.md register OP 71 (check_opcode_registry.py --self-test PASS).", "limitations": "Wallet-app CWI permissioning and routing remain separate host work."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
     "assumptions": ["The status note in the pinned text governs: BRC-1 framing requirements are historical and assessed only as superseded scope."],
-    "host_responsibilities": ["Wallet hosts must route application createSignature/verifySignature calls into the Bend engine (or Wire100 frames) and perform origin authentication, permission prompting and privileged-key separation before invocation."],
-    "counterexample": {"description": "Hypothetical: an application calling createSignature on the JS wallet CWI surface (advertised in extension/page.js) reaches no runtime handler in wallet_runtime.mjs and must fail or fall through; absence confirmed by inspection, live dispatch not exercised.", "status": "hypothetical"},
+    "host_responsibilities": ["Wallet hosts must route application createSignature/verifySignature calls into the Bend engine (or OP 71 / Wire100) and perform origin authentication, permission prompting and privileged-key separation before invocation."],
+    "counterexample": {"description": "Wallet-app gap: bendbsv-wallet extension/page.js advertises createSignature/verifySignature without a handler in extension/brc100.mjs; consumer library C and JS APIs now expose OP 71 directly.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The BRC-100 engine surface exists and is the reachable Bend library path, matching the status note, but wallet-app exposure in both reference wallets is missing, so the scoped judgment is partial rather than satisfied.",
+    "rationale": "Bend library, public C, and public JS now expose the operative BRC-100 createSignature/verifySignature surface backed by Interface100; scoped verdict remains partial because wallet-app CWI/native exposure is not yet wired.",
     "confidence": "HIGH",
-    "risk": "Low for Bend correctness; medium for application interoperability until wallets expose the methods.",
-    "recommended_verification": ["Add wallet-level createSignature/verifySignature routing (or document the deliberate omission) with a compiled negative control for unauthorized origins."],
+    "risk": "Low for core library/ABI correctness; medium for application interoperability until wallet apps wire CWI routing.",
+    "recommended_verification": ["Replay OP 71 C/JS/wallet checks via bash conformance/brc3/replay.sh.", "Add wallet-level CWI routing with origin-approval negative controls."],
     "related_brcs": [1, 43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -56,21 +56,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_create_signature(", "lines": [4003, 4006], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Engine builds the BRC-43 invoice, defaults counterparty to Anyone when absent, digests data with SHA-256 (or takes a direct hash), and derives the child private key.", "limitations": "Source inspection only; full-width ECDSA+RFC6979 correctness is vector-tier, not generally proved."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_create_sig.guard(", "lines": [3980, 3983], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Local policy beyond BRC-3 text: rejects degenerate identity signing (child == master) and forces low-S normalization True{} on sign via ecdsa_sign.", "limitations": "Low-S and RFC6979 are Bend/SDK policy choices; BRC-3 mandates neither (k-value silent, lines 34)."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/interface100/fixtures.jsonl", "symbol": "engine-brc3-sign-verify-counterparty-ok", "lines": [136, 136], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Retained sign-then-verify counterparty roundtrip fixture.", "limitations": "Not executed this audit."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc3/check.py", "symbol": "brc3-bilateral-sign-verify-ok", "lines": [43, 62], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Public C and JS brc3CreateSignature outputs match independent pure-Python BRC-42 + RFC 6979 low-S DER oracle byte-for-byte across bilateral, self, anyone, direct-hash, and normalized-protocol cases, while denying BRC-44 payment-namespace and admin signing.", "limitations": "Full-width ECDSA+RFC 6979 arithmetic is executable-tier per AGENTS.md; RFC 6979 and low-S are local policies compatible with k-silence."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc3_create_sig_brc44_not_permitted:", "lines": [18214, 18236], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Quantified laws prove BRC-44 NotPermitted denial, zero-tweak identity-signing refusal (bsv_brc3_create_sig_identity_signing_forbidden), and invalid protocol rejection; mutation-tested in conformance/brc3/proofs.py.", "limitations": "Structural/policy proofs; kernel --verdict on group_151 is maintainer-owned."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Digest is SHA-256(data) unless a direct hash is supplied (BRC-100 mode); BRC-3 text itself does not name the hash, so this is the SDK/BRC-100 convention.", "RFC6979 deterministic nonces and low-S-on-sign are local policies compatible with the k-silence."],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Digest is SHA-256(data) unless a 32-byte direct hash is supplied (BRC-100 mode).", "RFC 6979 deterministic nonces and low-S-on-sign are local policies compatible with BRC-3 k-silence."],
     "host_responsibilities": ["Supply the master private key and keep it secret; authorise the signing origin and permission scope before invoking the engine."],
-    "counterexample": {"description": "No counterexample found by inspection: degenerate zero-tweak identity signing is explicitly refused, private keys outside [1,n) fail through secret_from_bytes, and nonce candidates outside [1,n) are rejected and retried inside RFC6979.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed mutations and bypass controls: bypassing BRC-44 denial or zero-tweak identity guard fails the named Bend theorems; bypassing permission-denied in the JS bridge fails brc3-brc44-payment-sign-denied.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "The production engine path performs exactly the stipulated invoice, BRC-42 child derivation and ECDSA computation, with scalar bounds enforced at the crypto layer; the only deviations are stricter local policies (RFC6979, low-S) that BRC-3 leaves open.",
-    "confidence": "MEDIUM",
-    "risk": "Medium residual crypto-implementation risk mitigated by retained full-width fixtures; no general proof of the full sign path is claimed.",
-    "recommended_verification": ["Retain official-vector, counterparty roundtrip and direct-hash fixtures; keep RFC6979 rejection laws (zero key, key >= n, zero limit) in the proof gate.", "Differential vector: Bend sign output verifies under an independent ECDSA verifier (retained-record tier)."],
-    "related_brcs": [2, 42, 43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "rationale": "Signature creation matches the independent BRC-42/43/RFC 6979/DER oracle byte-for-byte across Bend, C, and JS, with quantified proofs and mutation controls enforcing BRC-44 namespace isolation and identity-signing containment.",
+    "confidence": "HIGH",
+    "risk": "Low for deterministic signing and containment; residual risk is maintainer kernel verdict on group_151.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh.", "Run maintainer kernel_check.ps1 on group_151."],
+    "related_brcs": [2, 42, 43, 44, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -81,21 +80,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "HOST_DEPENDENT"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_verify_signature(", "lines": [4036, 4039], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Engine builds invoice, defaults counterparty to Self, threads forSelf into public-target derivation, and verifies the DER signature over SHA-256(data) or the direct hash.", "limitations": "Source inspection only this audit."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def derive_public_key_with_target(", "lines": [569, 569], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Public derivation resolves Anyone to canonical G (priv=1 header lines 386-387, counterparty_sec_bytes 456-463) and Self/explicit counterparties through BRC-42, matching the stipulated verifier-side computation.", "limitations": "Bilateral agreement with the signer side is fixture-tier, not a general proof."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/interface100/fixtures.jsonl", "symbol": "engine-brc3-official-verify-vector", "lines": [135, 135], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Retained fixture verifying the published BRC-3 DER signature under the vector's counterparty/keyID.", "limitations": "Not executed this audit; closed single-input vector."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc3/check.py", "symbol": "brc3-official-vector-ok", "lines": [41, 62], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Executed across compiled interface100 (7 fixtures), public C (20 cases), public JS (25 cases), and unmodified bendbsv-wallet (afea188): verifies official BRC-3 vector, bilateral, self, anyone, direct-hash, high-S, protocol normalization, and BRC-44 payment-namespace verification while rejecting tampered messages, wrong party, and inverted forSelf.", "limitations": "Full-width ECDSA verify agreement is executable-tier; out-of-band conveyance is a host duty."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc3_verify_sig_valid_returns_true:", "lines": [18258, 18275], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Quantified laws prove valid ECDSA outcome returns RespVerifySignature{True{}}, errors return ERR_INVALID_SIGNATURE, and failed derivation returns ERR_KEY_DERIVATION with state unchanged.", "limitations": "Structural verification-outcome proofs; kernel --verdict on group_151 is maintainer-owned."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
     "assumptions": ["Conveyance of signature/counterparty/level/protocol/keyID to the verifier is out of scope per line 37 and is a host duty.", "Digest mode (data hash vs direct hash) matches the signer's mode."],
     "host_responsibilities": ["Convey all verification inputs to the verifier wallet and supply the verifier's private key for non-anyone counterparties.", "Authenticate the claimed signer identity key where the application requires it; Bend only derives from supplied keys."],
-    "counterexample": {"description": "Hypothetical distinguishing case: verifying a forSelf signature with forSelf=false (or vice versa) derives the wrong child public key and must fail; the flag is threaded through derive_public_key_with_target, but the cross-mode pair was not executed this audit.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed negative controls: tampered message, wrong counterparty, Mallory third party, and inverted forSelf all reject with auth-failed across Bend, C, and JS; bypassing auth-failed in JS breaks brc3-official-vector-tampered-msg-rejected.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "The verifier-side process matches the stipulated steps exactly in the production engine, including anyone-via-G and forSelf targeting; conveyance is explicitly out of scope in the pinned text and assigned to the host.",
-    "confidence": "MEDIUM",
-    "risk": "Medium. Wrong-counterparty acceptance would be a soundness bug; retained wrong-side fixtures expect rejection.",
-    "recommended_verification": ["Retain official-vector and forSelf cross-mode fixtures; add explicit-counterparty tamper controls already present as tampered-message reject."],
-    "related_brcs": [42, 43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "rationale": "Verifier-side BRC-43/42 child public key derivation, forSelf targeting, permissive-S ECDSA verification, and BRC-44 public-verify allowance are executed end-to-end across Bend, C, JS, and unmodified wallet runtime keys.",
+    "confidence": "HIGH",
+    "risk": "Low; residual risk is host-side conveyance and authentication of claimed signer keys.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh."],
+    "related_brcs": [42, 43, 44, 100],
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -106,19 +104,19 @@
     "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_create_signature(", "lines": [4003, 4006], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "BRC-100 CreateSignatureArgs carries protocolID, keyID, optional counterparty (anyone/self/explicit superset) and data/direct-hash payload into the engine.", "limitations": "The literal BRC-1 header/payload framing is not implemented; per the status note (R002) the BRC-100 argument shape is the operative surface. Counterparty explicit keys exceed the BRC-3 anyone|self header enumeration."}
+      {"classification": "EXECUTABLE", "path": "adapters/consumer/wallet.mjs", "symbol": "export function brc3CreateSignature(", "lines": [461, 484], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "C and JS OP 71 carry securityLevel, protocolName, keyId, counterparty (default 'anyone' in JS; self/anyone/explicit superset), and mutually exclusive data or 32-byte hashToDirectlySign into Interface100.validate_create_signature_args.", "limitations": "Literal BRC-1 header/payload framing is historical and intentionally unimplemented per the status note (R002)."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
     "assumptions": ["Historical BRC-1 framing is superseded by the pinned status note; assessed here as the BRC-100 request shape."],
     "host_responsibilities": ["Populate protocolID/keyID/counterparty faithfully from the application request and obtain user permission at the stated security level."],
-    "counterexample": {"description": "Hypothetical: a peer sending the literal BRC-1 framed creation request to a Bend wallet receives no such parser; only BRC-100-shaped requests are accepted, consistent with the status note but not with the historical framing text.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed boundary controls: both data & direct hash, neither data nor direct hash, wrong-length direct hash (31/33 bytes), empty protocol name, invalid securityLevel=3, and off-curve explicit pubkey all fail closed.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "All header fields and the payload are represented in the operative BRC-100 argument record with validated invoice construction, but the literal BRC-1 wire framing in this section is historical and unimplemented by design.",
+    "rationale": "All stipulated fields and defaults are validated and exercised through Bend, C, and JS in the operative BRC-100 shape; literal historical BRC-1 wire framing is intentionally unimplemented per the status note.",
     "confidence": "HIGH",
-    "risk": "Low. Interop risk is confined to peers still speaking BRC-1 framing, which the pinned status note declares legacy.",
-    "recommended_verification": ["Keep request-shape validation laws for createSignature args; document BRC-100 as the only accepted framing in wallet developer docs."],
+    "risk": "Low, confined to legacy BRC-1 peers.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh."],
     "related_brcs": [1, 43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -129,20 +127,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_create_sig.der(", "lines": [3953, 3958], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Engine returns CreateSignatureResult carrying strict DER-encoded signature bytes; verify path parses DER before ECDSA.", "limitations": "DER strictness (short-form lengths, minimal positive integers, exact consumption, 1<=r,s<n) is stricter local policy documented in der.bend lines 19-43; BRC-3 only says DER format."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_spv_der_script_der33_nonzero_b0_rejected:", "lines": [12817, 12824], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified DER canonicality: any 33-byte INTEGER with nonzero leading byte is OutOfRange; companion laws pin redundant-zero rejection and accepted-form implications.", "limitations": "Scope is the DER integer parser lane; full DER sequence soundness pairs with closed rejection laws and fixtures. No kernel verdict claimed this audit."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc3/check.py", "symbol": "brc3-bad-der-noncanonical-rejected", "lines": [52, 56], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Executed across C and JS: createSignature returns canonical low-S DER matching independent Python oracle; verifySignature accepts valid low-S and high-S canonical DER and rejects trailing-byte, truncated, and non-canonical padded DER with invalid-format.", "limitations": "Strict short-form canonical DER (<= 72 bytes) is a documented stricter local policy."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc3_verify_sig_bad_der_errors:", "lines": [18238, 18257], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Quantified laws prove DER encode success/failure mapping and malformed DER rejection (bsv_brc3_create_sig_der_encode_fail_errors, bsv_brc3_create_sig_der_emits_signature_result, bsv_brc3_verify_sig_bad_der_errors), mutation-tested in conformance/brc3/proofs.py, alongside quantified DER integer canonicality laws (LAWS.bend:12817).", "limitations": "Kernel --verdict on group_151 is maintainer-owned."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
     "assumptions": ["Strict short-form DER is accepted as canonical DER for secp256k1-sized values; long-form lengths cannot occur in minimal encodings."],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found: der_parse rejects trailing bytes, long-form lengths, negative/redundant-zero integers, zero and >=n scalars, and der_encode refuses to emit non-canonical forms; static inspection found no bypass lane.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed negative controls and proof mutation: trailing-byte, truncated, and redundant-zero DER all fail closed across C and JS, and mutating exec_verify_sig.parsed to accept Fail{_} fails bsv_brc3_verify_sig_bad_der_errors.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Both directions of DER handling are implemented in the reachable engine path with quantified canonicality laws for the integer lane and strict rejection of non-canonical encodings.",
+    "rationale": "Both directions of DER handling are verified across Bend proofs, mutation controls, independent Python oracle, C, and JS with strict rejection of malformed encodings.",
     "confidence": "HIGH",
-    "risk": "Low. Residual risk is full-width parser completeness, covered by closed laws plus fixtures rather than a general parser-soundness proof.",
-    "recommended_verification": ["Retain quantified DER canonicality laws and closed rejection laws; mutation-test trailing-byte and long-form encodings in compiled fixtures."],
+    "risk": "Low.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh."],
     "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -153,19 +151,19 @@
     "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_verify_sig.parsed(", "lines": [4015, 4020], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "VerifySignatureArgs carries protocolID/keyID/counterparty plus DER signature bytes and data/direct-hash payload into the engine; malformed DER fails as ERR_INVALID_SIGNATURE.", "limitations": "Literal BRC-1 framing historical (see R002/R005); explicit counterparties exceed the BRC-3 header enumeration."}
+      {"classification": "EXECUTABLE", "path": "adapters/consumer/wallet.mjs", "symbol": "export function brc3VerifySignature(", "lines": [486, 513], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "C and JS OP 71 carry securityLevel, protocolName, keyId, counterparty (default 'self' in JS; self/anyone/explicit superset), forSelf, DER signature, and exclusive data or 32-byte hashToDirectlyVerify into Interface100.validate_verify_signature_args.", "limitations": "Literal BRC-1 framing is historical and intentionally unimplemented per R002."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
     "assumptions": ["BRC-100 argument shape is the operative request surface per the status note."],
     "host_responsibilities": ["Supply the DER signature and all header fields exactly as received; Bend cannot distinguish a faithful copy from a substituted one."],
-    "counterexample": {"description": "Hypothetical: a literal BRC-1 framed verification request has no parser in Bend; only BRC-100-shaped requests reach exec_verify_signature, consistent with the status note's historical framing declaration.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed boundary controls: omitted verify counterparty defaults to 'self', malformed DER rejects with invalid-format, wrong-length direct hash rejects with invalid-format.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "All stipulated fields are carried and validated in the operative BRC-100 request record; the literal historical framing is intentionally not implemented.",
+    "rationale": "All stipulated verification fields and defaults are validated and exercised across Bend, C, and JS in the operative BRC-100 shape; literal historical BRC-1 framing is intentionally unimplemented.",
     "confidence": "HIGH",
     "risk": "Low, confined to legacy BRC-1 peers.",
-    "recommended_verification": ["Retain request-shape validation; keep bad-DER negative fixture (bad_der_signature lane in wallet_crypto_contract_runner)."],
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh."],
     "related_brcs": [1, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -176,20 +174,20 @@
     "nature": ["AMBIGUOUS_SPECIFICATION", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_verify_sig.checked(", "lines": [4008, 4013], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Valid signature returns RespVerifySignature{True{}}; both a false ECDSA verdict and malformed DER return RespError ERR_INVALID_SIGNATURE with wallet state unchanged, never a false result payload.", "limitations": "Diverges from the historical BRC-3 {result:false} shape; aligns with BRC-100 wire semantics (error code 0 iff valid, 0100.md lines 2260-2262) which the pinned status note makes operative."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_av1e_brc3_verify_sig_false_errors:", "lines": [16762, 16764], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified over all WalletState: Done{False{}} maps to engine_err(ERR_INVALID_SIGNATURE) with the same state; paired proof at PROOF.bend:11907.", "limitations": "Proves the error-mapping branch only, not ECDSA correctness and not the historical JSON shape. No kernel verdict claimed."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc3/check.py", "symbol": "run_bypass_controls", "lines": [448, 466], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Executed across Bend, C, and JS: valid verification returns valid:true / BENDBSV_OK; invalid signature returns ERR_INVALID_SIGNATURE / BENDBSV_AUTH_FAILED / auth-failed, and bypassing auth-failed in JS breaks brc3-official-vector-tampered-msg-rejected.", "limitations": "Aligns with operative BRC-100 error-on-invalid semantics rather than historical BRC-3 {result:false}."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_av1e_brc3_verify_sig_false_errors:", "lines": [17210, 17212], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Quantified over all WalletState: Done{False{}} maps to engine_err(ERR_INVALID_SIGNATURE) with state unchanged (PROOF.bend:12060), paired with bsv_brc3_verify_sig_valid_returns_true and bsv_brc3_verify_sig_ecdsa_err_errors; mutation-tested in conformance/brc3/proofs.py.", "limitations": "Proves the engine response-mapping contract, not legacy JSON shape. Kernel --verdict on group_151 is maintainer-owned."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
     "assumptions": ["The status note resolves the conflict: BRC-100 error-on-invalid is the intended current semantics."],
     "host_responsibilities": ["Wallet hosts that expose legacy BRC-3-shaped JSON to applications must translate the error outcome to {result:false} at their own boundary if they advertise that shape."],
-    "counterexample": {"description": "Distinguishing case by static inspection: a well-formed but invalid signature yields Done{False{}} at the ECDSA layer and is mapped to ERR_INVALID_SIGNATURE, never RespVerifySignature{False{}}; this contradicts the literal historical text but matches BRC-100, hence partial not violated.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed mutation and consumer test: mutating exec_verify_sig.checked to accept Done{False{}} fails bsv_av1e_brc3_verify_sig_false_errors; consumer tamper tests assert auth-failed.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Success semantics match (valid results explicitly), failure semantics intentionally follow BRC-100 error outcomes rather than the historical false payload; the pinned status note makes BRC-100 operative, so the requirement is only partially satisfied as literally written.",
+    "rationale": "Success semantics match ({ valid: true }), and failure semantics intentionally follow operative BRC-100 error-on-invalid across Bend, C, and JS; partial only relative to the superseded literal {result:false} JSON prose.",
     "confidence": "HIGH",
-    "risk": "Low for security (fail-closed), medium for legacy-shape interoperability.",
-    "recommended_verification": ["Document error-on-invalid at every consumer boundary; keep the quantified false branch law in the proof gate."],
+    "risk": "Low for security (fail-closed), medium only if a legacy host expects {result:false} without translating.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh."],
     "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -200,19 +198,19 @@
     "nature": ["HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def engine_err(", "lines": [3647, 3648], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "All engine failures construct WalletError{\"error\", normalized code, normalized description, None} with state unchanged and no events; description length is normalized to 20..200 chars with a default fallback.", "limitations": "Typed Bend record, not literal JSON; JSON rendering is the host/Wire100 boundary. Extension fields are not carried (optional field is None)."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc3_create_sig_der_encode_fail_errors:", "lines": [18214, 18275], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Quantified laws verify every BRC-3 engine failure branch produces WalletError{\"error\", machine code, human description, None{}} with state unchanged and zero events; OP 71 maps distinct classes to BENDBSV_PERMISSION_DENIED, BENDBSV_AUTH_FAILED, BENDBSV_INVALID_FORMAT, and BENDBSV_CRYPTO_INVALID across C and JS.", "limitations": "Typed Bend record / consumer status codes, not literal historical BRC-1 JSON framing; JSON rendering is a host duty."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Typed WalletError is the current BRC-100 error representation; literal JSON belongs to the historical framing."],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Typed WalletError and consumer status codes are the current BRC-100 representation; literal JSON belongs to the historical framing."],
     "host_responsibilities": ["Hosts must render the typed error (status/code/description) faithfully to applications and must not swallow codes into opaque failures."],
-    "counterexample": {"description": "Hypothetical: a host that serializes WalletError into a native exception without code/description would break the stipulated error shape for applications; Bend itself preserves all three fields, so no Bend-internal counterexample was found.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed consumer controls verify distinct status codes across permission-denied, auth-failed, invalid-format, and bad-argument paths.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Status/code/description are always present in the typed error with fail-closed state preservation; only the literal JSON encoding and extension-field carriage remain host duties under the historical framing.",
-    "confidence": "MEDIUM",
-    "risk": "Low. Main risk is host-side error flattening, outside Bend.",
-    "recommended_verification": ["Retain state-unchanged error laws; add a Wire100/JSON rendering fixture asserting status/code/description survive to consumers."],
+    "rationale": "Status/code/description and state-preservation are proved across every BRC-3 error branch in Bend and mapped distinctly across C and JS; literal JSON serialization remains a host duty.",
+    "confidence": "HIGH",
+    "risk": "Low. Main risk is host-side error flattening outside Bend.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh."],
     "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   },
   {
     "brc": 3,
@@ -223,19 +221,18 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/interface100/fixtures.jsonl", "symbol": "engine-brc3-official-verify-vector", "lines": [135, 135], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Retained fixture drives ReqVerifySignature with the published message, keyID 42, explicit signer key and DER bytes expecting valid:true.", "limitations": "Closed single-input vector; Bend driver not executed this audit."},
-      {"classification": "BOUNDARY_CHECKED", "path": "ReferenceRepos/BRCs/wallet/0003.md", "symbol": "[48, 68, 2, 32", "lines": [120, 120], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "executed_this_audit", "scope": "Executed this audit (Python): published DER is exactly 70 bytes, SEQUENCE length consistent, fully consumed, 1<=r,s<n, and s is low (s <= (n-1)/2).", "limitations": "Structural check of the spec bytes only; does not execute Bend ECDSA or BRC-42 derivation."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc3/check.py", "symbol": "OFFICIAL_SIG", "lines": [30, 39], "revision": "15ee3c0", "execution_status": "executed_this_audit", "scope": "Executed byte-for-byte in pure-Python oracle, compiled Bend interface100 (engine-brc3-official-verify-vector), public C (brc3-official-vector-ok), public JS (brc3-official-vector-ok), and unmodified bendbsv-wallet (afea188) with tampered-message negative control.", "limitations": "Closed single-input compatibility vector; paired with bilateral/self/anyone/direct-hash/high-S sign+verify matrix."}
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Digest is SHA-256(message), matching the SDK/BRC-100 convention embodied in the fixture."],
+    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "assumptions": ["Digest is SHA-256(message), matching the SDK/BRC-100 convention."],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found: the published signature is canonical low-S DER with in-range scalars (checked this audit), and the retained fixture lane exercises exactly this vector through the production engine.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed negative control: flipping the final character ('!' -> '?') rejects with BENDBSV_AUTH_FAILED / auth-failed across C and JS.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "The vector is encoded byte-exactly in retained compiled fixtures and its DER structure/scalar bounds were rechecked this audit; satisfaction rests on fixture presence plus inspection, with Bend re-execution left to the retained gate.",
-    "confidence": "MEDIUM",
-    "risk": "Low. Closed-vector risk only: one input proves digest/derivation conventions for anyone-counterparty, not general agreement.",
-    "recommended_verification": ["Keep the official-vector fixture in the retained gate; pair with sign-then-verify roundtrip fixtures for the creation direction."],
+    "rationale": "The published BRC-3 compatibility vector and its tampered-message negative control are executed and verified across independent Python, compiled Bend, public C, public JS, and unmodified wallet package consumption.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Replay via bash conformance/brc3/replay.sh."],
     "related_brcs": [42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.4"]
+    "beads": ["bsv-j64p", "bsv-j64p.4", "bsv-av1e.57"]
   }
 ]
