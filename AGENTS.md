@@ -234,8 +234,10 @@ verdicts. The commands below document both roles.
 - `pwsh -NoProfile -File scripts/verify.ps1` runs proof groups, module checks,
   and retained conformance/CLI suites. Acceptance requires exit `0` and its
   terminal success marker.
-- `verify.ps1` reuses proof groups whose input hashes are unchanged; pass
-  `-FreshProofs` when a cold run is required.
+- `verify.ps1` reuses proof groups, module type-checks, and compiled/contract
+  fixture receipts whose full cryptographic input closures are unchanged; pass
+  `-FreshProofs`, `-FreshModules`, `-FreshFixtures`, or `-FreshAll` when a cold
+  run is required.
 - For docs/tooling/evidence-only changes, run the relevant validator (e.g.
   `python scripts/check_capability_evidence.py`).
 

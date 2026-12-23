@@ -11,11 +11,24 @@ param(
     [switch]$ProofsFirst,
     [switch]$ResumeProofs,
     [switch]$FreshProofs,
+    [switch]$FreshModules,
+    [switch]$FreshFixtures,
+    [switch]$FreshAll,
     # Run later independent stages after failures. The overall gate still fails.
     [Alias("ContinueOnFailure")][switch]$KeepGoing
 )
 
 $ErrorActionPreference = "Stop"
+
+if ($FreshAll) {
+    $FreshProofs = $true
+    $FreshModules = $true
+    $FreshFixtures = $true
+}
+$prevFreshFixtures = $env:BSV_FRESH_FIXTURES
+$prevFreshModules = $env:BSV_FRESH_MODULES
+if ($FreshFixtures) { $env:BSV_FRESH_FIXTURES = "1" }
+if ($FreshModules) { $env:BSV_FRESH_MODULES = "1" }
 
 $gateScratch = Join-Path (Get-Location) ".scratch"
 $null = New-Item -ItemType Directory -Force -Path $gateScratch
@@ -107,7 +120,11 @@ function Invoke-ContractFixtureCheck {
     param([string]$Path, [string]$Label, [string]$Marker)
 
     Write-GateProgress "child_start" @{ label = $Label }
-    $suiteOutput = (& wsl.exe @wslPrefix --cd (Cli-WslPath ".") -e python3 $Path 2>&1 | Out-String).Trim()
+    $cacheArgs = @("scripts/contract_check_cache.py", $Path, "--marker", $Marker)
+    if ($FreshFixtures -or $env:BSV_FRESH_FIXTURES -eq "1") {
+        $cacheArgs += "--fresh"
+    }
+    $suiteOutput = (& wsl.exe @wslPrefix --cd (Cli-WslPath ".") -e python3 -B @cacheArgs 2>&1 | Out-String).Trim()
     $suiteExit = $LASTEXITCODE
     Test-GateChild $Label $suiteExit $suiteOutput $Marker
 }
@@ -232,37 +249,21 @@ if ($ProofsFirst) {
 }
 
 Invoke-GateStage "[2/7] Type-checking Modules in pkgs/" {
-$modules = Get-ChildItem -Path pkgs -Filter "*.bend" -Recurse
-
-$failedCount = 0
-$checkedModules = 0
-foreach ($mod in $modules) {
-    Write-Host "Checking $($mod.Name)..." -NoNewline
-    $checkOutput = (bend $mod.FullName --check-only 2>&1 | Out-String).Trim()
-    $checkExit = $LASTEXITCODE
-    $checkedModules++
-    if ($checkedModules % 10 -eq 0 -or $checkedModules -eq @($modules).Count -or $checkExit -ne 0) {
-        Write-GateProgress "module_progress" @{ checked = $checkedModules; total = @($modules).Count; module = $mod.Name; exit_code = $checkExit }
+    $modArgs = @("scripts/check_modules.py", "--quiet-hits")
+    if ($FreshModules -or $env:BSV_FRESH_MODULES -eq "1") {
+        $modArgs += "--fresh"
     }
-    $markerOk = $checkOutput -match "ALL PROOFS CHECK"
-    if ($checkExit -eq 0 -and $markerOk) {
-        Write-Host " [PASS]" -ForegroundColor Green
-    } else {
-        Write-Host " [FAIL]" -ForegroundColor Red
-        if ($checkExit -ne 0) {
-            Write-Host "  child process exited with code $checkExit" -ForegroundColor Red
-        }
-        if (-not $markerOk) {
-            Write-Host "  expected success marker not found: ALL PROOFS CHECK" -ForegroundColor Red
-        }
-        Write-Host $checkOutput
-        $failedCount++
+    $modLines = [System.Collections.Generic.List[string]]::new()
+    & wsl.exe @wslPrefix --cd (Cli-WslPath ".") -e python3 -B @modArgs 2>&1 | ForEach-Object {
+        $lineText = $_.ToString()
+        Write-Host $lineText
+        $modLines.Add($lineText)
     }
-}
-
-if ($failedCount -gt 0) {
-    throw "`nFAILED: $failedCount module(s) failed type check."
-}
+    $modExit = $LASTEXITCODE
+    $modOutput = ($modLines -join [Environment]::NewLine).Trim()
+    if ($modExit -ne 0 -or -not ($modOutput -match '(?m)^ALL_MODULES_CHECK\r?$')) {
+        throw "FAILED: module type-checking failed (exit $modExit)."
+    }
 }
 
 Invoke-GateStage "[3/7] Compiled conformance fixtures" {
@@ -3392,7 +3393,11 @@ Invoke-ContractFixtureCheck "conformance/check_identity_batch.py" "identity batc
 
 Invoke-GateStage "[36/36] Cat batch and conformance fixtures" {
 Invoke-ContractFixtureCheck "conformance/check_cat_batch.py" "cat batch" "CAT BATCH FIXTURES PASS \(37 cases, 3 negative controls\)"
-$receiptPositionOutput = (node conformance/check_receipts_and_positions.mjs 2>&1 | Out-String).Trim()
+$receiptArgs = @("conformance/check_receipts_and_positions.mjs")
+if ($FreshFixtures -or $env:BSV_FRESH_FIXTURES -eq "1") {
+    $receiptArgs += "--fresh"
+}
+$receiptPositionOutput = (node @receiptArgs 2>&1 | Out-String).Trim()
 Test-GateChild "Compute receipts, overlay positions, consent, state transitions and GASP proofs" $LASTEXITCODE $receiptPositionOutput 'PROTOCOL EVIDENCE FIXTURES PASS$'
 Invoke-ContractFixtureCheck "conformance/fixtures/overlay-transitions/check.py" "overlay transitions" "Overlay transitions fixture pass 5; altered expectation rejected"
 Invoke-ContractFixtureCheck "conformance/fixtures/ordinal-provenance/check.py" "ordinal provenance" "Ordinal provenance compiled fixture pass 13; altered expectations rejected \(3\)"
@@ -3815,6 +3820,8 @@ Assert-GateStagesPassed
 Write-Host "`n=== SUCCESS: All proofs, modules and fixtures pass verification! ===" -ForegroundColor Green
 $gatePassed = $true
 } finally {
+    if ($null -eq $prevFreshFixtures) { Remove-Item Env:BSV_FRESH_FIXTURES -ErrorAction SilentlyContinue } else { $env:BSV_FRESH_FIXTURES = $prevFreshFixtures }
+    if ($null -eq $prevFreshModules) { Remove-Item Env:BSV_FRESH_MODULES -ErrorAction SilentlyContinue } else { $env:BSV_FRESH_MODULES = $prevFreshModules }
     $code = if ($gatePassed) { 0 } else { 1 }
     Write-GateProgress "gate_exit" @{ exit_code = $code; failed_stages = $script:gateFailures.Count }
 }

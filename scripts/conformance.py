@@ -62,6 +62,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -87,6 +88,8 @@ RUN_BEND = REPO / "conformance" / "run.bend"
 FIXTURES = REPO / "conformance" / "fixtures" / "fixtures.jsonl"
 SCRATCH = REPO / ".scratch"
 REPORT = SCRATCH / "conformance_report.json"
+EXEC_CACHE_DIR = SCRATCH / "conformance-exec-cache"
+EXEC_CACHE_SCHEMA = 1
 
 RUN_TIMEOUT = 900           # deadlock-only fixture-batch backstop (seconds)
 COMPILE_TIMEOUT = 1800      # deadlock-only compile backstop (seconds)
@@ -148,17 +151,37 @@ def node_version() -> str:
         return "unknown"
 
 
+def _file_sha256(path: Path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def _atomic_write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    try:
+        tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8", newline="\n")
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+
+
 def _is_source_target(target: str) -> bool:
     if target == "Base":  # toolchain-provided stdlib, covered by bend_version()
         return False
-    return target.startswith(".") or target.endswith(".bend")
+    if target.startswith(".") or target.endswith(".bend"):
+        return True
+    raise HarnessError(f"unsupported non-file import {target!r}; refusing to fingerprint")
 
 
 def transitive_sources(root: Path) -> list[Path]:
     """Ordered, de-duplicated list of `root` plus every transitive Bend import.
 
     A relative or *.bend import that does not resolve is a hard failure:
-    silently skipping it would make the build cache key unsound.
+    silently skipping it would make the build and execution cache keys unsound.
     """
     ordered: list[Path] = []
     seen: set[Path] = set()
@@ -172,7 +195,7 @@ def transitive_sources(root: Path) -> list[Path]:
         seen.add(p)
         ordered.append(p)
         try:
-            text = p.read_text(encoding="utf-8")
+            text = p.read_text(encoding="utf-8-sig")
         except UnicodeDecodeError as exc:
             raise HarnessError(f"source is not UTF-8: {p}: {exc}")
         for match in IMPORT_RE.finditer(text):
@@ -332,13 +355,14 @@ def _compile(run_bend: Path, effective: str, artifact: Path, toolchain: str,
 
 
 def prepare_backend(backend: str, run_bend: Path | None = None, native_threads: int = 1,
-                    compile_rss_mib: int = 10240, compile_timeout: int = COMPILE_TIMEOUT) -> dict:
+                    compile_rss_mib: int = 10240, compile_timeout: int = COMPILE_TIMEOUT,
+                    toolchain: str | None = None, node_ver: str | None = None) -> dict:
     """Resolve the effective backend and compile if needed.
 
     Returns a plan dict. Raises HarnessError on compile failure.
     """
     root = Path(run_bend) if run_bend is not None else RUN_BEND
-    toolchain = bend_version()
+    toolchain = toolchain if toolchain is not None else bend_version()
     fp = source_fingerprint(root)
     effective = backend
     if backend == "auto":
@@ -356,15 +380,16 @@ def prepare_backend(backend: str, run_bend: Path | None = None, native_threads: 
         artifact = SCRATCH / f"conformance_runner-native-{key}"
     else:
         artifact = SCRATCH / f"conformance_runner-esm-{key}.mjs"
+    resolved_node = (node_ver if node_ver is not None else node_version()) if effective == "esm" else None
     if artifact.exists():
         return {"backend": effective, "toolchain": toolchain, "source_sha256": fp,
                 "artifact": artifact, "compiler_seconds": 0.0, "compile_exit_code": 0,
-                "cache_hit": True, "node": node_version() if effective == "esm" else None, "note": None, "root": root_str,
+                "cache_hit": True, "node": resolved_node, "note": None, "root": root_str,
                 "native_threads": native_threads}
     seconds, rc, note = _compile(root, effective, artifact, toolchain, compile_rss_mib, compile_timeout=compile_timeout)
     return {"backend": effective, "toolchain": toolchain, "source_sha256": fp,
             "artifact": artifact, "compiler_seconds": seconds, "compile_exit_code": rc,
-            "cache_hit": False, "node": node_version() if effective == "esm" else None, "note": note, "root": root_str,
+            "cache_hit": False, "node": resolved_node, "note": note, "root": root_str,
             "native_threads": native_threads}
 
 
@@ -511,6 +536,108 @@ def evaluate_verdicts(fixtures: list[dict], stdout: str, exit_code: int) -> list
     return failures
 
 
+def compute_exec_cache_key(fixtures_path: Path, plan: dict,
+                           esm_line_driver: Path | None) -> tuple[str | None, dict]:
+    """Build a fail-closed content-addressed key over every input affecting fixture execution."""
+    toolchain = plan.get("toolchain") or ""
+    if not toolchain or toolchain == "unknown":
+        return None, {}
+    backend = plan.get("backend")
+    if backend == "esm":
+        node_ver = plan.get("node") or ""
+        if not node_ver or node_ver == "unknown":
+            return None, {}
+    else:
+        node_ver = None
+    artifact = plan.get("artifact")
+    if backend != "interpreter":
+        if artifact is None or not Path(artifact).is_file():
+            return None, {}
+        artifact_sha = _file_sha256(Path(artifact))
+    else:
+        artifact_sha = None
+    driver_sha = _file_sha256(esm_line_driver) if esm_line_driver is not None else None
+    manifest = {
+        "schema": EXEC_CACHE_SCHEMA,
+        "conformance_py_sha256": _file_sha256(Path(__file__).resolve()),
+        "run_bounded_py_sha256": _file_sha256(REPO / "scripts" / "run_bounded.py"),
+        "backend": backend,
+        "toolchain": toolchain,
+        "node_version": node_ver,
+        "native_threads": int(plan.get("native_threads", 1) or 1) if backend == "native" else None,
+        "platform": f"{sys.platform}/{platform.machine()}",
+        "source_sha256": plan["source_sha256"],
+        "artifact_sha256": artifact_sha,
+        "esm_line_driver_sha256": driver_sha,
+        "fixtures_sha256": _file_sha256(fixtures_path),
+    }
+    encoded = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest(), manifest
+
+
+def load_exec_cache(key: str, fixtures: list[dict], plan: dict,
+                    esm_line_driver: Path | None,
+                    cache_dir: Path = EXEC_CACHE_DIR) -> dict | None:
+    """Load and strictly verify a cached passing execution receipt; fail closed to None."""
+    receipt_path = cache_dir / f"{key}.json"
+    if not receipt_path.is_file():
+        return None
+    try:
+        cached = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return None
+    if not isinstance(cached, dict):
+        return None
+    if cached.get("schema") != EXEC_CACHE_SCHEMA or cached.get("exec_cache_key") != key:
+        return None
+    report = cached.get("report")
+    if not isinstance(report, dict):
+        return None
+    expected_ids = [f["id"] for f in fixtures]
+    if (report.get("exit_code") != 0
+            or report.get("run_exit_code") != 0
+            or report.get("fail_count") != 0
+            or report.get("failures") != []
+            or report.get("backend") != plan["backend"]
+            or report.get("source_sha256") != plan["source_sha256"]
+            or report.get("toolchain") != plan["toolchain"]
+            or report.get("fixture_ids") != expected_ids
+            or report.get("fixtures") != len(expected_ids)
+            or report.get("pass") != len(expected_ids)
+            or not isinstance(report.get("peak_rss_kb"), int)):
+        return None
+    if plan["backend"] != "interpreter" and report.get("compile_exit_code") != 0:
+        return None
+    if esm_line_driver is not None:
+        if report.get("driver_sha256") != _file_sha256(esm_line_driver):
+            return None
+    rehydrated = dict(report)
+    rehydrated["cache_hit"] = plan["cache_hit"]
+    rehydrated["compiler_seconds"] = plan["compiler_seconds"]
+    rehydrated["run_seconds"] = 0.0
+    rehydrated["exec_cache_hit"] = True
+    rehydrated["exec_cache_key"] = key
+    return rehydrated
+
+
+def store_exec_cache(key: str, manifest: dict, report: dict,
+                     cache_dir: Path = EXEC_CACHE_DIR) -> None:
+    """Persist a verified passing execution receipt. Never stores failing runs."""
+    if (report.get("exit_code") != 0
+            or report.get("run_exit_code") != 0
+            or report.get("fail_count") != 0
+            or report.get("failures") != []
+            or report.get("pass") != report.get("fixtures")):
+        return
+    payload = {
+        "schema": EXEC_CACHE_SCHEMA,
+        "exec_cache_key": key,
+        "manifest": manifest,
+        "report": report,
+    }
+    _atomic_write_json(cache_dir / f"{key}.json", payload)
+
+
 def main() -> int:
     global RUN_TIMEOUT, COMPILE_TIMEOUT
     ap = argparse.ArgumentParser()
@@ -533,13 +660,47 @@ def main() -> int:
                     help="deadlock-only compile timeout in seconds (default 1800)")
     ap.add_argument("--run-timeout", type=int, default=RUN_TIMEOUT,
                     help="deadlock-only fixture-batch timeout in seconds (default 900)")
+    ap.add_argument("--fresh-fixtures", action="store_true",
+                    help="bypass the content-addressed fixture execution cache and run live")
     ap.add_argument("--prepare-artifact", type=Path, default=None, metavar="ENTRY",
                     help="compile ENTRY to ESM with the dependency-aware cache and print {artifact,...} JSON, then exit")
+    ap.add_argument("--prepare-artifacts", type=Path, nargs="+", default=None, metavar="ENTRY",
+                    help="compile multiple ENTRY files to ESM in one invocation and print a JSON map")
     args = ap.parse_args()
     RUN_TIMEOUT = args.run_timeout
     COMPILE_TIMEOUT = args.compile_timeout
-    if args.esm_line_driver and (args.backend != "esm" or args.prepare_artifact is not None):
+    fresh_fixtures = args.fresh_fixtures or os.environ.get("BSV_FRESH_FIXTURES") == "1"
+    if args.esm_line_driver and (args.backend != "esm" or args.prepare_artifact is not None or args.prepare_artifacts is not None):
         ap.error("--esm-line-driver requires an ESM fixture run")
+
+    if args.prepare_artifacts is not None:
+        SCRATCH.mkdir(exist_ok=True)
+        tc = bend_version()
+        nv = node_version()
+        out: dict[str, dict] = {}
+        for entry in args.prepare_artifacts:
+            if not entry.exists():
+                print(f"error: no such entry: {entry}", file=sys.stderr)
+                return 2
+            try:
+                plan = prepare_backend("esm", entry, native_threads=args.native_threads,
+                                       compile_rss_mib=args.compile_rss_mib,
+                                       toolchain=tc, node_ver=nv)
+            except HarnessError as exc:
+                print(f"error: {exc}", file=sys.stderr)
+                return 2
+            art = Path(plan["artifact"])
+            out[entry.as_posix()] = {
+                "artifact": str(art),
+                "artifact_sha256": _file_sha256(art),
+                "source_sha256": plan["source_sha256"],
+                "toolchain": plan["toolchain"],
+                "node_version": plan["node"],
+                "cache_hit": plan["cache_hit"],
+                "compiler_seconds": plan["compiler_seconds"],
+            }
+        print(json.dumps(out, indent=2))
+        return 0
 
     if args.prepare_artifact is not None:
         entry = args.prepare_artifact
@@ -573,8 +734,20 @@ def main() -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
 
-    if args.esm_line_driver:
-        plan["esm_line_driver"] = REPO / "conformance" / "esm_line_driver.mjs"
+    esm_driver = (REPO / "conformance" / "esm_line_driver.mjs") if args.esm_line_driver else None
+    if esm_driver is not None:
+        plan["esm_line_driver"] = esm_driver
+
+    cache_key: str | None = None
+    cache_manifest: dict = {}
+    if not args.self_test:
+        cache_key, cache_manifest = compute_exec_cache_key(args.fixtures, plan, esm_driver)
+        if cache_key and not fresh_fixtures:
+            cached_report = load_exec_cache(cache_key, fixtures, plan, esm_driver)
+            if cached_report is not None:
+                args.report.write_text(json.dumps(cached_report, indent=2), encoding="utf-8", newline="\n")
+                print(json.dumps(cached_report, indent=2))
+                return 0
 
     exit_code, run_seconds, peak_rss_kb, stdout = run_fixtures(fixtures, plan)
     verdicts, _, _ = parse_verdicts(stdout)
@@ -592,6 +765,7 @@ def main() -> int:
         "toolchain": plan["toolchain"],
         "node_version": plan["node"],
         "cache_hit": plan["cache_hit"],
+        "exec_cache_hit": False,
         "compile_exit_code": plan["compile_exit_code"],
         "run_exit_code": exit_code,
         "compiler_seconds": plan["compiler_seconds"],
@@ -601,9 +775,13 @@ def main() -> int:
         "native_threads": plan.get("native_threads") if plan["backend"] == "native" else None,
         "exit_code": 0 if (exit_code == 0 and not failures) else 1,
     }
-    if args.esm_line_driver:
-        report["driver_sha256"] = hashlib.sha256(plan["esm_line_driver"].read_bytes()).hexdigest()
+    if esm_driver is not None:
+        report["driver_sha256"] = _file_sha256(esm_driver)
+    if cache_key is not None:
+        report["exec_cache_key"] = cache_key
     args.report.write_text(json.dumps(report, indent=2), encoding="utf-8", newline="\n")
+    if cache_key is not None and not args.self_test and report["exit_code"] == 0:
+        store_exec_cache(cache_key, cache_manifest, report)
     print(json.dumps(report, indent=2))
 
     if args.self_test:

@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { join, relative, resolve } from 'node:path'
 import { tkqrCases } from './fixtures/airgap/tkqr1.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
@@ -290,7 +292,90 @@ const suites = {
   },
 }
 
-const [name, artifact, altered] = process.argv.slice(2)
+const CONFORMANCE_DIR = fileURLToPath(new URL('.', import.meta.url))
+const REPO_ROOT = resolve(CONFORMANCE_DIR, '..')
+const RECEIPTS_CACHE_DIR = join(REPO_ROOT, '.scratch', 'receipts-exec-cache')
+const RECEIPTS_CACHE_SCHEMA = 1
+
+function sha256Hex(buf) {
+  return createHash('sha256').update(buf).digest('hex')
+}
+
+function hashReceiptsInputs() {
+  const h = createHash('sha256')
+  const selfPath = fileURLToPath(import.meta.url)
+  h.update('self\0')
+  h.update(readFileSync(selfPath))
+  h.update('\0')
+  const fixturesRoot = join(CONFORMANCE_DIR, 'fixtures')
+  const stack = [fixturesRoot]
+  const files = []
+  while (stack.length > 0) {
+    const dir = stack.pop()
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, ent.name)
+      if (ent.isDirectory()) stack.push(full)
+      else if (ent.isFile()) files.push(full)
+    }
+  }
+  files.sort((a, b) => relative(REPO_ROOT, a).replace(/\\/g, '/').localeCompare(relative(REPO_ROOT, b).replace(/\\/g, '/')))
+  for (const file of files) {
+    h.update(relative(REPO_ROOT, file).replace(/\\/g, '/'))
+    h.update('\0')
+    h.update(readFileSync(file))
+    h.update('\0')
+  }
+  return h.digest('hex')
+}
+
+function receiptsCacheKey(manifest) {
+  const keys = Object.keys(manifest).sort()
+  const canonical = {}
+  for (const k of keys) canonical[k] = manifest[k]
+  return sha256Hex(Buffer.from(JSON.stringify(canonical), 'utf8'))
+}
+
+function loadReceiptsCache(key, expectedCheck) {
+  const file = join(RECEIPTS_CACHE_DIR, `${key}.json`)
+  if (!existsSync(file)) return false
+  try {
+    const data = JSON.parse(readFileSync(file, 'utf8'))
+    if (!data || data.schema !== RECEIPTS_CACHE_SCHEMA || data.key !== key || data.pass !== true) {
+      return false
+    }
+    return expectedCheck(data)
+  } catch {
+    return false
+  }
+}
+
+function storeReceiptsCache(key, record) {
+  mkdirSync(RECEIPTS_CACHE_DIR, { recursive: true })
+  const file = join(RECEIPTS_CACHE_DIR, `${key}.json`)
+  const tmp = join(RECEIPTS_CACHE_DIR, `.${key}.${process.pid}.tmp`)
+  try {
+    writeFileSync(tmp, JSON.stringify({ schema: RECEIPTS_CACHE_SCHEMA, key, pass: true, ...record }, null, 2) + '\n', 'utf8')
+    renameSync(tmp, file)
+  } finally {
+    if (existsSync(tmp)) {
+      try { unlinkSync(tmp) } catch {}
+    }
+  }
+}
+
+const rawArgs = process.argv.slice(2)
+const freshRun = process.env.BSV_FRESH_FIXTURES === '1' || rawArgs.includes('--fresh')
+let onlySuite = null
+const posArgs = []
+for (let i = 0; i < rawArgs.length; i++) {
+  if (rawArgs[i] === '--fresh') continue
+  if (rawArgs[i] === '--only-suite' && i + 1 < rawArgs.length) {
+    onlySuite = rawArgs[++i]
+    continue
+  }
+  posArgs.push(rawArgs[i])
+}
+const [name, artifact, altered] = posArgs
 if (name === 'share-transport') {
   const recovery = (await import(pathToFileURL(artifact))).default
   const qr = (await import(pathToFileURL(altered))).default
@@ -318,11 +403,60 @@ if (name === 'share-transport') {
     }
   }
 } else {
+  const allSuiteEntries = Object.entries(suites).map(([module, cfg]) => ({
+    module,
+    count: cfg.count,
+    controls: cfg.controls,
+    entry: cfg.entry ?? ('pkgs/protocols/' + module + '.bend'),
+  }))
+  const suiteEntries = onlySuite
+    ? allSuiteEntries.filter(s => s.module === onlySuite)
+    : allSuiteEntries
+  if (onlySuite && suiteEntries.length !== 1) {
+    throw Error('unknown suite for --only-suite: ' + onlySuite)
+  }
+  const uniqueEntries = [...new Set(suiteEntries.map(s => s.entry))]
+  const python = process.platform === 'win32' ? 'python' : 'python3'
+  const preparedMap = JSON.parse(
+    execFileSync(python, ['scripts/conformance.py', '--prepare-artifacts', ...uniqueEntries], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    })
+  )
+  const fixturesTreeSha = hashReceiptsInputs()
+  const platformTag = `${process.platform}/${process.arch}`
   const compiled = new Map()
-  for (const [module, { count, controls, entry = 'pkgs/protocols/' + module + '.bend' }] of Object.entries(suites)) {
-    const python = process.platform === 'win32' ? 'python' : 'python3'
-    const plan = JSON.parse(execFileSync(python, ['scripts/conformance.py', '--prepare-artifact', entry], { encoding: 'utf8' }))
-    compiled.set(module, plan.artifact)
+  let freshCount = 0
+  let cachedCount = 0
+  for (const { module, count, controls, entry } of suiteEntries) {
+    const plan = preparedMap[entry]
+    if (!plan || !plan.artifact || !plan.artifact_sha256 || !plan.source_sha256) {
+      throw Error('missing prepared ESM artifact metadata for ' + module + ' (' + entry + ')')
+    }
+    compiled.set(module, plan)
+    const canCache = Boolean(plan.toolchain && plan.toolchain !== 'unknown' && process.version)
+    const key = canCache
+      ? receiptsCacheKey({
+          schema: RECEIPTS_CACHE_SCHEMA,
+          kind: 'suite',
+          module,
+          entry,
+          count,
+          controls,
+          source_sha256: plan.source_sha256,
+          artifact_sha256: plan.artifact_sha256,
+          toolchain: plan.toolchain,
+          node_version: process.version,
+          platform: platformTag,
+          fixtures_tree_sha256: fixturesTreeSha,
+        })
+      : null
+    if (!freshRun && key && loadReceiptsCache(key, d => d.kind === 'suite' && d.module === module && d.count === count && isDeepStrictEqual(d.controls, controls))) {
+      cachedCount++
+      console.log(module + ' passed ' + count + ' fixtures and rejected altered expectations for ' + controls.join(', ') + ' [cached]')
+      continue
+    }
     const command = [fileURLToPath(import.meta.url), module, plan.artifact]
     execFileSync(process.execPath, command, { stdio: 'inherit' })
     for (const control of controls) {
@@ -332,9 +466,45 @@ if (name === 'share-transport') {
         throw Error(module + ' negative control failed outside its expected case\n' + negative.stdout + negative.stderr)
       }
     }
-    console.log(module + " passed " + count + " fixtures and rejected altered expectations for " + controls.join(", "))
+    freshCount++
+    if (key) {
+      storeReceiptsCache(key, { kind: 'suite', module, entry, count, controls })
+    }
+    console.log(module + ' passed ' + count + ' fixtures and rejected altered expectations for ' + controls.join(', '))
   }
-  execFileSync(process.execPath, [fileURLToPath(import.meta.url), 'share-transport',
-    compiled.get('recovery'), compiled.get('airgap')], { stdio: 'inherit' })
+  if (onlySuite) {
+    console.log(`receipts suites: fresh=${freshCount} cached=${cachedCount}`)
+    console.log('SINGLE SUITE CHECK PASS')
+    process.exit(0)
+  }
+  const recPlan = compiled.get('recovery')
+  const airPlan = compiled.get('airgap')
+  const stCanCache = Boolean(recPlan?.toolchain && recPlan.toolchain !== 'unknown' && airPlan?.toolchain === recPlan.toolchain && process.version)
+  const stKey = stCanCache
+    ? receiptsCacheKey({
+        schema: RECEIPTS_CACHE_SCHEMA,
+        kind: 'share-transport',
+        recovery_source_sha256: recPlan.source_sha256,
+        recovery_artifact_sha256: recPlan.artifact_sha256,
+        airgap_source_sha256: airPlan.source_sha256,
+        airgap_artifact_sha256: airPlan.artifact_sha256,
+        toolchain: recPlan.toolchain,
+        node_version: process.version,
+        platform: platformTag,
+        fixtures_tree_sha256: fixturesTreeSha,
+      })
+    : null
+  if (!freshRun && stKey && loadReceiptsCache(stKey, d => d.kind === 'share-transport')) {
+    cachedCount++
+    console.log('BRC-140 shares passed BRC-225 transport and reconstruction [cached]')
+  } else {
+    execFileSync(process.execPath, [fileURLToPath(import.meta.url), 'share-transport',
+      recPlan.artifact, airPlan.artifact], { stdio: 'inherit' })
+    freshCount++
+    if (stKey) {
+      storeReceiptsCache(stKey, { kind: 'share-transport' })
+    }
+  }
+  console.log(`receipts suites: fresh=${freshCount} cached=${cachedCount}`)
   console.log('PROTOCOL EVIDENCE FIXTURES PASS')
 }
