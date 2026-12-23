@@ -267,6 +267,11 @@ export declare function p2pkhUnlockScript(derSig: Uint8Array, sighashType: numbe
 export declare function txFrameDecodeExact(frame: Uint8Array): ConsumerResult<{ txid: Uint8Array; payload: Uint8Array; leftover: Uint8Array }>;
 export declare function txFrameDecodeStream(frame: Uint8Array): ConsumerResult<{ txid: Uint8Array; payload: Uint8Array; leftover: Uint8Array }>;
 export declare function txFrameEncodeRaw(rawTx: Uint8Array): ConsumerResult<{ frame: Uint8Array }>;
+export declare function bumpValidate(bump: Uint8Array): ConsumerResult<{ blockHeight: bigint; treeHeight: number; root: Uint8Array }>;
+export declare function bumpCombine(left: Uint8Array, right: Uint8Array): ConsumerResult<{ bump: Uint8Array }>;
+export declare function bumpToJson(bump: Uint8Array): ConsumerResult<{ json: string }>;
+export declare function bumpFromJson(json: string | Uint8Array): ConsumerResult<{ bump: Uint8Array }>;
+export declare function bumpTrim(bump: Uint8Array): ConsumerResult<{ bump: Uint8Array }>;
 export declare function asmEncode(script: Uint8Array): ConsumerResult<{ asm: string }>;
 export declare function asmDecode(asmText: string): ConsumerResult<{ script: Uint8Array }>;
 

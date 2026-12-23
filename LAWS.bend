@@ -17857,3 +17857,94 @@ law bsv_brc12_frame_bad_payload_propagates:
   for +wire: TBytes.TxWireError
   for +slice: TxF.FrameSlice
   {TxF.parse_payload_done(Fail{wire}, slice) == Fail{TxF.BadPayload{wire}} : Result<&2, &2, TxF.TxFrameError, TxF.TxFrameStream>}
+
+law bsv_w6e_bump_leaf_shape_none_flag0:
+  # BRC-74 Flags table (flag 00). Well-formed 32-byte sibling hash has no encode shape error.
+  for +off: U64.U64
+  for +h: +List<U32>
+  for h32: {Validated.exactly_32(h) == True{} : Bool}
+  for hok: {Validated.bytes_ok(h) == True{} : Bool}
+  {BumpWire.leaf_shape_err(BumpWire.Leaf{off, 0, h}) == None{} : Maybe<BumpWire.BumpError>}
+
+law bsv_w6e_bump_leaf_shape_none_flag2:
+  # BRC-74 Flags table (flag 02). Well-formed 32-byte client txid hash has no encode shape error.
+  for +off: U64.U64
+  for +h: +List<U32>
+  for h32: {Validated.exactly_32(h) == True{} : Bool}
+  for hok: {Validated.bytes_ok(h) == True{} : Bool}
+  {BumpWire.leaf_shape_err(BumpWire.Leaf{off, 2, h}) == None{} : Maybe<BumpWire.BumpError>}
+
+law bsv_w6e_bump_encode_rejects_duplicate_offset:
+  # BRC-74 Level/Leaf tables + checked-encode policy. Adjacent duplicate offset rejects DuplicateOffset before emitting bytes.
+  for +lv: +List<BumpWire.Leaf>
+  for hshape: {BumpWire.level_shape_err(lv) == None{} : Maybe<BumpWire.BumpError>}
+  for hdup: {BumpWire.level_has_dup(lv) == True{} : Bool}
+  for hne: {List.is_empty(&2, BumpWire.Leaf, lv) == False{} : Bool}
+  {BumpWire.encode_bump(BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.DuplicateOffset{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+law bsv_w6e_bump_encode_rejects_bad_order:
+  # BRC-74 Level/Leaf tables + checked-encode policy. Non-ascending duplicate-free level rejects BadOrder before emitting bytes.
+  for +lv: +List<BumpWire.Leaf>
+  for hshape: {BumpWire.level_shape_err(lv) == None{} : Maybe<BumpWire.BumpError>}
+  for hnodup: {BumpWire.level_has_dup(lv) == False{} : Bool}
+  for hord: {BumpWire.canonical_order(lv) == False{} : Bool}
+  for hne: {List.is_empty(&2, BumpWire.Leaf, lv) == False{} : Bool}
+  {BumpWire.encode_bump(BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.BadOrder{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+
+law bsv_w6e_bump_u64_cmp_refl:
+  # BRC-74 supporting lemma. Two-word U64 comparison is reflexive.
+  for +x: U64.U64
+  {U64.cmp_u64(x, x) == EQ{} : Cmp}
+
+law bsv_w6e_bump_list_eq_refl:
+  # BRC-74 supporting lemma. BUMP byte-list equality is reflexive.
+  for +xs: +List<U32>
+  {BumpOps.list_eq(xs, xs, True{}) == True{} : Bool}
+
+law bsv_w6e_bump_merge_leaves_self_flag0:
+  # BRC-74 Merging. Self-merging a singleton flag-00 leaf returns it unchanged.
+  for +off: U64.U64
+  for +h: +List<U32>
+  {BumpOps.merge_leaves([BumpWire.Leaf{off, 0, h}], [BumpWire.Leaf{off, 0, h}], Nil{}) == Done{[BumpWire.Leaf{off, 0, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+
+law bsv_w6e_bump_merge_leaves_self_flag1:
+  # BRC-74 Merging. Self-merging a singleton flag-01 duplicate leaf returns it unchanged.
+  for +off: U64.U64
+  {BumpOps.merge_leaves([BumpWire.Leaf{off, 1, Nil{}}], [BumpWire.Leaf{off, 1, Nil{}}], Nil{}) == Done{[BumpWire.Leaf{off, 1, Nil{}}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+
+law bsv_w6e_bump_merge_leaves_self_flag2:
+  # BRC-74 Merging. Self-merging a singleton flag-02 marked txid leaf returns it unchanged.
+  for +off: U64.U64
+  for +h: +List<U32>
+  {BumpOps.merge_leaves([BumpWire.Leaf{off, 2, h}], [BumpWire.Leaf{off, 2, h}], Nil{}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+
+law bsv_brc74_parse_bad_height_zero:
+  # BRC-74 Global table (treeHeight 1..64). Zero tree height is rejected with BadHeight for every cursor and block height.
+  for rest: Cursor.Cursor
+  for bh: U64.U64
+  {BumpWire.parse_bump.body(rest, bh, 0) == Fail{BumpWire.BadHeight{}} : Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>}
+
+law bsv_brc74_parse_bad_height_65:
+  # BRC-74 Global table (treeHeight max 64). Tree height 65 is rejected with BadHeight for every cursor and block height.
+  for rest: Cursor.Cursor
+  for bh: U64.U64
+  {BumpWire.parse_bump.body(rest, bh, 65) == Fail{BumpWire.BadHeight{}} : Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>}
+
+law bsv_brc74_combine_height_mismatch_rejected:
+  # BRC-74 Merging (lines 356-361). Combining BUMPs with mismatched blockHeight or treeHeight rejects with HeightMismatch.
+  for +a: BumpWire.Bump
+  for +b: BumpWire.Bump
+  {BumpOps.combine.heights(a, b, False{}) == Fail{BumpOps.HeightMismatch{}} : Result<&2, &2, BumpOps.BumpOpsError, BumpWire.Bump>}
+
+law bsv_brc74_combine_root_mismatch_rejected:
+  # BRC-74 Merging (lines 356-367). Combining BUMPs whose calculated Merkle roots differ rejects with RootMismatch.
+  for +a: BumpWire.Bump
+  for +b: BumpWire.Bump
+  for +root: +List<U32>
+  {BumpOps.combine.verify2(a, b, root, False{}) == Fail{BumpOps.RootMismatch{}} : Result<&2, &2, BumpOps.BumpOpsError, BumpWire.Bump>}
+
+law bsv_brc74_combine_mark_upgrade:
+  # BRC-74 Merging (lines 379-382). Merging a sibling leaf (flag 00) with a client txid leaf (flag 02) at equal offset and hash preserves txid marking (flag 02).
+  for +off: U64.U64
+  for +h: +List<U32>
+  {BumpOps.merge_leaves([BumpWire.Leaf{off, 0, h}], [BumpWire.Leaf{off, 2, h}], Nil{}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}

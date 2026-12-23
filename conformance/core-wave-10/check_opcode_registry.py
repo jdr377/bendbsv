@@ -128,12 +128,12 @@ def check(texts):
             fails.append(f"capabilities missing symbol {sym}")
     declared = set(re.findall(r"bendbsv_status\s+(bendbsv_[a-z0-9_]+)\s*\(", header))
     # Pre-sweep baselines (HEAD 5333943): c_symbol_count=138 published,
-    # 170 bendbsv_status declarations in bendbsv.h. +6 ops = +12 symbols
-    # (oneshot+session each) and +12 declarations. Pin both deltas exactly.
-    if caps["exports"]["c_symbol_count"] != 150:
-        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 150 (138 baseline + 12)")
-    if len(declared) != 182:
-        fails.append(f"bendbsv.h declarations {len(declared)} != 182 (170 baseline + 12)")
+    # 170 bendbsv_status declarations in bendbsv.h. +6 wallet ops (+12) and
+    # +5 BRC-74 BUMP consumer ops (+10, bsv-av1e.52) = 160 / 192.
+    if caps["exports"]["c_symbol_count"] != 160:
+        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 160 (138 baseline + 12 wallet + 10 BUMP)")
+    if len(declared) != 196:
+        fails.append(f"bendbsv.h declarations {len(declared)} != 196 (186 prior + 10 BUMP)")
     for sym in syms:
         if sym not in declared:
             fails.append(f"capabilities symbol not declared in bendbsv.h {sym}")

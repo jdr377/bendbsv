@@ -1499,6 +1499,67 @@ static bendbsv_status impl_tx_frame(exec_target t, uint8_t mode,
     return execute_raw(t, OP_TX_FRAME, fields, 2, (size_t)-1, out, out_cap, out_len);
 }
 
+/* BRC-74 standalone BUMP operations (OP_BUMP modes 0..4, bsv-av1e.52). */
+static bendbsv_status impl_bump_validate(exec_target t,
+                                         const uint8_t *bump, size_t bump_len,
+                                         uint64_t *block_height_out,
+                                         uint8_t *tree_height_out,
+                                         uint8_t root_out[32]) {
+    if (!valid_target(t) || !valid_buf(bump, bump_len) || !block_height_out ||
+        !tree_height_out || !root_out)
+        return BENDBSV_BAD_ARGUMENT;
+    if (bump_len > BENDBSV_MAX_RAW_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t mode = 0;
+    field fields[2] = {{&mode, 1}, {bump, bump_len}};
+    uint8_t payload[41];
+    size_t plen = 0;
+    bendbsv_status rc = execute_raw(t, OP_BUMP, fields, 2, 41, payload, sizeof payload, &plen);
+    if (rc != BENDBSV_OK) return rc;
+    if (plen != 41) return BENDBSV_WORKER_PROTOCOL;
+    *block_height_out = read_le64(payload);
+    *tree_height_out = payload[8];
+    memcpy(root_out, payload + 9, 32);
+    return BENDBSV_OK;
+}
+
+static bendbsv_status impl_bump_combine(exec_target t,
+                                        const uint8_t *left, size_t left_len,
+                                        const uint8_t *right, size_t right_len,
+                                        uint8_t *out, size_t out_cap,
+                                        size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(left, left_len) || !valid_buf(right, right_len) ||
+        (!out && out_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (left_len > BENDBSV_MAX_RAW_BYTES || right_len > BENDBSV_MAX_RAW_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    uint8_t mode = 1;
+    field fields[3] = {{&mode, 1}, {left, left_len}, {right, right_len}};
+    return execute_raw(t, OP_BUMP, fields, 3, (size_t)-1, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_bump_to_json(exec_target t,
+                                        const uint8_t *bump, size_t bump_len,
+                                        char *out, size_t out_cap,
+                                        size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(bump, bump_len) || (!out && out_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (bump_len > BENDBSV_MAX_RAW_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    uint8_t mode = 2;
+    field fields[2] = {{&mode, 1}, {bump, bump_len}};
+    return execute_cstr(t, OP_BUMP, fields, 2, out, out_cap, out_len);
+}
+
+static bendbsv_status impl_bump_bytes(exec_target t, uint8_t mode,
+                                      const uint8_t *input, size_t input_len,
+                                      uint8_t *out, size_t out_cap,
+                                      size_t *out_len) {
+    if (!valid_target(t) || !valid_buf(input, input_len) || (!out && out_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    if (input_len > BENDBSV_MAX_RAW_BYTES) return BENDBSV_RESOURCE_LIMIT;
+    field fields[2] = {{&mode, 1}, {input, input_len}};
+    return execute_raw(t, OP_BUMP, fields, 2, (size_t)-1, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_sighash_digest(exec_target t,
                                           const uint8_t *raw_tx, size_t raw_len,
                                           uint32_t input_index,
@@ -2451,6 +2512,16 @@ bendbsv_status bendbsv_tx_frame_decode_stream(const char *w, const uint8_t *fr, 
 { return impl_tx_frame(oneshot(w), 1, fr, flen, out, cap, olen); }
 bendbsv_status bendbsv_tx_frame_encode_raw(const char *w, const uint8_t *raw, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_tx_frame(oneshot(w), 2, raw, rlen, out, cap, olen); }
+bendbsv_status bendbsv_bump_validate(const char *w, const uint8_t *b, size_t blen, uint64_t *bh, uint8_t *th, uint8_t root[32])
+{ return impl_bump_validate(oneshot(w), b, blen, bh, th, root); }
+bendbsv_status bendbsv_bump_combine(const char *w, const uint8_t *l, size_t llen, const uint8_t *r, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_bump_combine(oneshot(w), l, llen, r, rlen, out, cap, olen); }
+bendbsv_status bendbsv_bump_to_json(const char *w, const uint8_t *b, size_t blen, char *out, size_t cap, size_t *olen)
+{ return impl_bump_to_json(oneshot(w), b, blen, out, cap, olen); }
+bendbsv_status bendbsv_bump_from_json(const char *w, const char *j, size_t jlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_bump_bytes(oneshot(w), 3, (const uint8_t *)j, jlen, out, cap, olen); }
+bendbsv_status bendbsv_bump_trim(const char *w, const uint8_t *b, size_t blen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_bump_bytes(oneshot(w), 4, b, blen, out, cap, olen); }
 bendbsv_status bendbsv_asm_encode(const char *w, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_asm_encode(oneshot(w), sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_asm_decode(const char *w, const char *txt, uint8_t *out, size_t cap, size_t *olen)
@@ -2692,6 +2763,16 @@ bendbsv_status bendbsv_session_tx_frame_decode_stream(bendbsv_session *s, const 
 { return impl_tx_frame(sess_t(s), 1, fr, flen, out, cap, olen); }
 bendbsv_status bendbsv_session_tx_frame_encode_raw(bendbsv_session *s, const uint8_t *raw, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_tx_frame(sess_t(s), 2, raw, rlen, out, cap, olen); }
+bendbsv_status bendbsv_session_bump_validate(bendbsv_session *s, const uint8_t *b, size_t blen, uint64_t *bh, uint8_t *th, uint8_t root[32])
+{ return impl_bump_validate(sess_t(s), b, blen, bh, th, root); }
+bendbsv_status bendbsv_session_bump_combine(bendbsv_session *s, const uint8_t *l, size_t llen, const uint8_t *r, size_t rlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_bump_combine(sess_t(s), l, llen, r, rlen, out, cap, olen); }
+bendbsv_status bendbsv_session_bump_to_json(bendbsv_session *s, const uint8_t *b, size_t blen, char *out, size_t cap, size_t *olen)
+{ return impl_bump_to_json(sess_t(s), b, blen, out, cap, olen); }
+bendbsv_status bendbsv_session_bump_from_json(bendbsv_session *s, const char *j, size_t jlen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_bump_bytes(sess_t(s), 3, (const uint8_t *)j, jlen, out, cap, olen); }
+bendbsv_status bendbsv_session_bump_trim(bendbsv_session *s, const uint8_t *b, size_t blen, uint8_t *out, size_t cap, size_t *olen)
+{ return impl_bump_bytes(sess_t(s), 4, b, blen, out, cap, olen); }
 bendbsv_status bendbsv_session_asm_encode(bendbsv_session *s, const uint8_t *sc, size_t slen, char *out, size_t cap, size_t *olen)
 { return impl_asm_encode(sess_t(s), sc, slen, out, cap, olen); }
 bendbsv_status bendbsv_session_asm_decode(bendbsv_session *s, const char *txt, uint8_t *out, size_t cap, size_t *olen)

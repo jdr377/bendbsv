@@ -3,6 +3,9 @@ import ./bump_ops.bend as BumpOps
 import ./bump_validate.bend as Validate
 import ./bump_wire.bend as BumpWire
 import ../primitives/u64.bend as U64
+import ../primitives/u64_proofs.bend as U64Proofs
+import ../primitives/validated.bend as Validated
+import ../primitives/word_proofs.bend as WordProofs
 
 # The production merge validates both inputs and then the result. Use the
 # same checked root as a premise at all three boundaries for an exact self-merge.
@@ -103,3 +106,126 @@ def extract_rejects_missing_after_validation(+height: U64.U64, +depth: U32, +lev
     Validate.validate_bump(BumpWire.Bump{height, depth, levels}), Done{Validate.ValidateOk{height, depth, root}}, checked) :
     {BumpOps.extract_then_validate(_, levels, height, depth, targets) == Fail{BumpOps.TargetNotFound{}} : Result<&2, &2, BumpOps.BumpOpsError, BumpWire.Bump>}
   reject_cloned_targets(level0, rest, height, depth, root, BumpOps.targets_clone2(targets), missing)
+
+# --------------------------------------------------------------------------
+# BRC-74 (bsv-av1e.52): U64 comparison reflexivity, byte-list equality
+# reflexivity, checked encode duplicate/order rejection, singleton self-merge,
+# and mark-upgrade (flag 00 + flag 02 -> flag 02) preservation.
+# --------------------------------------------------------------------------
+
+def u64_cmp_refl(+x: U64.U64) -> {U64.cmp_u64(x, x) == EQ{} : Cmp}:
+  Equal.trans(Cmp,
+    U64.cmp_u64(x, x),
+    Word.cmp(64n, U64Proofs.u64_to_word64(x), U64Proofs.u64_to_word64(x)),
+    EQ{},
+    U64Proofs.u64_cmp_eq_word64_pf(x, x),
+    WordProofs.word_cmp_refl(64n, U64Proofs.u64_to_word64(x)))
+
+def u32_is_eq_refl_pf(+a: U32) -> {U32.is_eq(a, a) == True{} : Bool}:
+  match a:
+    case U32{+w}:
+      Equal.cong(Cmp, Bool, Cmp.is_eq, Word.cmp(32n, w, w), EQ{},
+        WordProofs.word_cmp_refl(32n, w))
+
+def bool_and_true(+a: Bool) -> {Bool.and(a, True{}) == a : Bool}:
+  match a:
+    case True{}: {==}
+    case False{}: {==}
+
+def list_eq_refl_acc(+xs: +List<U32>, +acc: Bool) ->
+    {BumpOps.list_eq(xs, xs, acc) == acc : Bool}:
+  match xs:
+    case Nil{}:
+      {==}
+    case Con{+h, +t}:
+      Equal.trans(Bool,
+        BumpOps.list_eq(t, t, Bool.and(acc, U32.is_eq(h, h))),
+        Bool.and(acc, U32.is_eq(h, h)),
+        acc,
+        list_eq_refl_acc(t, Bool.and(acc, U32.is_eq(h, h))),
+        Equal.trans(Bool,
+          Bool.and(acc, U32.is_eq(h, h)),
+          Bool.and(acc, True{}),
+          acc,
+          Equal.cong(Bool, Bool, c => Bool.and(acc, c),
+            U32.is_eq(h, h), True{}, u32_is_eq_refl_pf(h)),
+          bool_and_true(acc)))
+
+def leaf_shape_none_flag0(+off: U64.U64, +h: +List<U32>,
+    h32: {Validated.exactly_32(h) == True{} : Bool},
+    hok: {Validated.bytes_ok(h) == True{} : Bool}) ->
+    {BumpWire.leaf_shape_err(BumpWire.Leaf{off, 0, h}) == None{} : Maybe<BumpWire.BumpError>}:
+  %Equal.sym(Bool, Validated.exactly_32(h), True{}, h32) :
+    {BumpWire.hash32_err.go(Bool.and(_, Validated.bytes_ok(h))) == None{} : Maybe<BumpWire.BumpError>}
+  %Equal.sym(Bool, Validated.bytes_ok(h), True{}, hok) :
+    {BumpWire.hash32_err.go(_) == None{} : Maybe<BumpWire.BumpError>}
+  {==}
+
+def leaf_shape_none_flag2(+off: U64.U64, +h: +List<U32>,
+    h32: {Validated.exactly_32(h) == True{} : Bool},
+    hok: {Validated.bytes_ok(h) == True{} : Bool}) ->
+    {BumpWire.leaf_shape_err(BumpWire.Leaf{off, 2, h}) == None{} : Maybe<BumpWire.BumpError>}:
+  %Equal.sym(Bool, Validated.exactly_32(h), True{}, h32) :
+    {BumpWire.hash32_err.go(Bool.and(_, Validated.bytes_ok(h))) == None{} : Maybe<BumpWire.BumpError>}
+  %Equal.sym(Bool, Validated.bytes_ok(h), True{}, hok) :
+    {BumpWire.hash32_err.go(_) == None{} : Maybe<BumpWire.BumpError>}
+  {==}
+
+def encode_rejects_dup(+lv: +List<BumpWire.Leaf>,
+    hshape: {BumpWire.level_shape_err(lv) == None{} : Maybe<BumpWire.BumpError>},
+    hdup: {BumpWire.level_has_dup(lv) == True{} : Bool},
+    hne: {List.is_empty(&2, BumpWire.Leaf, lv) == False{} : Bool}) ->
+    {BumpWire.encode_bump(BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.DuplicateOffset{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}:
+  %Equal.sym(Bool, List.is_empty(&2, BumpWire.Leaf, lv), False{}, hne) :
+    {BumpWire.encode_bump.go(BumpWire.encode_shape.go3(BumpWire.level0_ok.not(_), BumpWire.levels_err.go2(None{}, BumpWire.level_err.go(BumpWire.level_shape_err(lv), BumpWire.level_order_err.go(BumpWire.level_has_dup(lv), BumpWire.canonical_order(lv))))), BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.DuplicateOffset{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+  %Equal.sym(Maybe<BumpWire.BumpError>, BumpWire.level_shape_err(lv), None{}, hshape) :
+    {BumpWire.encode_bump.go(BumpWire.levels_err.go2(None{}, BumpWire.level_err.go(_, BumpWire.level_order_err.go(BumpWire.level_has_dup(lv), BumpWire.canonical_order(lv)))), BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.DuplicateOffset{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+  %Equal.sym(Bool, BumpWire.level_has_dup(lv), True{}, hdup) :
+    {BumpWire.encode_bump.go(BumpWire.levels_err.go2(None{}, BumpWire.level_order_err.go(_, BumpWire.canonical_order(lv))), BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.DuplicateOffset{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+  {==}
+
+def encode_rejects_bad_order(+lv: +List<BumpWire.Leaf>,
+    hshape: {BumpWire.level_shape_err(lv) == None{} : Maybe<BumpWire.BumpError>},
+    hnodup: {BumpWire.level_has_dup(lv) == False{} : Bool},
+    hord: {BumpWire.canonical_order(lv) == False{} : Bool},
+    hne: {List.is_empty(&2, BumpWire.Leaf, lv) == False{} : Bool}) ->
+    {BumpWire.encode_bump(BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.BadOrder{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}:
+  %Equal.sym(Bool, List.is_empty(&2, BumpWire.Leaf, lv), False{}, hne) :
+    {BumpWire.encode_bump.go(BumpWire.encode_shape.go3(BumpWire.level0_ok.not(_), BumpWire.levels_err.go2(None{}, BumpWire.level_err.go(BumpWire.level_shape_err(lv), BumpWire.level_order_err.go(BumpWire.level_has_dup(lv), BumpWire.canonical_order(lv))))), BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.BadOrder{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+  %Equal.sym(Maybe<BumpWire.BumpError>, BumpWire.level_shape_err(lv), None{}, hshape) :
+    {BumpWire.encode_bump.go(BumpWire.levels_err.go2(None{}, BumpWire.level_err.go(_, BumpWire.level_order_err.go(BumpWire.level_has_dup(lv), BumpWire.canonical_order(lv)))), BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.BadOrder{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+  %Equal.sym(Bool, BumpWire.level_has_dup(lv), False{}, hnodup) :
+    {BumpWire.encode_bump.go(BumpWire.levels_err.go2(None{}, BumpWire.level_order_err.go(_, BumpWire.canonical_order(lv))), BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.BadOrder{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+  %Equal.sym(Bool, BumpWire.canonical_order(lv), False{}, hord) :
+    {BumpWire.encode_bump.go(BumpWire.levels_err.go2(None{}, BumpWire.level_order_err.go(False{}, _)), BumpWire.Bump{U64.U64{1000, 0}, 1, Con{lv, Nil{}}}) == Fail{BumpWire.BadOrder{}} : Result<&2, &2, BumpWire.BumpError, +List<U32>>}
+  {==}
+
+def merge_leaves_self_flag0(+off: U64.U64, +h: +List<U32>) ->
+    {BumpOps.merge_leaves([BumpWire.Leaf{off, 0, h}], [BumpWire.Leaf{off, 0, h}], Nil{}) == Done{[BumpWire.Leaf{off, 0, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}:
+  %Equal.sym(Cmp, U64.cmp_u64(off, off), EQ{}, u64_cmp_refl(off)) :
+    {BumpOps.merge_leaves.go(Nil{}, [BumpWire.Leaf{off, 0, h}], Nil{}, BumpWire.Leaf{off, 0, h}, _, BumpOps.EqInfo{0, BumpOps.list_eq(h, h, True{}), False{}, False{}}) == Done{[BumpWire.Leaf{off, 0, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+  %Equal.sym(Bool, BumpOps.list_eq(h, h, True{}), True{}, list_eq_refl_acc(h, True{})) :
+    {BumpOps.merge_leaves.go(Nil{}, [BumpWire.Leaf{off, 0, h}], Nil{}, BumpWire.Leaf{off, 0, h}, EQ{}, BumpOps.EqInfo{0, _, False{}, False{}}) == Done{[BumpWire.Leaf{off, 0, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+  {==}
+
+def merge_leaves_self_flag1(+off: U64.U64) ->
+    {BumpOps.merge_leaves([BumpWire.Leaf{off, 1, Nil{}}], [BumpWire.Leaf{off, 1, Nil{}}], Nil{}) == Done{[BumpWire.Leaf{off, 1, Nil{}}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}:
+  %Equal.sym(Cmp, U64.cmp_u64(off, off), EQ{}, u64_cmp_refl(off)) :
+    {BumpOps.merge_leaves.go(Nil{}, [BumpWire.Leaf{off, 1, Nil{}}], Nil{}, BumpWire.Leaf{off, 1, Nil{}}, _, BumpOps.EqInfo{1, True{}, False{}, False{}}) == Done{[BumpWire.Leaf{off, 1, Nil{}}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+  {==}
+
+def merge_leaves_self_flag2(+off: U64.U64, +h: +List<U32>) ->
+    {BumpOps.merge_leaves([BumpWire.Leaf{off, 2, h}], [BumpWire.Leaf{off, 2, h}], Nil{}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}:
+  %Equal.sym(Cmp, U64.cmp_u64(off, off), EQ{}, u64_cmp_refl(off)) :
+    {BumpOps.merge_leaves.go(Nil{}, [BumpWire.Leaf{off, 2, h}], Nil{}, BumpWire.Leaf{off, 2, h}, _, BumpOps.EqInfo{0, BumpOps.list_eq(h, h, True{}), True{}, True{}}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+  %Equal.sym(Bool, BumpOps.list_eq(h, h, True{}), True{}, list_eq_refl_acc(h, True{})) :
+    {BumpOps.merge_leaves.go(Nil{}, [BumpWire.Leaf{off, 2, h}], Nil{}, BumpWire.Leaf{off, 2, h}, EQ{}, BumpOps.EqInfo{0, _, True{}, True{}}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+  {==}
+
+def merge_leaves_mark_upgrade(+off: U64.U64, +h: +List<U32>) ->
+    {BumpOps.merge_leaves([BumpWire.Leaf{off, 0, h}], [BumpWire.Leaf{off, 2, h}], Nil{}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}:
+  %Equal.sym(Cmp, U64.cmp_u64(off, off), EQ{}, u64_cmp_refl(off)) :
+    {BumpOps.merge_leaves.go(Nil{}, [BumpWire.Leaf{off, 2, h}], Nil{}, BumpWire.Leaf{off, 0, h}, _, BumpOps.EqInfo{0, BumpOps.list_eq(h, h, True{}), False{}, True{}}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+  %Equal.sym(Bool, BumpOps.list_eq(h, h, True{}), True{}, list_eq_refl_acc(h, True{})) :
+    {BumpOps.merge_leaves.go(Nil{}, [BumpWire.Leaf{off, 2, h}], Nil{}, BumpWire.Leaf{off, 0, h}, EQ{}, BumpOps.EqInfo{0, _, False{}, True{}}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+  {==}

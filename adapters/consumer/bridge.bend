@@ -29,6 +29,9 @@ import ../../pkgs/transactions/atomic_beef.bend as Atomic
 import ../../pkgs/transactions/tx_frame.bend as TxFrame
 import ../../pkgs/transactions/beef_ops.bend as BeefOps
 import ../../pkgs/transactions/validate.bend as Value
+import ../../pkgs/merkle/bump_wire.bend as BumpWire
+import ../../pkgs/merkle/bump_validate.bend as BumpValidate
+import ../../pkgs/merkle/bump_ops.bend as BumpOps
 import ../../pkgs/merkle/spv.bend as Spv
 import ../../pkgs/merkle/spv_package.bend as Package
 import ../../pkgs/merkle/tsc_wire.bend as TscWire
@@ -2193,6 +2196,126 @@ def op_frame(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+# OP 70 (bsv-av1e.52): BRC-74 standalone BUMP operations.
+# Modes: 0 validate (returns block_height_le(8) ++ tree_height(1) ++ root(32)),
+#        1 combine (two BUMP binary fields -> canonical merged BUMP bytes),
+#        2 to-json (binary BUMP -> canonical full-U64 UTF-8 JSON),
+#        3 from-json (UTF-8 JSON -> canonical binary BUMP bytes),
+#        4 trim (binary BUMP -> trimmed canonical binary BUMP bytes).
+def op_bump_wire_err(e: BumpWire.BumpError) -> +List<U32>:
+  match e:
+    case BumpWire.Truncated{}:
+      [3]
+    case BumpWire.Trailing{}:
+      [4]
+    case BumpWire.BadVarint{}:
+      [5]
+    case BumpWire.Unsupported{}:
+      [7]
+    case _:
+      [29]
+
+def op_bump_validate_go(r: Result<&2, &2, BumpValidate.BumpValidateError, BumpValidate.ValidateOk>) -> +List<U32>:
+  match r:
+    case Done{BumpValidate.ValidateOk{bh, th, root}}:
+      0 <> List.append(&2, U32, U64.to_le_bytes(bh), th <> root)
+    case Fail{_}:
+      [9]
+
+def op_bump_validate(r: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>) -> +List<U32>:
+  match r:
+    case Done{b}:
+      op_bump_validate_go(BumpValidate.validate_bump(b))
+    case Fail{e}:
+      op_bump_wire_err(e)
+
+def op_bump_encode(r: Result<&2, &2, BumpWire.BumpError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Done{bs}:
+      0 <> bs
+    case Fail{e}:
+      op_bump_wire_err(e)
+
+def op_bump_ops_res(r: Result<&2, &2, BumpOps.BumpOpsError, BumpWire.Bump>) -> +List<U32>:
+  match r:
+    case Done{b}:
+      op_bump_encode(BumpWire.encode_bump(b))
+    case Fail{_}:
+      [9]
+
+def op_bump_combine_go(ra: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>, rb: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>) -> +List<U32>:
+  match ra rb:
+    case Done{a} Done{b}:
+      op_bump_ops_res(BumpOps.combine(a, b))
+    case Fail{e} _:
+      op_bump_wire_err(e)
+    case _ Fail{e}:
+      op_bump_wire_err(e)
+
+def op_bump_to_json_str(r: Result<&2, &2, BumpWire.BumpError, String>) -> +List<U32>:
+  match r:
+    case Done{s}:
+      ok_bytes(brc36_str_to_ascii(s))
+    case Fail{e}:
+      op_bump_wire_err(e)
+
+def op_bump_to_json(r: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>) -> +List<U32>:
+  match r:
+    case Done{b}:
+      op_bump_to_json_str(BumpWire.bump_to_json(b))
+    case Fail{e}:
+      op_bump_wire_err(e)
+
+def op_bump_from_json(r: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>) -> +List<U32>:
+  match r:
+    case Done{b}:
+      op_bump_encode(BumpWire.encode_bump(b))
+    case Fail{e}:
+      op_bump_wire_err(e)
+
+def op_bump_trim(r: Result<&2, &2, BumpWire.BumpError, BumpWire.Bump>) -> +List<U32>:
+  match r:
+    case Done{b}:
+      op_bump_ops_res(BumpOps.trim(b))
+    case Fail{e}:
+      op_bump_wire_err(e)
+
+def op_bump_pick1(is0: Bool, is2: Bool, is3: Bool, is4: Bool, +input: +List<U32>) -> +List<U32>:
+  match is0 is2 is3 is4:
+    case True{} _ _ _:
+      op_bump_validate(BumpWire.parse_bump(input))
+    case _ True{} _ _:
+      op_bump_to_json(BumpWire.parse_bump(input))
+    case _ _ True{} _:
+      op_bump_from_json(BumpWire.json_to_bump(bytes_to_string(input)))
+    case _ _ _ True{}:
+      op_bump_trim(BumpWire.parse_bump(input))
+    case _ _ _ _:
+      [1]
+
+def op_bump_pick2(is1: Bool, +a: +List<U32>, +b: +List<U32>) -> +List<U32>:
+  match is1:
+    case True{}:
+      op_bump_combine_go(BumpWire.parse_bump(a), BumpWire.parse_bump(b))
+    case False{}:
+      [1]
+
+def op_bump(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[+mode], +input]:
+      op_bump_pick1(U32.is_eq(mode, 0), U32.is_eq(mode, 2), U32.is_eq(mode, 3), U32.is_eq(mode, 4), input)
+    case [[+mode], +a, +b]:
+      op_bump_pick2(U32.is_eq(mode, 1), a, b)
+    case _:
+      [1]
+
+def dispatch_op.bump(+op: U32, args: +List<+List<U32>>, b70: Bool) -> +List<U32>:
+  match b70:
+    case True{}:
+      op_bump(args)
+    case False{}:
+      dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+
 def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b29: Bool, b30: Bool) -> +List<U32>:
   match b27 b28 b29 b30:
     case True{} _ _ _:
@@ -2204,7 +2327,7 @@ def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b
     case _ _ _ True{}:
       op_frame(args)
     case _ _ _ _:
-      dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+      dispatch_op.bump(op, args, U32.is_eq(op, 70))
 
 def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool, payment: Bool) -> +List<U32>:
   match mainnet inputs source_outputs payment:

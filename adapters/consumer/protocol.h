@@ -77,7 +77,10 @@ enum {
     OP_WALLET_RECEIVE_RECOVER = 65,
     /* Sweep 18: incremental BRC-155 gap completion (GAP1 progress + decision).
        Next free number after the 66-68 reservations below. */
-    OP_WALLET_RECEIVE_GAP = 69
+    OP_WALLET_RECEIVE_GAP = 69,
+    /* BRC-74 standalone BUMP operations (bsv-av1e.52): validate, combine,
+       to-json, from-json, trim. */
+    OP_BUMP = 70
 };
 
 enum {
@@ -140,7 +143,7 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return op >= RAW && op <= OP_TX_FRAME;
+    return (op >= RAW && op <= OP_TX_FRAME) || op == OP_BUMP;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -176,6 +179,10 @@ static inline int domain_status(uint8_t op, uint8_t code) {
     if (op == OP_TX_FRAME)
         return code == BENDBSV_INVALID_FORMAT
             || (code >= BENDBSV_FRAME_BAD_MAGIC && code <= BENDBSV_FRAME_TRUNCATED_PAYLOAD);
+    if (op == OP_BUMP)
+        return code == BENDBSV_TRUNCATED || code == BENDBSV_TRAILING
+            || code == BENDBSV_NON_MINIMAL || code == BENDBSV_INVALID_RECEIPT
+            || code == BENDBSV_INVALID_FORMAT;
     if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE)
         return code == BENDBSV_INVALID_RECEIPT;
     if (op == OP_HASH || op == OP_HMAC)

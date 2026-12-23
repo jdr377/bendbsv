@@ -75,6 +75,7 @@ const OP_BRC36_CODEC = 27;
 const OP_BRC36_VERIFY = 28;
 const OP_TSC_VERIFY = 29;
 const OP_TX_FRAME = 30;
+const OP_BUMP = 70;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -140,6 +141,9 @@ function domainStatusAllowed(op, code) {
   }
   if (op === OP_TX_FRAME) {
     return code === 29 || (code >= 46 && code <= 51);
+  }
+  if (op === OP_BUMP) {
+    return code === 3 || code === 4 || code === 5 || code === 9 || code === 29;
   }
   if (op >= OP_BEEF_MERGE && op <= OP_ATOMIC_ENCODE) return code === 9;
   if (op === OP_HASH || op === OP_HMAC) return code === 2;
@@ -812,6 +816,60 @@ export function txFrameEncodeRaw(rawTx) {
   if (rawTx.length > limits.rawBytes) return failed(17);
   const r = callBridge(OP_TX_FRAME, [new Uint8Array([2]), rawTx]);
   return r.ok ? { status: 'ok', frame: r.payload } : r.res;
+}
+
+/* --- BRC-74 standalone BUMP operations (OP_BUMP modes 0..4) --- */
+
+export function bumpValidate(bump) {
+  if (!isBytes(bump)) return failed(1);
+  if (bump.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_BUMP, [new Uint8Array([0]), bump], 41);
+  if (!r.ok) return r.res;
+  const p = r.payload;
+  const blockHeight = new DataView(p.buffer, p.byteOffset, 8).getBigUint64(0, true);
+  return {
+    status: 'ok',
+    blockHeight,
+    treeHeight: p[8],
+    root: p.slice(9, 41),
+  };
+}
+
+export function bumpCombine(left, right) {
+  if (!isBytes(left) || !isBytes(right)) return failed(1);
+  if (left.length > limits.rawBytes || right.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_BUMP, [new Uint8Array([1]), left, right]);
+  return r.ok ? { status: 'ok', bump: r.payload } : r.res;
+}
+
+export function bumpToJson(bump) {
+  if (!isBytes(bump)) return failed(1);
+  if (bump.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_BUMP, [new Uint8Array([2]), bump]);
+  if (!r.ok) return r.res;
+  const json = decodeUtf8(r.payload);
+  return json !== null ? { status: 'ok', json } : runtimeFailed();
+}
+
+export function bumpFromJson(json) {
+  let bytes;
+  if (typeof json === 'string') {
+    bytes = utf8Enc.encode(json);
+  } else if (isBytes(json)) {
+    bytes = json;
+  } else {
+    return failed(1);
+  }
+  if (bytes.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_BUMP, [new Uint8Array([3]), bytes]);
+  return r.ok ? { status: 'ok', bump: r.payload } : r.res;
+}
+
+export function bumpTrim(bump) {
+  if (!isBytes(bump)) return failed(1);
+  if (bump.length > limits.rawBytes) return failed(17);
+  const r = callBridge(OP_BUMP, [new Uint8Array([4]), bump]);
+  return r.ok ? { status: 'ok', bump: r.payload } : r.res;
 }
 
 export function asmEncode(script) {

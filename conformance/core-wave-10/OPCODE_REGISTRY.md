@@ -25,6 +25,7 @@ unimplemented operations). Existing public numbers are never renumbered.
 | 67 | OP_CHIRP_URI | — | RESERVED (T19 CHIRP; W9 proposal 62 superseded) |
 | 68 | OP_WALLET_DOCUMENT | - | RESERVED (T23 BRC-38 document; W9 proposal 63 superseded) |
 | 69 | OP_WALLET_RECEIVE_GAP | wallet RCV1/GAP1 (`receiveGap`) | implemented Sweep 18 (incremental BRC-155 gap completion) |
+| 70 | OP_BUMP | consumer (`consumer.mjs`, `bridge.bend`, `bendbsv_bump_*`) | implemented `bsv-av1e.52` (BRC-74 standalone BUMP validate/combine/toJson/fromJson/trim) |
 
 Collision history: W9 `consumer/N21-N23-FINDINGS.md` proposed 61–65 for receive
 decide/finish/prune/deep/recover; W9 `peerpay/proposed-consumer-patch.md`

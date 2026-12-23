@@ -45,6 +45,7 @@ and per-clause assurance ledgers, see
 | P2PKH scripts & ASM | 12 | `p2pkhLockScript`, `p2pkhUnlockScript`, `asmEncode`, `asmDecode` | `bendbsv_p2pkh_lock_script`, `bendbsv_p2pkh_unlock_script`, `bendbsv_asm_encode`, `bendbsv_asm_decode` | BRC-16, BRC-106 | Roundtrip & script vectors, C==JS parity |
 | P2PKH Base58Check addresses | 12 (subops 4-7) | `p2pkhAddressEncode`, `p2pkhAddressDecode`, `p2pkhLockingScriptToAddress` | `bendbsv_p2pkh_address_encode`, `bendbsv_p2pkh_address_decode`, `bendbsv_p2pkh_locking_script_to_address` | BRC-16 | Network/checksum/leading-zero vectors, C==JS parity |
 | BRC-12 transaction frame | 30 | `txFrameDecodeExact`, `txFrameDecodeStream`, `txFrameEncodeRaw` | `bendbsv_tx_frame_decode_exact`, `bendbsv_tx_frame_decode_stream`, `bendbsv_tx_frame_encode_raw` | BRC-12 | 44-byte header, exact/stream, TXID binding, resource cap, C==JS parity |
+| BRC-74 standalone BUMP | 70 | `bumpValidate`, `bumpCombine`, `bumpToJson`, `bumpFromJson`, `bumpTrim` | `bendbsv_bump_validate`, `bendbsv_bump_combine`, `bendbsv_bump_to_json`, `bendbsv_bump_from_json`, `bendbsv_bump_trim` | BRC-74 | Block 813706, full-U64 JSON roundtrip, odd-tail, combine/trim, C==JS parity (`conformance/brc74/replay.sh`) |
 | BIP-143 sighash & tx builder | 13, 14 | `sighashDigest`, `buildTx` | `bendbsv_sighash_digest`, `bendbsv_build_tx` | BIP-143 / FORKID, BRC-221 | Real P2PKH spend signing, insufficient-funds control, C==JS parity |
 
 ### 1.2 Wallet Engine, BRC-43/44, and BRC-77/78 Messaging (`@bendbsv/core/wallet` / `bendbsv-wallet-worker`)

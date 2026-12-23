@@ -12460,3 +12460,49 @@ def Laws.bsv_brc12_frame_txid_self_matches(proto, declared, rest, payload, lefto
 
 def Laws.bsv_brc12_frame_bad_payload_propagates(wire, slice):
   {==}
+
+def Laws.bsv_w6e_bump_leaf_shape_none_flag0(off, h, h32, hok):
+  BumpOpsProofs.leaf_shape_none_flag0(off, h, h32, hok)
+
+def Laws.bsv_w6e_bump_leaf_shape_none_flag2(off, h, h32, hok):
+  BumpOpsProofs.leaf_shape_none_flag2(off, h, h32, hok)
+
+def Laws.bsv_w6e_bump_encode_rejects_duplicate_offset(lv, hshape, hdup, hne):
+  BumpOpsProofs.encode_rejects_dup(lv, hshape, hdup, hne)
+
+def Laws.bsv_w6e_bump_encode_rejects_bad_order(lv, hshape, hnodup, hord, hne):
+  BumpOpsProofs.encode_rejects_bad_order(lv, hshape, hnodup, hord, hne)
+
+def Laws.bsv_w6e_bump_u64_cmp_refl(x):
+  BumpOpsProofs.u64_cmp_refl(x)
+
+def Laws.bsv_w6e_bump_list_eq_refl(xs):
+  BumpOpsProofs.list_eq_refl_acc(xs, True{})
+
+def Laws.bsv_w6e_bump_merge_leaves_self_flag0(off, h):
+  BumpOpsProofs.merge_leaves_self_flag0(off, h)
+
+def Laws.bsv_w6e_bump_merge_leaves_self_flag1(off):
+  BumpOpsProofs.merge_leaves_self_flag1(off)
+
+def Laws.bsv_w6e_bump_merge_leaves_self_flag2(off, h):
+  BumpOpsProofs.merge_leaves_self_flag2(off, h)
+
+def Laws.bsv_brc74_parse_bad_height_zero(rest, bh):
+  {==}
+
+def Laws.bsv_brc74_parse_bad_height_65(rest, bh):
+  {==}
+
+def Laws.bsv_brc74_combine_height_mismatch_rejected(a, b):
+  {==}
+
+def Laws.bsv_brc74_combine_root_mismatch_rejected(a, b, root):
+  match a:
+    case BumpWire.Bump{_, _, _}:
+      match b:
+        case BumpWire.Bump{_, _, _}:
+          {==}
+
+def Laws.bsv_brc74_combine_mark_upgrade(off, h):
+  BumpOpsProofs.merge_leaves_mark_upgrade(off, h)

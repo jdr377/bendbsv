@@ -543,6 +543,33 @@ bendbsv_status bendbsv_tx_frame_encode_raw(const char *worker,
                                            const uint8_t *raw, size_t raw_len,
                                            uint8_t *out, size_t out_cap,
                                            size_t *out_len);
+/* BRC-74 standalone BUMP operations (OP_BUMP, bsv-av1e.52).
+ * validate parses & reduces a compound BUMP, writing block_height, tree_height,
+ * and the computed internal-order 32-byte Merkle root (callers must still bind
+ * the root to an authenticated header anchor). combine/to_json/from_json/trim
+ * emit canonical bytes or UTF-8 JSON into caller-supplied buffers. */
+bendbsv_status bendbsv_bump_validate(const char *worker,
+                                     const uint8_t *bump, size_t bump_len,
+                                     uint64_t *block_height_out,
+                                     uint8_t *tree_height_out,
+                                     uint8_t root_out[32]);
+bendbsv_status bendbsv_bump_combine(const char *worker,
+                                    const uint8_t *left, size_t left_len,
+                                    const uint8_t *right, size_t right_len,
+                                    uint8_t *out, size_t out_cap,
+                                    size_t *out_len);
+bendbsv_status bendbsv_bump_to_json(const char *worker,
+                                    const uint8_t *bump, size_t bump_len,
+                                    char *out, size_t out_cap,
+                                    size_t *out_len);
+bendbsv_status bendbsv_bump_from_json(const char *worker,
+                                      const char *json, size_t json_len,
+                                      uint8_t *out, size_t out_cap,
+                                      size_t *out_len);
+bendbsv_status bendbsv_bump_trim(const char *worker,
+                                 const uint8_t *bump, size_t bump_len,
+                                 uint8_t *out, size_t out_cap,
+                                 size_t *out_len);
 bendbsv_status bendbsv_asm_encode(const char *worker,
                                   const uint8_t *script, size_t script_len,
                                   char *asm_out, size_t asm_cap,
@@ -1139,6 +1166,28 @@ bendbsv_status bendbsv_session_tx_frame_encode_raw(bendbsv_session *session,
                                                    const uint8_t *raw, size_t raw_len,
                                                    uint8_t *out, size_t out_cap,
                                                    size_t *out_len);
+bendbsv_status bendbsv_session_bump_validate(bendbsv_session *session,
+                                             const uint8_t *bump, size_t bump_len,
+                                             uint64_t *block_height_out,
+                                             uint8_t *tree_height_out,
+                                             uint8_t root_out[32]);
+bendbsv_status bendbsv_session_bump_combine(bendbsv_session *session,
+                                            const uint8_t *left, size_t left_len,
+                                            const uint8_t *right, size_t right_len,
+                                            uint8_t *out, size_t out_cap,
+                                            size_t *out_len);
+bendbsv_status bendbsv_session_bump_to_json(bendbsv_session *session,
+                                            const uint8_t *bump, size_t bump_len,
+                                            char *out, size_t out_cap,
+                                            size_t *out_len);
+bendbsv_status bendbsv_session_bump_from_json(bendbsv_session *session,
+                                              const char *json, size_t json_len,
+                                              uint8_t *out, size_t out_cap,
+                                              size_t *out_len);
+bendbsv_status bendbsv_session_bump_trim(bendbsv_session *session,
+                                         const uint8_t *bump, size_t bump_len,
+                                         uint8_t *out, size_t out_cap,
+                                         size_t *out_len);
 bendbsv_status bendbsv_session_asm_encode(bendbsv_session *session,
                                           const uint8_t *script, size_t script_len,
                                           char *asm_out, size_t asm_cap,
