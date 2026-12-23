@@ -18282,3 +18282,85 @@ law bsv_brc3_sig_digest_direct_hash_preserves:
 law bsv_brc3_exactly_one_payload_mode_enforced:
   # BRC-3 / BRC-100 payload exclusivity. Supplying both data and direct hash, or supplying neither, fails exactly_one_of.
   {Interface100.exactly_one_of(True{}, True{}) == False{} : Bool}
+
+law bsv_brc2_encrypt_invalid_iv_errors:
+  # BRC-2 R003 (0002.md:31-32). Encryption with a non-32-byte IV always rejects with ERR_INVALID_IV and unchanged wallet state.
+  for +args: Interface100.WalletEncryptArgs
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_encrypt.iv_ok(False{}, args, priv, iv, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_INVALID_IV", "BRC-2 encrypt requires a caller-supplied 32-byte IV", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_encrypt_brc44_not_permitted:
+  # BRC-2 R001 / BRC-44. Any NotPermitted symmetric key outcome forbids encryption with ERR_NOT_PERMITTED and unchanged wallet state.
+  for +pt: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_encrypt.key(Interface100.SymKeyNotPermitted{}, pt, iv, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids application encryption in this namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_encrypt_gcm_frames_iv_ct_tag:
+  # BRC-2 R003/R008 (0002.md:32, 69). Successful AES-256-GCM encryption frames the exact concatenation IV || ciphertext || authenticationTag with state unchanged.
+  for +ct: +List<U32>
+  for +tag: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_encrypt.gcm(Done{Aes.GcmBundle{ct, tag}}, iv, st) == Interface100.EngineOutcome{st, Interface100.RespEncrypt{Interface100.WalletEncryptResult{List.append(&2, U32, iv, List.append(&2, U32, ct, tag))}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_encrypt_gcm_fail_errors:
+  # BRC-2 R010 (0002.md:89-95). Any AES-256-GCM encryption failure returns ERR_ENCRYPTION_FAILED with status "error" and unchanged wallet state.
+  for +e: Aes.GcmError
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_encrypt.gcm(Fail{e}, iv, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_ENCRYPTION_FAILED", "AES-256-GCM encryption failed in BRC-2 engine", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_decrypt_brc44_not_permitted:
+  # BRC-2 R001 / BRC-44. Any NotPermitted symmetric key outcome forbids decryption with ERR_NOT_PERMITTED and unchanged wallet state.
+  for +packet: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_decrypt.key(Interface100.SymKeyNotPermitted{}, packet, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids application decryption in this namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_decrypt_auth_fail_no_plaintext:
+  # BRC-2 R005/R010 (0002.md:41, 89-95). Any AES-256-GCM authentication or decryption failure returns ERR_DECRYPTION_FAILED and never releases plaintext.
+  for +e: Aes.GcmError
+  for +st: Actions100.WalletState
+  {Interface100.exec_decrypt.gcm(Fail{e}, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_DECRYPTION_FAILED", "AES-256-GCM authentication or decryption failed", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_decrypt_gcm_ok_emits_plaintext:
+  # BRC-2 R009 (0002.md:85). Authenticated AES-256-GCM decryption emits RespDecrypt carrying the exact plaintext with state unchanged.
+  for +pt: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_decrypt.gcm(Done{pt}, st) == Interface100.EngineOutcome{st, Interface100.RespDecrypt{Interface100.WalletDecryptResult{pt}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_gcm_release_false_never_decrypts:
+  # BRC-2 R005 (0002.md:41). At the AES-GCM release gate, tag mismatch (False{}) unconditionally returns Fail{AuthenticationFailed{}} for all ciphertexts, counters, and keys without invoking GCTR.
+  for +ct: +List<U32>
+  for +j0b: +List<U32>
+  for +key: +List<U32>
+  {Aes.aes_gcm_decrypt.release(False{}, ct, j0b, key) == Fail{Aes.AuthenticationFailed{}} : Result<&2, &2, Aes.GcmError, +List<U32>>}
+
+law bsv_brc2_create_hmac_brc44_not_permitted:
+  # BRC-2 R011 / BRC-44. Any NotPermitted symmetric key outcome forbids HMAC creation with ERR_NOT_PERMITTED and unchanged wallet state.
+  for +msg: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_create_hmac.key(Interface100.SymKeyNotPermitted{}, msg, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids application HMAC creation in this namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_verify_hmac_brc44_not_permitted:
+  # BRC-2 R011 / BRC-44. Any NotPermitted symmetric key outcome forbids HMAC verification with ERR_NOT_PERMITTED and unchanged wallet state.
+  for +msg: +List<U32>
+  for +mac: +List<U32>
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_hmac.key(Interface100.SymKeyNotPermitted{}, msg, mac, st) == Interface100.EngineOutcome{st, Interface100.RespError{Interface100.WalletError{"error", "ERR_NOT_PERMITTED", "BRC-44 forbids application HMAC verification in this namespace", None{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_verify_hmac_true_returns_valid:
+  # BRC-2 R011 / BRC-100. Matching HMAC verification returns RespVerifyHmac{True{}} with wallet state unchanged and no events.
+  for +st: Actions100.WalletState
+  {Interface100.exec_verify_hmac.eq(True{}, st) == Interface100.EngineOutcome{st, Interface100.RespVerifyHmac{Interface100.VerifyHmacResult{True{}}}, Nil{}} : Interface100.EngineOutcome}
+
+law bsv_brc2_brc56_minimal_strips_leading_zeros:
+  # BRC-2 R011 / BRC-56 minimal-length unsigned BE HMAC key encoding. Leading zero octets are stripped while preserving the first nonzero octet and arbitrary suffix.
+  for +rest: +List<U32>
+  {Interface100.brc56_minimal(Con{0, Con{0, Con{1, rest}}}) == Con{1, rest} : +List<U32>}
+
+law bsv_brc2_brc56_minimal_all_zeros_single_zero:
+  # BRC-2 R011 / BRC-56 minimal-length unsigned BE HMAC key encoding. An all-zero sequence encodes as a single zero octet [0].
+  {Interface100.brc56_minimal([0, 0, 0]) == [0] : +List<U32>}

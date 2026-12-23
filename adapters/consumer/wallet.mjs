@@ -48,6 +48,7 @@ const OP_WALLET_RECEIVE_DEEP_RESURRECT = 64;
 const OP_WALLET_RECEIVE_RECOVER = 65;
 const OP_WALLET_RECEIVE_GAP = 69;
 const OP_BRC3 = 71;
+const OP_BRC2 = 72;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
@@ -508,6 +509,102 @@ export function brc3VerifySignature(options) {
   if (signature.length > 128) return failed(29);
   const meta = new Uint8Array([1, securityLevel, cp.mode, Number(hasHash), Number(forSelf)]);
   const r = callWallet(OP_BRC3, [meta, privateKey, protoBytes, kidBytes, cp.pub, payload, signature], 1);
+  if (!r.ok) return r.res;
+  return r.payload[0] === 1 ? { status: 'ok', valid: true } : runtimeFailed();
+}
+
+/** BRC-2 authenticated encryption (OP 72, bsv-av1e.58).
+ * Caller MUST supply a fresh CSPRNG 32-byte iv on every call.
+ * counterparty defaults to 'self'; counterparty='anyone' MUST NOT be represented as confidential. */
+export function brc2Encrypt(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const {
+    securityLevel, protocolName, keyId, counterparty = 'self',
+    iv, plaintext, privateKey,
+  } = options;
+  const pt = toBytes(plaintext);
+  if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
+      || typeof protocolName !== 'string' || typeof keyId !== 'string'
+      || /[\uD800-\uDFFF]/u.test(protocolName) || /[\uD800-\uDFFF]/u.test(keyId)
+      || !isBytes(iv) || !isBytes(pt) || !isBytes(privateKey, 32)) return failed(1);
+  const cp = parseBrc3Counterparty(counterparty);
+  if (!cp) return failed(1);
+  const protoBytes = utf8Enc.encode(protocolName);
+  const kidBytes = utf8Enc.encode(keyId);
+  if (protoBytes.length > MAX_DATA_BYTES || kidBytes.length > MAX_DATA_BYTES
+      || pt.length > MAX_DATA_BYTES) return failed(17);
+  if (iv.length > 64) return failed(29);
+  const meta = new Uint8Array([0, securityLevel, cp.mode]);
+  const r = callWallet(OP_BRC2, [meta, privateKey, protoBytes, kidBytes, cp.pub, iv, pt]);
+  return r.ok ? { status: 'ok', ciphertext: r.payload } : r.res;
+}
+
+/** BRC-2 authenticated decryption (OP 72, bsv-av1e.58). counterparty defaults to 'self'. */
+export function brc2Decrypt(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const {
+    securityLevel, protocolName, keyId, counterparty = 'self',
+    ciphertext, privateKey,
+  } = options;
+  if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
+      || typeof protocolName !== 'string' || typeof keyId !== 'string'
+      || /[\uD800-\uDFFF]/u.test(protocolName) || /[\uD800-\uDFFF]/u.test(keyId)
+      || !isBytes(ciphertext) || !isBytes(privateKey, 32)) return failed(1);
+  const cp = parseBrc3Counterparty(counterparty);
+  if (!cp) return failed(1);
+  const protoBytes = utf8Enc.encode(protocolName);
+  const kidBytes = utf8Enc.encode(keyId);
+  if (protoBytes.length > MAX_DATA_BYTES || kidBytes.length > MAX_DATA_BYTES
+      || ciphertext.length > MAX_REPLY_BYTES) return failed(17);
+  const meta = new Uint8Array([1, securityLevel, cp.mode]);
+  const r = callWallet(OP_BRC2, [meta, privateKey, protoBytes, kidBytes, cp.pub, ciphertext]);
+  return r.ok ? { status: 'ok', plaintext: r.payload } : r.res;
+}
+
+/** BRC-2 HMAC-SHA256 creation (OP 72, bsv-av1e.58). counterparty defaults to 'self'. */
+export function brc2CreateHmac(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const {
+    securityLevel, protocolName, keyId, counterparty = 'self',
+    data, privateKey,
+  } = options;
+  const msg = toBytes(data);
+  if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
+      || typeof protocolName !== 'string' || typeof keyId !== 'string'
+      || /[\uD800-\uDFFF]/u.test(protocolName) || /[\uD800-\uDFFF]/u.test(keyId)
+      || !isBytes(msg) || !isBytes(privateKey, 32)) return failed(1);
+  const cp = parseBrc3Counterparty(counterparty);
+  if (!cp) return failed(1);
+  const protoBytes = utf8Enc.encode(protocolName);
+  const kidBytes = utf8Enc.encode(keyId);
+  if (protoBytes.length > MAX_DATA_BYTES || kidBytes.length > MAX_DATA_BYTES
+      || msg.length > MAX_DATA_BYTES) return failed(17);
+  const meta = new Uint8Array([2, securityLevel, cp.mode]);
+  const r = callWallet(OP_BRC2, [meta, privateKey, protoBytes, kidBytes, cp.pub, msg], 32);
+  return r.ok ? { status: 'ok', hmac: r.payload } : r.res;
+}
+
+/** BRC-2 HMAC-SHA256 verification (OP 72, bsv-av1e.58). counterparty defaults to 'self'. */
+export function brc2VerifyHmac(options) {
+  if (!options || typeof options !== 'object') return failed(1);
+  const {
+    securityLevel, protocolName, keyId, counterparty = 'self',
+    data, hmac, privateKey,
+  } = options;
+  const msg = toBytes(data);
+  if (!Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2
+      || typeof protocolName !== 'string' || typeof keyId !== 'string'
+      || /[\uD800-\uDFFF]/u.test(protocolName) || /[\uD800-\uDFFF]/u.test(keyId)
+      || !isBytes(msg) || !isBytes(hmac) || !isBytes(privateKey, 32)) return failed(1);
+  const cp = parseBrc3Counterparty(counterparty);
+  if (!cp) return failed(1);
+  const protoBytes = utf8Enc.encode(protocolName);
+  const kidBytes = utf8Enc.encode(keyId);
+  if (protoBytes.length > MAX_DATA_BYTES || kidBytes.length > MAX_DATA_BYTES
+      || msg.length > MAX_DATA_BYTES) return failed(17);
+  if (hmac.length > 64) return failed(29);
+  const meta = new Uint8Array([3, securityLevel, cp.mode]);
+  const r = callWallet(OP_BRC2, [meta, privateKey, protoBytes, kidBytes, cp.pub, msg, hmac], 1);
   if (!r.ok) return r.res;
   return r.payload[0] === 1 ? { status: 'ok', valid: true } : runtimeFailed();
 }

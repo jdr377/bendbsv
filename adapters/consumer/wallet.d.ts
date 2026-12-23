@@ -157,6 +157,45 @@ export declare function brc3VerifySignature(options: {
   privateKey: Uint8Array;
 }): WalletResult<{ valid: true }>;
 
+/** Caller MUST supply a fresh CSPRNG 32-byte iv per call. counterparty='anyone' is NOT confidential. */
+export declare function brc2Encrypt(options: {
+  securityLevel: 0 | 1 | 2;
+  protocolName: string;
+  keyId: string;
+  counterparty?: 'self' | 'anyone' | Uint8Array;
+  iv: Uint8Array;
+  plaintext: Uint8Array | string;
+  privateKey: Uint8Array;
+}): WalletResult<{ ciphertext: Uint8Array }>;
+
+export declare function brc2Decrypt(options: {
+  securityLevel: 0 | 1 | 2;
+  protocolName: string;
+  keyId: string;
+  counterparty?: 'self' | 'anyone' | Uint8Array;
+  ciphertext: Uint8Array;
+  privateKey: Uint8Array;
+}): WalletResult<{ plaintext: Uint8Array }>;
+
+export declare function brc2CreateHmac(options: {
+  securityLevel: 0 | 1 | 2;
+  protocolName: string;
+  keyId: string;
+  counterparty?: 'self' | 'anyone' | Uint8Array;
+  data: Uint8Array | string;
+  privateKey: Uint8Array;
+}): WalletResult<{ hmac: Uint8Array }>;
+
+export declare function brc2VerifyHmac(options: {
+  securityLevel: 0 | 1 | 2;
+  protocolName: string;
+  keyId: string;
+  counterparty?: 'self' | 'anyone' | Uint8Array;
+  data: Uint8Array | string;
+  hmac: Uint8Array;
+  privateKey: Uint8Array;
+}): WalletResult<{ valid: true }>;
+
 export declare function brc77Sign(options: {
   signerPriv: Uint8Array;
   verifierPub?: Uint8Array | null;

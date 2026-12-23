@@ -12702,3 +12702,42 @@ def Laws.bsv_brc3_sig_digest_direct_hash_preserves(h):
 
 def Laws.bsv_brc3_exactly_one_payload_mode_enforced():
   {==}
+
+def Laws.bsv_brc2_encrypt_invalid_iv_errors(args, priv, iv, st):
+  {==}
+
+def Laws.bsv_brc2_encrypt_brc44_not_permitted(pt, iv, st):
+  {==}
+
+def Laws.bsv_brc2_encrypt_gcm_frames_iv_ct_tag(ct, tag, iv, st):
+  {==}
+
+def Laws.bsv_brc2_encrypt_gcm_fail_errors(e, iv, st):
+  {==}
+
+def Laws.bsv_brc2_decrypt_brc44_not_permitted(packet, st):
+  {==}
+
+def Laws.bsv_brc2_decrypt_auth_fail_no_plaintext(e, st):
+  {==}
+
+def Laws.bsv_brc2_decrypt_gcm_ok_emits_plaintext(pt, st):
+  {==}
+
+def Laws.bsv_brc2_gcm_release_false_never_decrypts(ct, j0b, key):
+  {==}
+
+def Laws.bsv_brc2_create_hmac_brc44_not_permitted(msg, st):
+  {==}
+
+def Laws.bsv_brc2_verify_hmac_brc44_not_permitted(msg, mac, st):
+  {==}
+
+def Laws.bsv_brc2_verify_hmac_true_returns_valid(st):
+  {==}
+
+def Laws.bsv_brc2_brc56_minimal_strips_leading_zeros(rest):
+  {==}
+
+def Laws.bsv_brc2_brc56_minimal_all_zeros_single_zero():
+  {==}

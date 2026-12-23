@@ -35,6 +35,7 @@ IMPLEMENTED = {
     65: "OP_WALLET_RECEIVE_RECOVER",
     69: "OP_WALLET_RECEIVE_GAP",
     71: "OP_BRC3",
+    72: "OP_BRC2",
 }
 RESERVED = {31: "OP_HTTP402", 66: "OP_PAY_IDENT", 67: "OP_CHIRP_URI", 68: "OP_WALLET_DOCUMENT"}
 NEW_SYMBOLS = [
@@ -42,6 +43,8 @@ NEW_SYMBOLS = [
     "bendbsv_wallet_receive_prune", "bendbsv_wallet_receive_deep_resurrect",
     "bendbsv_wallet_receive_recover", "bendbsv_wallet_receive_gap",
     "bendbsv_brc3_create_signature", "bendbsv_brc3_verify_signature",
+    "bendbsv_brc2_encrypt", "bendbsv_brc2_decrypt",
+    "bendbsv_brc2_create_hmac", "bendbsv_brc2_verify_hmac",
 ]
 
 
@@ -131,11 +134,12 @@ def check(texts):
     declared = set(re.findall(r"bendbsv_status\s+(bendbsv_[a-z0-9_]+)\s*\(", header))
     # Pre-sweep baselines (HEAD 5333943): c_symbol_count=138 published,
     # 170 bendbsv_status declarations in bendbsv.h. +6 wallet ops (+12),
-    # +5 BRC-74 BUMP consumer ops (+10, bsv-av1e.52), and +2 BRC-3 wallet ops (+4, bsv-av1e.57).
-    if caps["exports"]["c_symbol_count"] != 164:
-        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 164 (138 baseline + 12 wallet + 10 BUMP + 4 BRC3)")
-    if len(declared) != 200:
-        fails.append(f"bendbsv.h declarations {len(declared)} != 200 (186 prior + 10 BUMP + 4 BRC3)")
+    # +5 BRC-74 BUMP consumer ops (+10, bsv-av1e.52), +2 BRC-3 wallet ops (+4, bsv-av1e.57),
+    # and +4 BRC-2 wallet ops (+8, bsv-av1e.58).
+    if caps["exports"]["c_symbol_count"] != 172:
+        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 172 (138 baseline + 12 wallet + 10 BUMP + 4 BRC3 + 8 BRC2)")
+    if len(declared) != 208:
+        fails.append(f"bendbsv.h declarations {len(declared)} != 208 (186 prior + 10 BUMP + 4 BRC3 + 8 BRC2)")
     for sym in syms:
         if sym not in declared:
             fails.append(f"capabilities symbol not declared in bendbsv.h {sym}")

@@ -28,6 +28,7 @@ static bool valid_count(uint8_t op, size_t count) {
     switch (op) {
         case OP_BRC43: return count == 5;
         case OP_BRC3: return count == 6 || count == 7;
+        case OP_BRC2: return count == 6 || count == 7;
         case OP_BRC77_SIGN: return count == 5;
         case OP_BRC77_VERIFY: return count == 3;
         case OP_BRC78_ENC: return count == 5;
@@ -109,6 +110,22 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
                    (fields[4].len == 0 || fields[4].len == 33) &&
                    fields[5].len <= BENDBSV_MAX_DATA_BYTES &&
                    fields[6].len <= 128;
+        return false;
+    }
+    if (op == OP_BRC2) {
+        if (fields[0].len != 3 || fields[1].len != 32 ||
+            fields[2].len > BENDBSV_MAX_DATA_BYTES || fields[3].len > BENDBSV_MAX_DATA_BYTES ||
+            (fields[4].len != 0 && fields[4].len != 33))
+            return false;
+        uint8_t sub = fields[0].bytes[0];
+        if (sub == 0 && count == 7)
+            return fields[5].len <= 64 && fields[6].len <= BENDBSV_MAX_DATA_BYTES;
+        if (sub == 1 && count == 6)
+            return fields[5].len <= BENDBSV_MAX_REPLY_BYTES;
+        if (sub == 2 && count == 6)
+            return fields[5].len <= BENDBSV_MAX_DATA_BYTES;
+        if (sub == 3 && count == 7)
+            return fields[5].len <= BENDBSV_MAX_DATA_BYTES && fields[6].len <= 64;
         return false;
     }
     if (op == OP_BRC77_SIGN)

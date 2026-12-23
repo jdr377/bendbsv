@@ -1805,6 +1805,130 @@ static bendbsv_status impl_brc3_verify_signature(exec_target t,
     return ok == 1 ? BENDBSV_OK : BENDBSV_WORKER_PROTOCOL;
 }
 
+static bendbsv_status impl_brc2_encrypt(exec_target t,
+                                        uint8_t security_level,
+                                        const char *protocol_name,
+                                        const char *key_id,
+                                        uint8_t counterparty_mode,
+                                        const uint8_t *counterparty_pub,
+                                        size_t counterparty_pub_len,
+                                        const uint8_t *iv, size_t iv_len,
+                                        const uint8_t *plaintext,
+                                        size_t plaintext_len,
+                                        const uint8_t priv[32],
+                                        uint8_t *ct_out, size_t ct_cap,
+                                        size_t *ct_len) {
+    if (!valid_target(t) || security_level > 2 || !protocol_name || !key_id ||
+        counterparty_mode > 2 || !valid_buf(counterparty_pub, counterparty_pub_len) ||
+        (counterparty_mode == 2 ? counterparty_pub_len != 33 : counterparty_pub_len != 0) ||
+        !valid_buf(iv, iv_len) || !valid_buf(plaintext, plaintext_len) || !priv ||
+        (!ct_out && ct_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    size_t plen = strlen(protocol_name), klen = strlen(key_id);
+    if (plen > BENDBSV_MAX_DATA_BYTES || klen > BENDBSV_MAX_DATA_BYTES ||
+        plaintext_len > BENDBSV_MAX_DATA_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    if (iv_len > 64) return BENDBSV_INVALID_FORMAT;
+    uint8_t meta[3] = {0, security_level, counterparty_mode};
+    field fields[7] = {
+        {meta, 3}, {priv, 32}, {(const uint8_t *)protocol_name, plen},
+        {(const uint8_t *)key_id, klen}, {counterparty_pub, counterparty_pub_len},
+        {iv, iv_len}, {plaintext, plaintext_len}
+    };
+    return execute_raw(t, OP_BRC2, fields, 7, (size_t)-1, ct_out, ct_cap, ct_len);
+}
+
+static bendbsv_status impl_brc2_decrypt(exec_target t,
+                                        uint8_t security_level,
+                                        const char *protocol_name,
+                                        const char *key_id,
+                                        uint8_t counterparty_mode,
+                                        const uint8_t *counterparty_pub,
+                                        size_t counterparty_pub_len,
+                                        const uint8_t *ciphertext,
+                                        size_t ciphertext_len,
+                                        const uint8_t priv[32],
+                                        uint8_t *pt_out, size_t pt_cap,
+                                        size_t *pt_len) {
+    if (!valid_target(t) || security_level > 2 || !protocol_name || !key_id ||
+        counterparty_mode > 2 || !valid_buf(counterparty_pub, counterparty_pub_len) ||
+        (counterparty_mode == 2 ? counterparty_pub_len != 33 : counterparty_pub_len != 0) ||
+        !valid_buf(ciphertext, ciphertext_len) || !priv ||
+        (!pt_out && pt_cap > 0))
+        return BENDBSV_BAD_ARGUMENT;
+    size_t plen = strlen(protocol_name), klen = strlen(key_id);
+    if (plen > BENDBSV_MAX_DATA_BYTES || klen > BENDBSV_MAX_DATA_BYTES ||
+        ciphertext_len > BENDBSV_MAX_REPLY_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    uint8_t meta[3] = {1, security_level, counterparty_mode};
+    field fields[6] = {
+        {meta, 3}, {priv, 32}, {(const uint8_t *)protocol_name, plen},
+        {(const uint8_t *)key_id, klen}, {counterparty_pub, counterparty_pub_len},
+        {ciphertext, ciphertext_len}
+    };
+    return execute_raw(t, OP_BRC2, fields, 6, (size_t)-1, pt_out, pt_cap, pt_len);
+}
+
+static bendbsv_status impl_brc2_create_hmac(exec_target t,
+                                            uint8_t security_level,
+                                            const char *protocol_name,
+                                            const char *key_id,
+                                            uint8_t counterparty_mode,
+                                            const uint8_t *counterparty_pub,
+                                            size_t counterparty_pub_len,
+                                            const uint8_t *data, size_t data_len,
+                                            const uint8_t priv[32],
+                                            uint8_t hmac_out[32]) {
+    if (!valid_target(t) || security_level > 2 || !protocol_name || !key_id ||
+        counterparty_mode > 2 || !valid_buf(counterparty_pub, counterparty_pub_len) ||
+        (counterparty_mode == 2 ? counterparty_pub_len != 33 : counterparty_pub_len != 0) ||
+        !valid_buf(data, data_len) || !priv || !hmac_out)
+        return BENDBSV_BAD_ARGUMENT;
+    size_t plen = strlen(protocol_name), klen = strlen(key_id);
+    if (plen > BENDBSV_MAX_DATA_BYTES || klen > BENDBSV_MAX_DATA_BYTES ||
+        data_len > BENDBSV_MAX_DATA_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    uint8_t meta[3] = {2, security_level, counterparty_mode};
+    field fields[6] = {
+        {meta, 3}, {priv, 32}, {(const uint8_t *)protocol_name, plen},
+        {(const uint8_t *)key_id, klen}, {counterparty_pub, counterparty_pub_len},
+        {data, data_len}
+    };
+    return execute_raw(t, OP_BRC2, fields, 6, 32, hmac_out, 32, NULL);
+}
+
+static bendbsv_status impl_brc2_verify_hmac(exec_target t,
+                                            uint8_t security_level,
+                                            const char *protocol_name,
+                                            const char *key_id,
+                                            uint8_t counterparty_mode,
+                                            const uint8_t *counterparty_pub,
+                                            size_t counterparty_pub_len,
+                                            const uint8_t *data, size_t data_len,
+                                            const uint8_t *hmac, size_t hmac_len,
+                                            const uint8_t priv[32]) {
+    if (!valid_target(t) || security_level > 2 || !protocol_name || !key_id ||
+        counterparty_mode > 2 || !valid_buf(counterparty_pub, counterparty_pub_len) ||
+        (counterparty_mode == 2 ? counterparty_pub_len != 33 : counterparty_pub_len != 0) ||
+        !valid_buf(data, data_len) || !valid_buf(hmac, hmac_len) || !priv)
+        return BENDBSV_BAD_ARGUMENT;
+    size_t plen = strlen(protocol_name), klen = strlen(key_id);
+    if (plen > BENDBSV_MAX_DATA_BYTES || klen > BENDBSV_MAX_DATA_BYTES ||
+        data_len > BENDBSV_MAX_DATA_BYTES)
+        return BENDBSV_RESOURCE_LIMIT;
+    if (hmac_len > 64) return BENDBSV_INVALID_FORMAT;
+    uint8_t meta[3] = {3, security_level, counterparty_mode};
+    field fields[7] = {
+        {meta, 3}, {priv, 32}, {(const uint8_t *)protocol_name, plen},
+        {(const uint8_t *)key_id, klen}, {counterparty_pub, counterparty_pub_len},
+        {data, data_len}, {hmac, hmac_len}
+    };
+    uint8_t ok = 0;
+    bendbsv_status st = execute_raw(t, OP_BRC2, fields, 7, 1, &ok, 1, NULL);
+    if (st != BENDBSV_OK) return st;
+    return ok == 1 ? BENDBSV_OK : BENDBSV_WORKER_PROTOCOL;
+}
+
 static bendbsv_status impl_brc77_sign(exec_target t,
                                       uint8_t designated,
                                       const uint8_t signer_priv[32],
@@ -2627,6 +2751,14 @@ bendbsv_status bendbsv_brc3_create_signature(const char *w, uint8_t lvl, const c
 { return impl_brc3_create_signature(oneshot(w), lvl, proto, kid, cpm, cppub, cplen, dh, pl, pllen, priv, out, cap, olen); }
 bendbsv_status bendbsv_brc3_verify_signature(const char *w, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, uint8_t fs, uint8_t dh, const uint8_t *pl, size_t pllen, const uint8_t *sig, size_t slen, const uint8_t priv[32])
 { return impl_brc3_verify_signature(oneshot(w), lvl, proto, kid, cpm, cppub, cplen, fs, dh, pl, pllen, sig, slen, priv); }
+bendbsv_status bendbsv_brc2_encrypt(const char *w, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *iv, size_t ivlen, const uint8_t *pt, size_t ptlen, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc2_encrypt(oneshot(w), lvl, proto, kid, cpm, cppub, cplen, iv, ivlen, pt, ptlen, priv, out, cap, olen); }
+bendbsv_status bendbsv_brc2_decrypt(const char *w, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *ct, size_t ctlen, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc2_decrypt(oneshot(w), lvl, proto, kid, cpm, cppub, cplen, ct, ctlen, priv, out, cap, olen); }
+bendbsv_status bendbsv_brc2_create_hmac(const char *w, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *d, size_t dlen, const uint8_t priv[32], uint8_t out[32])
+{ return impl_brc2_create_hmac(oneshot(w), lvl, proto, kid, cpm, cppub, cplen, d, dlen, priv, out); }
+bendbsv_status bendbsv_brc2_verify_hmac(const char *w, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *d, size_t dlen, const uint8_t *mac, size_t mlen, const uint8_t priv[32])
+{ return impl_brc2_verify_hmac(oneshot(w), lvl, proto, kid, cpm, cppub, cplen, d, dlen, mac, mlen, priv); }
 bendbsv_status bendbsv_brc77_sign(const char *w, uint8_t desig, const uint8_t priv[32], const uint8_t *vpub, size_t vlen, const uint8_t kid[32], const uint8_t *msg, size_t mlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_brc77_sign(oneshot(w), desig, priv, vpub, vlen, kid, msg, mlen, out, cap, olen); }
 bendbsv_status bendbsv_brc77_verify(const char *w, const uint8_t *env, size_t elen, const uint8_t *msg, size_t mlen, const uint8_t *rpriv, size_t rlen, uint8_t out[33])
@@ -2882,6 +3014,14 @@ bendbsv_status bendbsv_session_brc3_create_signature(bendbsv_session *s, uint8_t
 { return impl_brc3_create_signature(sess_t(s), lvl, proto, kid, cpm, cppub, cplen, dh, pl, pllen, priv, out, cap, olen); }
 bendbsv_status bendbsv_session_brc3_verify_signature(bendbsv_session *s, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, uint8_t fs, uint8_t dh, const uint8_t *pl, size_t pllen, const uint8_t *sig, size_t slen, const uint8_t priv[32])
 { return impl_brc3_verify_signature(sess_t(s), lvl, proto, kid, cpm, cppub, cplen, fs, dh, pl, pllen, sig, slen, priv); }
+bendbsv_status bendbsv_session_brc2_encrypt(bendbsv_session *s, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *iv, size_t ivlen, const uint8_t *pt, size_t ptlen, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc2_encrypt(sess_t(s), lvl, proto, kid, cpm, cppub, cplen, iv, ivlen, pt, ptlen, priv, out, cap, olen); }
+bendbsv_status bendbsv_session_brc2_decrypt(bendbsv_session *s, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *ct, size_t ctlen, const uint8_t priv[32], uint8_t *out, size_t cap, size_t *olen)
+{ return impl_brc2_decrypt(sess_t(s), lvl, proto, kid, cpm, cppub, cplen, ct, ctlen, priv, out, cap, olen); }
+bendbsv_status bendbsv_session_brc2_create_hmac(bendbsv_session *s, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *d, size_t dlen, const uint8_t priv[32], uint8_t out[32])
+{ return impl_brc2_create_hmac(sess_t(s), lvl, proto, kid, cpm, cppub, cplen, d, dlen, priv, out); }
+bendbsv_status bendbsv_session_brc2_verify_hmac(bendbsv_session *s, uint8_t lvl, const char *proto, const char *kid, uint8_t cpm, const uint8_t *cppub, size_t cplen, const uint8_t *d, size_t dlen, const uint8_t *mac, size_t mlen, const uint8_t priv[32])
+{ return impl_brc2_verify_hmac(sess_t(s), lvl, proto, kid, cpm, cppub, cplen, d, dlen, mac, mlen, priv); }
 bendbsv_status bendbsv_session_brc77_sign(bendbsv_session *s, uint8_t desig, const uint8_t priv[32], const uint8_t *vpub, size_t vlen, const uint8_t kid[32], const uint8_t *msg, size_t mlen, uint8_t *out, size_t cap, size_t *olen)
 { return impl_brc77_sign(sess_t(s), desig, priv, vpub, vlen, kid, msg, mlen, out, cap, olen); }
 bendbsv_status bendbsv_session_brc77_verify(bendbsv_session *s, const uint8_t *env, size_t elen, const uint8_t *msg, size_t mlen, const uint8_t *rpriv, size_t rlen, uint8_t out[33])

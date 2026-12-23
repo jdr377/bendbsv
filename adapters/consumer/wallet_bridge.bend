@@ -4479,8 +4479,188 @@ def op_brc3(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+# ==============================================================================
+# OP 72: BRC-2 DATA ENCRYPTION, DECRYPTION & HMAC (bsv-av1e.58)
+# Delegates directly to Interface100.validate_*/exec_* (zero duplicated logic).
+# ==============================================================================
+
+def brc2_err_code.step(is_perm: Bool, is_auth: Bool, is_fmt: Bool) -> +List<U32>:
+  match is_perm is_auth is_fmt:
+    case True{} _ _:
+      [37]
+    case _ True{} _:
+      [25]
+    case _ _ True{}:
+      [29]
+    case _ _ _:
+      [24]
+
+def brc2_err_code(+code: String) -> +List<U32>:
+  brc2_err_code.step(
+    String.eq(code, "ERR_NOT_PERMITTED"),
+    (String.eq(code, "ERR_DECRYPTION_FAILED") || String.eq(code, "ERR_INVALID_HMAC")),
+    (String.eq(code, "ERR_INVALID_IV") || String.eq(code, "ERR_INVALID_PROTOCOL") || String.eq(code, "ERR_INVALID_ARGS")))
+
+def brc2_enc_outcome(out: Interface100.EngineOutcome) -> +List<U32>:
+  match out:
+    case Interface100.EngineOutcome{_, Interface100.RespEncrypt{Interface100.WalletEncryptResult{ct}}, _}:
+      ok_bytes(ct)
+    case Interface100.EngineOutcome{_, Interface100.RespError{Interface100.WalletError{_, code, _, _}}, _}:
+      brc2_err_code(code)
+    case _:
+      [24]
+
+def brc2_dec_outcome(out: Interface100.EngineOutcome) -> +List<U32>:
+  match out:
+    case Interface100.EngineOutcome{_, Interface100.RespDecrypt{Interface100.WalletDecryptResult{pt}}, _}:
+      ok_bytes(pt)
+    case Interface100.EngineOutcome{_, Interface100.RespError{Interface100.WalletError{_, code, _, _}}, _}:
+      brc2_err_code(code)
+    case _:
+      [25]
+
+def brc2_hmac_create_outcome(out: Interface100.EngineOutcome) -> +List<U32>:
+  match out:
+    case Interface100.EngineOutcome{_, Interface100.RespCreateHmac{Interface100.CreateHmacResult{mac}}, _}:
+      ok_bytes(mac)
+    case Interface100.EngineOutcome{_, Interface100.RespError{Interface100.WalletError{_, code, _, _}}, _}:
+      brc2_err_code(code)
+    case _:
+      [24]
+
+def brc2_hmac_verify_outcome(out: Interface100.EngineOutcome) -> +List<U32>:
+  match out:
+    case Interface100.EngineOutcome{_, Interface100.RespVerifyHmac{Interface100.VerifyHmacResult{True{}}}, _}:
+      [0, 1]
+    case Interface100.EngineOutcome{_, Interface100.RespError{Interface100.WalletError{_, code, _, _}}, _}:
+      brc2_err_code(code)
+    case _:
+      [25]
+
+def brc2_enc_checked(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +args: Interface100.WalletEncryptArgs, +priv: +List<U32>, +iv: +List<U32>) -> +List<U32>:
+  match v:
+    case Fail{_}:
+      [29]
+    case Done{_}:
+      brc2_enc_outcome(Interface100.exec_encrypt(args, priv, iv, brc3_empty_state()))
+
+def brc2_enc_run(+eargs: Interface100.WalletEncryptArgs, +priv: +List<U32>, +iv: +List<U32>) -> +List<U32>:
+  brc2_enc_checked(Interface100.validate_encrypt_args(eargs), eargs, priv, iv)
+
+def brc2_enc_kid(rk: Result<&2, &2, Common.Diagnostic, +List<U32>>, +lvl: U32, +proto: +List<U32>, +cp: Interface100.Counterparty, +iv: +List<U32>, +pt: +List<U32>, +priv: +List<U32>) -> +List<U32>:
+  match rk:
+    case Fail{_}:
+      [29]
+    case Done{cps}:
+      brc2_enc_run(Interface100.WalletEncryptArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, pt}, priv, iv)
+
+def brc2_enc_meta(ok: Bool, mcp: Maybe<&2, Interface100.Counterparty>, +lvl: U32, +priv: +List<U32>, +proto: +List<U32>, +kid_bs: +List<U32>, +iv: +List<U32>, +pt: +List<U32>) -> +List<U32>:
+  match ok mcp:
+    case True{} Some{cp}:
+      brc2_enc_kid(Common.utf8_decode(kid_bs), lvl, proto, cp, iv, pt, priv)
+    case _ _:
+      [1]
+
+def brc2_dec_checked(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +args: Interface100.WalletDecryptArgs, +priv: +List<U32>) -> +List<U32>:
+  match v:
+    case Fail{_}:
+      [29]
+    case Done{_}:
+      brc2_dec_outcome(Interface100.exec_decrypt(args, priv, brc3_empty_state()))
+
+def brc2_dec_run(+dargs: Interface100.WalletDecryptArgs, +priv: +List<U32>) -> +List<U32>:
+  brc2_dec_checked(Interface100.validate_decrypt_args(dargs), dargs, priv)
+
+def brc2_dec_kid(rk: Result<&2, &2, Common.Diagnostic, +List<U32>>, +lvl: U32, +proto: +List<U32>, +cp: Interface100.Counterparty, +ct: +List<U32>, +priv: +List<U32>) -> +List<U32>:
+  match rk:
+    case Fail{_}:
+      [29]
+    case Done{cps}:
+      brc2_dec_run(Interface100.WalletDecryptArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, ct}, priv)
+
+def brc2_dec_meta(ok: Bool, mcp: Maybe<&2, Interface100.Counterparty>, +lvl: U32, +priv: +List<U32>, +proto: +List<U32>, +kid_bs: +List<U32>, +ct: +List<U32>) -> +List<U32>:
+  match ok mcp:
+    case True{} Some{cp}:
+      brc2_dec_kid(Common.utf8_decode(kid_bs), lvl, proto, cp, ct, priv)
+    case _ _:
+      [1]
+
+def brc2_hmc_checked(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +args: Interface100.CreateHmacArgs, +priv: +List<U32>) -> +List<U32>:
+  match v:
+    case Fail{_}:
+      [29]
+    case Done{_}:
+      brc2_hmac_create_outcome(Interface100.exec_create_hmac(args, priv, brc3_empty_state()))
+
+def brc2_hmc_run(+hargs: Interface100.CreateHmacArgs, +priv: +List<U32>) -> +List<U32>:
+  brc2_hmc_checked(Interface100.validate_create_hmac_args(hargs), hargs, priv)
+
+def brc2_hmc_kid(rk: Result<&2, &2, Common.Diagnostic, +List<U32>>, +lvl: U32, +proto: +List<U32>, +cp: Interface100.Counterparty, +msg: +List<U32>, +priv: +List<U32>) -> +List<U32>:
+  match rk:
+    case Fail{_}:
+      [29]
+    case Done{cps}:
+      brc2_hmc_run(Interface100.CreateHmacArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, msg}, priv)
+
+def brc2_hmc_meta(ok: Bool, mcp: Maybe<&2, Interface100.Counterparty>, +lvl: U32, +priv: +List<U32>, +proto: +List<U32>, +kid_bs: +List<U32>, +msg: +List<U32>) -> +List<U32>:
+  match ok mcp:
+    case True{} Some{cp}:
+      brc2_hmc_kid(Common.utf8_decode(kid_bs), lvl, proto, cp, msg, priv)
+    case _ _:
+      [1]
+
+def brc2_hmv_checked(v: Result<&2, &2, Common.Diagnostic, Methods.Method>, +args: Interface100.VerifyHmacArgs, +priv: +List<U32>) -> +List<U32>:
+  match v:
+    case Fail{_}:
+      [29]
+    case Done{_}:
+      brc2_hmac_verify_outcome(Interface100.exec_verify_hmac(args, priv, brc3_empty_state()))
+
+def brc2_hmv_run(+vargs: Interface100.VerifyHmacArgs, +priv: +List<U32>) -> +List<U32>:
+  brc2_hmv_checked(Interface100.validate_verify_hmac_args(vargs), vargs, priv)
+
+def brc2_hmv_kid(rk: Result<&2, &2, Common.Diagnostic, +List<U32>>, +lvl: U32, +proto: +List<U32>, +cp: Interface100.Counterparty, +msg: +List<U32>, +mac: +List<U32>, +priv: +List<U32>) -> +List<U32>:
+  match rk:
+    case Fail{_}:
+      [29]
+    case Done{cps}:
+      brc2_hmv_run(Interface100.VerifyHmacArgs{Interface100.WalletProtocol{lvl, proto}, Brc43.from_points(cps), Some{cp}, None{}, None{}, None{}, msg, mac}, priv)
+
+def brc2_hmv_meta(ok: Bool, mcp: Maybe<&2, Interface100.Counterparty>, +lvl: U32, +priv: +List<U32>, +proto: +List<U32>, +kid_bs: +List<U32>, +msg: +List<U32>, +mac: +List<U32>) -> +List<U32>:
+  match ok mcp:
+    case True{} Some{cp}:
+      brc2_hmv_kid(Common.utf8_decode(kid_bs), lvl, proto, cp, msg, mac, priv)
+    case _ _:
+      [1]
+
+def op_brc2(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[0, +lvl, +cpm], priv, proto, kid_bs, +cp_pub, iv, pt]:
+      brc2_enc_meta(
+        U32.is_le(lvl, 2),
+        brc3_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), brc43_cp_empty(cp_pub), cp_pub),
+        lvl, priv, proto, kid_bs, iv, pt)
+    case [[1, +lvl, +cpm], priv, proto, kid_bs, +cp_pub, ct]:
+      brc2_dec_meta(
+        U32.is_le(lvl, 2),
+        brc3_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), brc43_cp_empty(cp_pub), cp_pub),
+        lvl, priv, proto, kid_bs, ct)
+    case [[2, +lvl, +cpm], priv, proto, kid_bs, +cp_pub, msg]:
+      brc2_hmc_meta(
+        U32.is_le(lvl, 2),
+        brc3_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), brc43_cp_empty(cp_pub), cp_pub),
+        lvl, priv, proto, kid_bs, msg)
+    case [[3, +lvl, +cpm], priv, proto, kid_bs, +cp_pub, msg, mac]:
+      brc2_hmv_meta(
+        U32.is_le(lvl, 2),
+        brc3_cp(U32.is_eq(cpm, 0), U32.is_eq(cpm, 1), U32.is_eq(cpm, 2), brc43_cp_empty(cp_pub), cp_pub),
+        lvl, priv, proto, kid_bs, msg, mac)
+    case _:
+      [1]
+
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 72] <> args: op_brc2(args)
     case [66, 83, 86, 71] <> args: op_brc3(args)
     case [66, 83, 86, 69] <> args: op_receive_gap(args)
     case [66, 83, 86, 61] <> args: op_receive_decide(args)
