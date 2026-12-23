@@ -4,7 +4,7 @@
 
 Search the queue for a BRC number. Each title opens the pinned text. Read it before looking at the review. The **Trace** link opens the recorded scope, assumptions and direct links to the laws, proofs and fixtures cited by the capability inventory. For example, compare the [recorded BRC-42 evidence](evidence-0001-0050.md#brc-42) with the [BRC-42 assessment](0042.md). The assessment also looks for missing requirements and relevant evidence outside the inventory. **Unreviewed** means the independent judgment is outstanding.
 
-To implement a document, follow [Implement BRC-N end-to-end](../../AGENTS.md#implement-brc-n-end-to-end). The [BRC-42 review](0042.md) and its [one-command replay](../../conformance/brc42/replay.sh) show how to connect a clause, an independent answer, a production caller and a wallet outcome. Adapt the checks to the document.
+To implement a document, follow [Implement BRC-N end-to-end](../../AGENTS.md#implement-brc-n-end-to-end). For strategic ordering across the three dependency spines (Spine A: keys/crypto/auth, Spine B: transactions/BUMP/BEEF/SPV, Spine C: payments/baskets/BRC-100 convergence), see [CORE-ASSURANCE.md](../CORE-ASSURANCE.md#natural-dependency-pathways-three-spines). The [BRC-42 review](0042.md) and its [one-command replay](../../conformance/brc42/replay.sh) show how to connect a clause, an independent answer, a production caller and a wallet outcome. Adapt the checks to the document.
 
 ## First review cycle (historical)
 

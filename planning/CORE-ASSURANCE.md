@@ -53,9 +53,22 @@ Do not reward proof length or counts. For each priority clause write down the do
 
 ## Work order
 
+### Natural dependency pathways (three spines)
+
+Across the 250 pinned BRCs, dependencies grow along **three natural spines** so each end-to-end BRC cleanly unlocks the next layer without rework:
+
+1. **Spine A — Key Derivation, Crypto Primitives & Identity/Auth:**
+   [BRC-42](brc-reviews/0042.md) (BKDS, done) -> [BRC-43](brc-reviews/0043.md) (security levels & invoices, done) -> [BRC-44](brc-reviews/0044.md) (reserved namespaces, done) -> [BRC-3](brc-reviews/0003.md) (signatures) & [BRC-2](brc-reviews/0002.md) (encryption/HMAC) -> [BRC-77](brc-reviews/0077.md) / [BRC-78](brc-reviews/0078.md) (portable signed/encrypted messages) -> [BRC-52](brc-reviews/0052.md) (identity certificates) -> [BRC-103](brc-reviews/0103.md) / [BRC-104](brc-reviews/0104.md) (mutual auth & HTTP transport).
+2. **Spine B — Transactions, Script, Merkle Proofs, BEEF & SPV:**
+   [BRC-12](brc-reviews/0012.md) (raw transactions & 44-byte frame, done) *(with sibling base leaves [BRC-14](brc-reviews/0014.md) Script, BRC-30 EF, [BRC-36](brc-reviews/0036.md) Outpoints)* -> [BRC-74](brc-reviews/0074.md) (BUMP) -> [BRC-62](brc-reviews/0062.md) (BEEF) -> [BRC-95](brc-reviews/0095.md) (Atomic BEEF) *(+ [BRC-96](brc-reviews/0096.md) BEEF V2)* -> [BRC-67](brc-reviews/0067.md) (SPV).
+3. **Spine C — Convergence (Payments, Baskets, Unified Wallet & Ecosystem):**
+   [BRC-29](brc-reviews/0029.md) (authenticated P2PKH payments, where Spine A `42/43/44` meets Spine B `12/74/62/95/67`) + [BRC-46](brc-reviews/0046.md) (output baskets) + [BRC-116](brc-reviews/0116.md) (permissions & trust) -> [BRC-100](brc-reviews/0100.md) (unified wallet interface), unlocking overlays (`BRC-22`/`24`), message relays (`BRC-33`), HTTP monetization (`BRC-105`), and token standards.
+
+Complete lower roots on Spine A or Spine B before tackling Spine C convergence specs so downstream harnesses compose already-verified primitives.
+
 | Order | Owner | Finish line |
 |---|---|---|
-| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following [BRC-42](brc-reviews/0042.md), [BRC-43](brc-reviews/0043.md), [BRC-44](brc-reviews/0044.md), and [BRC-12](brc-reviews/0012.md). Suggested next core order: BRC-74/62. |
+| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following [BRC-42](brc-reviews/0042.md), [BRC-43](brc-reviews/0043.md), [BRC-44](brc-reviews/0044.md), and [BRC-12](brc-reviews/0012.md). Active Spine B focus: `BRC-74 -> BRC-62 -> BRC-95 -> BRC-67`. |
 | Completed | `bsv-av1e.51` | [BRC-12 end-to-end](brc-reviews/0012.md) on BendBSV `5fa3602` (build `6635875`) and sibling `afea188` (`bash conformance/brc12/replay.sh`). |
 | Completed | `bsv-av1e.50` | [BRC-44 end-to-end](brc-reviews/0044.md) on BendBSV `9b08b50` (build `6635875`) and sibling `afea188` (`bash conformance/brc44/replay.sh`). |
 | Completed | `bsv-av1e.49` | [BRC-43 end-to-end](brc-reviews/0043.md) on BendBSV `6635875` and sibling `afea188` (`bash conformance/brc43/replay.sh`). |
