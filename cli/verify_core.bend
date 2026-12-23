@@ -1,6 +1,7 @@
 import Base
 import ../pkgs/primitives/u64.bend as U64
 import ../pkgs/transactions/tx_bytes.bend as TBytes
+import ../pkgs/transactions/tx_frame.bend as TxFrame
 import ../pkgs/merkle/bump_wire.bend as BumpWire
 import ../pkgs/merkle/spv.bend as Spv
 import ../pkgs/merkle/spv_package.bend as SpvPackage
@@ -146,6 +147,35 @@ def txid_of_go(r: Result<&2, &2, TBytes.TxWireError, TBytes.TransactionBytes>) -
 
 def verify_txid(+tx_bytes: +List<U32>) -> VerifyOutcome:
   txid_of_go(TBytes.deserialize_checked(tx_bytes))
+
+# --- tx-frame lane (BRC-12 44-byte v1 wire frame: exact and stream modes) -----
+
+def tx_frame_err_outcome(e: TxFrame.TxFrameError) -> VerifyOutcome:
+  match e:
+    case TxFrame.ResourceLimitExceeded{}:
+      outcome("resource-limit", "tx-frame", TxFrame.frame_error_tag(TxFrame.ResourceLimitExceeded{}))
+    case other:
+      outcome("invalid", "tx-frame", TxFrame.frame_error_tag(other))
+
+def tx_frame_exact_go(r: Result<&2, &2, TxFrame.TxFrameError, TxFrame.TxFrame>) -> VerifyOutcome:
+  match r:
+    case Done{TxFrame.TxFrame{_, txid, _, _}}:
+      outcome("valid", "tx-frame", txid_hex(txid))
+    case Fail{e}:
+      tx_frame_err_outcome(e)
+
+def tx_frame_stream_go(r: Result<&2, &2, TxFrame.TxFrameError, TxFrame.TxFrameStream>) -> VerifyOutcome:
+  match r:
+    case Done{TxFrame.TxFrameStream{TxFrame.TxFrame{_, txid, _, _}, _}}:
+      outcome("valid", "tx-frame", txid_hex(txid))
+    case Fail{e}:
+      tx_frame_err_outcome(e)
+
+def verify_tx_frame_exact(+frame_bytes: +List<U32>) -> VerifyOutcome:
+  tx_frame_exact_go(TxFrame.decode_frame_exact(frame_bytes))
+
+def verify_tx_frame_stream(+frame_bytes: +List<U32>) -> VerifyOutcome:
+  tx_frame_stream_go(TxFrame.decode_frame_stream(frame_bytes))
 
 # --- bump lane ----------------------------------------------------------------
 

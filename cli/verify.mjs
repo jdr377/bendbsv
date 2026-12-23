@@ -436,6 +436,16 @@ async function callOp(core, req) {
     if (tx === null) return { ok: false, reason: 'tx_hex: expected hex (even length, valid digits)' };
     return { ok: true, result: bendResultToJson(core.verify_txid(bytesToList(tx))) };
   }
+  if (op === 'tx-frame') {
+    const mode = Object.prototype.hasOwnProperty.call(req, 'mode') ? req.mode : 'exact';
+    if (mode !== 'exact' && mode !== 'stream') return { ok: false, reason: 'mode: expected "exact" or "stream"' };
+    const fr = parseHex(req.frame_hex, 'frame_hex', null);
+    if (fr === null) return { ok: false, reason: 'frame_hex: expected hex (even length, valid digits)' };
+    const res = mode === 'stream'
+      ? core.verify_tx_frame_stream(bytesToList(fr))
+      : core.verify_tx_frame_exact(bytesToList(fr));
+    return { ok: true, result: bendResultToJson(res) };
+  }
   if (op === 'bump') {
     const bump = parseHex(req.bump_hex, 'bump_hex', null);
     if (bump === null) return { ok: false, reason: 'bump_hex: expected hex (even length, valid digits)' };

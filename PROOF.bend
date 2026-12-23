@@ -12409,3 +12409,54 @@ def Laws.bsv_brc44_policy_admin_protocol_denied(origin, grants, events, now, reg
           {==}
         case _ <> _:
           {==}
+
+def Laws.bsv_brc12_frame_bad_magic(c):
+  {==}
+
+def Laws.bsv_brc12_frame_bad_magic_header(rest, h):
+  match rest:
+    case Nil{}:
+      {==}
+    case +x <> +xs:
+      %Equal.sym(Bool, Validated.bytes_ok(x <> xs), True{}, h) :
+        {TxF.len_stage(TxF.txid_stage(TxF.res_stage(TxF.ver_stage(TxF.proto_stage(TxF.magic_stage(TxF.cursor_of_some(Cursor.new_cursor_go(List.append(&2, U32, [0, 225, 243, 232], x <> xs), _)))))))) == Fail{TxF.BadMagic{}} : Result<&2, &2, TxF.TxFrameError, TxF.TxFrameHeader>}
+      {==}
+
+def Laws.bsv_brc12_frame_bad_version(proto, c):
+  {==}
+
+def Laws.bsv_brc12_frame_bad_reserved(proto, c):
+  {==}
+
+def Laws.bsv_brc12_frame_proto_informational(b0, b1, rest):
+  {==}
+
+def Laws.bsv_brc12_frame_exact_rejects_trailing(slice):
+  {==}
+
+def Laws.bsv_brc12_frame_stream_preserves_leftover(is_nil, slice):
+  {==}
+
+def Laws.bsv_brc12_frame_txid_mismatch_rejected(slice):
+  {==}
+
+def Laws.bsv_brc12_frame_resource_limit_rejected(proto, txid, declared, rest):
+  {==}
+
+def Laws.bsv_brc12_frame_bytes_eq_refl(xs):
+  match xs:
+    case Nil{}:
+      {==}
+    case +h <> +t:
+      %Equal.sym(Bool, U32.is_eq(h, h), True{}, Laws.bsv_plan_proof_u32_is_eq_refl(h)) :
+        {TxF.bytes_eq_go(t, t, _) == True{} : Bool}
+      Laws.bsv_brc12_frame_bytes_eq_refl(t)
+
+def Laws.bsv_brc12_frame_txid_self_matches(proto, declared, rest, payload, leftover):
+  %Equal.sym(Bool, TxF.bytes_eq(Hash.hash256(payload), Hash.hash256(payload)), True{},
+    Laws.bsv_brc12_frame_bytes_eq_refl(Hash.hash256(payload))) :
+    {TxF.txid_stage2(_, TxF.FrameSlice{TxF.TxFrameHeader{proto, Hash.hash256(payload), declared, rest}, payload, leftover}) == Done{TxF.FrameSlice{TxF.TxFrameHeader{proto, Hash.hash256(payload), declared, rest}, payload, leftover}} : Result<&2, &2, TxF.TxFrameError, TxF.FrameSlice>}
+  {==}
+
+def Laws.bsv_brc12_frame_bad_payload_propagates(wire, slice):
+  {==}

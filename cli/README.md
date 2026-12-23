@@ -46,7 +46,7 @@ failure does not make the command fail. Requests that cannot be verified
 ## Request schema
 
 One JSON object per request. Every request requires `op`:
-`"tx"` | `"txid"` | `"bump"` | `"beef"` | `"script"` | `"spv-spend"` | `"message"` | `"certificate"` | `"bsv21-packet"` | `"auth-transcript"`,
+`"tx"` | `"txid"` | `"tx-frame"` | `"bump"` | `"beef"` | `"script"` | `"spv-spend"` | `"message"` | `"certificate"` | `"bsv21-packet"` | `"auth-transcript"`,
 and may carry an optional string `id` which is echoed. The keys `want`,
 `expected`, `expected_outcome` and `expectation` are rejected outright: a
 public verification request never names a desired verdict.
@@ -55,7 +55,7 @@ public verification request never names a desired verdict.
 
 | field | meaning |
 |-------|---------|
-| `tx_hex`, `bump_hex`, `atomic_hex`, `beef_hex`, `unlock_hex`, `lock_hex`, `envelope_hex`, `message_hex`, `certificate_hex` | hex-encoded bytes, even length |
+| `tx_hex`, `frame_hex`, `bump_hex`, `atomic_hex`, `beef_hex`, `unlock_hex`, `lock_hex`, `envelope_hex`, `message_hex`, `certificate_hex` | hex-encoded bytes, even length |
 | `txid_hex`, `recipient_priv_hex`, `type_hex`, `serial_hex`, `revocation_txid_hex` | exactly 32-byte hex |
 | `subject_hex`, `certifier_hex` | exactly 33-byte compressed SEC public key hex |
 | `version_le_hex`, `locktime_le_hex` | exactly 4-byte little-endian hex |
@@ -65,7 +65,7 @@ public verification request never names a desired verdict.
 | `u_fuel`, `l_fuel`, `budget` | non-negative safe integer, engine instruction budget |
 | `view` | SPV evidence object (below) |
 | `known` | `"none"` or `{"txids_hex": ["<32-byte hex>", ...]}`; omitted = `"none"` |
-| `mode` | `beef`: `"atomic"` (default) \| `"graph"`; `spv-spend`: `"atomic"` (default) \| `"beef"`; `message`: `"signed"` (default) \| `"encrypted"` |
+| `mode` | `tx-frame`: `"exact"` (default) \| `"stream"`; `beef`: `"atomic"` (default) \| `"graph"`; `spv-spend`: `"atomic"` (default) \| `"beef"`; `message`: `"signed"` (default) \| `"encrypted"` |
 
 ### View (BUMP / BEEF / SPV-Spend evidence)
 
@@ -102,6 +102,21 @@ establish spend or chain validity.
 Validates the raw transaction with `TxBytes.deserialize_checked` and computes
 the double-SHA256 transaction id. Result `detail` carries the computed id hex;
 `outcome=valid` or `invalid` (`tx-parse`).
+
+### Operation: `tx-frame`
+
+```json
+{"id": "req-2b", "op": "tx-frame", "mode": "exact", "frame_hex": "e3e1f3e802bf0100..."}
+```
+
+Validates a BRC-12 44-byte v1 wire frame via `TxFrame.decode_frame_exact`
+(`mode: "exact"`, default) or `TxFrame.decode_frame_stream` (`mode: "stream"`).
+Enforces network magic `0xE3E1F3E8`, frame version `0x01`, reserved byte
+`0x00`, informational big-endian protocol version, internal-order header TXID
+matching `double-SHA256(payload)`, big-endian payload length (with local 16 MiB
+cap -> `outcome=resource-limit`, `detail="rejected:resource-limit"`), and
+checked raw transaction payload decoding. On success: `outcome=valid`,
+`scope="tx-frame"`, `detail` carries the verified internal-order TXID hex.
 
 ### Operation: `bump`
 
@@ -410,7 +425,7 @@ One line per request, in input order:
 | `id` | the request's `id` (string) or `null` |
 | `operation` | the request's `op` (string) or `null` |
 | `outcome` | `parsed` \| `valid` \| `invalid` \| `unsupported` \| `missing-context` \| `missing-dependency` \| `resource-limit` \| `error` |
-| `scope` | `syntax` \| `txid` \| `spv` \| `atomic-beef` \| `beef-graph` \| `script` \| `spv-spend` \| `spv-package` \| `spv-payment` \| `message` \| `certificate` \| `bsv21` \| `auth` \| `null` (only for `error`) |
+| `scope` | `syntax` \| `txid` \| `tx-frame` \| `spv` \| `atomic-beef` \| `beef-graph` \| `script` \| `spv-spend` \| `spv-package` \| `spv-payment` \| `message` \| `certificate` \| `bsv21` \| `auth` \| `null` (only for `error`) |
 | `detail` | short machine tag or computed hex; never a desired verdict |
 
 ## Trust boundaries

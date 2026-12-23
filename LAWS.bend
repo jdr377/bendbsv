@@ -17783,3 +17783,77 @@ law bsv_brc44_policy_admin_protocol_denied:
   for +tail: +List<U32>
   for +cp: Perms.Counterparty
   {WP.decide_request(WP.RequestPolicy{origin, grants, events, now, registry, ledger, ids}, method, WP.CryptoOp{Perms.ProtocolId{lvl, Con{97, Con{100, Con{109, Con{105, Con{110, tail}}}}}}, cp}) == WP.PermitDenied{"missing origin or reserved resource"} : WP.WalletDecision}
+
+law bsv_brc12_frame_bad_magic:
+  # BRC-12 lines 52 & 67. Receivers must reject frames with any network magic other than 0xE3E1F3E8.
+  for c: Cursor.Cursor
+  {TxF.magic_go(False{}, c) == Fail{TxF.BadMagic{}} : Result<&2, &2, TxF.TxFrameError, TxF.FMagic>}
+
+law bsv_brc12_frame_bad_magic_header:
+  # BRC-12 lines 52 & 67. Wrong magic prefix fails decode_frame_header for every valid trailing byte sequence.
+  for +rest: +List<U32>
+  for +h: {Validated.bytes_ok(rest) == True{} : Bool}
+  {TxF.decode_frame_header(List.append(&2, U32, [0, 225, 243, 232], rest)) == Fail{TxF.BadMagic{}} : Result<&2, &2, TxF.TxFrameError, TxF.TxFrameHeader>}
+
+law bsv_brc12_frame_bad_version:
+  # BRC-12 lines 54 & 75. Receivers must reject frames with any frame version byte other than 0x01.
+  for +proto: U32
+  for c: Cursor.Cursor
+  {TxF.ver_go(False{}, proto, c) == Fail{TxF.BadFrameVersion{}} : Result<&2, &2, TxF.TxFrameError, TxF.FVer>}
+
+law bsv_brc12_frame_bad_reserved:
+  # BRC-12 lines 55 & 79. Reserved byte must be 0x00; nonzero reserved bytes are rejected.
+  for +proto: U32
+  for c: Cursor.Cursor
+  {TxF.res_go(False{}, proto, c) == Fail{TxF.BadReserved{}} : Result<&2, &2, TxF.TxFrameError, TxF.FRes>}
+
+law bsv_brc12_frame_proto_informational:
+  # BRC-12 lines 53 & 71. Protocol version (2 bytes BE) is informational and accepted for every pair of bytes.
+  for +b0: U32
+  for +b1: U32
+  for +rest: +List<U32>
+  {TxF.proto_stage_go(TxF.exact_u16_be(Done{Cursor.CursorExact{[b0, b1], Cursor.Cursor{rest}}})) == Done{TxF.FProto{(b0 * 256 + b1 : U32), Cursor.Cursor{rest}}} : Result<&2, &2, TxF.TxFrameError, TxF.FProto>}
+
+law bsv_brc12_frame_exact_rejects_trailing:
+  # BRC-12 lines 57-58. Exact frame decoding rejects any trailing bytes after the declared payload span.
+  for +slice: TxF.FrameSlice
+  {TxF.slice_exact_go(True{}, False{}, slice) == Fail{TxF.TrailingBytes{}} : Result<&2, &2, TxF.TxFrameError, TxF.FrameSlice>}
+
+law bsv_brc12_frame_stream_preserves_leftover:
+  # BRC-12 lines 57-58. Stream frame decoding preserves arbitrary unconsumed leftover bytes untouched.
+  for is_nil: Bool
+  for +slice: TxF.FrameSlice
+  {TxF.slice_exact_go(False{}, is_nil, slice) == Done{slice} : Result<&2, &2, TxF.TxFrameError, TxF.FrameSlice>}
+
+law bsv_brc12_frame_txid_mismatch_rejected:
+  # BRC-12 lines 56 & 83. Header TXID disagreeing with double-SHA256(payload) rejects with TxidMismatch.
+  for +slice: TxF.FrameSlice
+  {TxF.txid_stage2(False{}, slice) == Fail{TxF.TxidMismatch{}} : Result<&2, &2, TxF.TxFrameError, TxF.FrameSlice>}
+
+law bsv_brc12_frame_resource_limit_rejected:
+  # BRC-12 lines 57 & 87 (local policy 16 MiB cap). Declared payload lengths above max_frame_payload reject before payload reads.
+  for +proto: U32
+  for +txid: +List<U32>
+  for +declared: U32
+  for rest: Cursor.Cursor
+  {TxF.len_cap_go(True{}, proto, txid, declared, rest) == Fail{TxF.ResourceLimitExceeded{}} : Result<&2, &2, TxF.TxFrameError, TxF.TxFrameHeader>}
+
+law bsv_brc12_frame_bytes_eq_refl:
+  # BRC-12 supporting lemma. TxFrame byte-list equality is reflexive for every list of bytes.
+  for +xs: +List<U32>
+  {TxF.bytes_eq(xs, xs) == True{} : Bool}
+
+law bsv_brc12_frame_txid_self_matches:
+  # BRC-12 lines 56 & 83. When header TXID equals hash256(payload), txid_check always succeeds preserving the slice.
+  for +proto: U32
+  for +declared: U32
+  for +rest: +List<U32>
+  for +payload: +List<U32>
+  for +leftover: +List<U32>
+  {TxF.txid_check(Done{TxF.FrameSlice{TxF.TxFrameHeader{proto, Hash.hash256(payload), declared, rest}, payload, leftover}}) == Done{TxF.FrameSlice{TxF.TxFrameHeader{proto, Hash.hash256(payload), declared, rest}, payload, leftover}} : Result<&2, &2, TxF.TxFrameError, TxF.FrameSlice>}
+
+law bsv_brc12_frame_bad_payload_propagates:
+  # BRC-12 lines 58 & 91. Any raw transaction wire failure in the payload propagates as BadPayload.
+  for +wire: TBytes.TxWireError
+  for +slice: TxF.FrameSlice
+  {TxF.parse_payload_done(Fail{wire}, slice) == Fail{TxF.BadPayload{wire}} : Result<&2, &2, TxF.TxFrameError, TxF.TxFrameStream>}
