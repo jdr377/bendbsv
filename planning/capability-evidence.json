@@ -3618,7 +3618,8 @@
     "95": {
       "title": "Atomic BEEF Transactions",
       "delivered_by": [
-        "bsv-plan-beef-atomic"
+        "bsv-plan-beef-atomic",
+        "bsv-av1e.54"
       ],
       "clauses": [
         {
@@ -3788,6 +3789,86 @@
               "statement_sha256": "945c8f6ebe1bcc516ffe92fda5961b9303fb260e74f7006d4b582ba33acc343a",
               "statement_bytes": 345,
               "proof_ref": "PROOF.bend:Laws.bsv_av1e_atomic_untrusted_dominates_status"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_parse_too_short_rejected",
+              "scope": "validation",
+              "statement_sha256": "47ec462ba195cc3c70a65a2197ff8d10177323eb3b505163d97c23b2599c4946",
+              "statement_bytes": 308,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_parse_bad_prefix_rejected",
+              "scope": "validation",
+              "statement_sha256": "3b1926df8a8ecf84c20999aae67b4e281f28df1afc688be7ea4dec5ca13f8674",
+              "statement_bytes": 313,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_parse_bad_subject_byte_rejected",
+              "scope": "validation",
+              "statement_sha256": "3792b0047ed0f5ebf8679c9facaa85dd69de9a08413e6a652687b1d34e8de32c",
+              "statement_bytes": 367,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_parse_inner_trailing_maps_to_trailing",
+              "scope": "validation",
+              "statement_sha256": "41caa0dbcefa83f3cf58704c2f3917b657a1671ee7b2d9ac130eba58f4e775e6",
+              "statement_bytes": 354,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_parse_inner_bad_version_wrapped",
+              "scope": "validation",
+              "statement_sha256": "9f5c9a4c1cfe06611eaa0ab3f81e1bbe47254d99b610e67afd4f7ef278de7a61",
+              "statement_bytes": 376,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_serialize_bad_subject_byte_rejected",
+              "scope": "validation",
+              "statement_sha256": "acd8a4b60178e06ffc4657278b4a0a75c5b1a27df94fca740e3a722ce288c831",
+              "statement_bytes": 382,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_serialize_inner_fail_propagates",
+              "scope": "validation",
+              "statement_sha256": "aaa74367b6d659f3f824746df8e8ceb4a33f95da8d54e86ff78c4e28387b3b43",
+              "statement_bytes": 403,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_serialize_emits_prefix_and_subject",
+              "scope": "wire",
+              "statement_sha256": "8558dc146f860645fed48afc30adc7c70605b8624f35b893a817fc5ce4e5bc48",
+              "statement_bytes": 456,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_ordered_spends_forward_ref_rejected",
+              "scope": "validation",
+              "statement_sha256": "d8226fcbbf1b0e28df739f2961010ec659ed1abd3b7ebd567de420e3d62ec255",
+              "statement_bytes": 380,
+              "proof_ref": "PROOF.bend"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc95_atomic_status_no_anchors_structural",
+              "scope": "validation",
+              "statement_sha256": "5caa63eee0f427cc68cfbb4595fe907ba9ba8141a0c3c922a9f5339d0463be23",
+              "statement_bytes": 335,
+              "proof_ref": "PROOF.bend"
             }
           ],
           "assumptions": [

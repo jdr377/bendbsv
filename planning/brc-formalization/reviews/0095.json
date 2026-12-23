@@ -8,16 +8,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Header Structure",
-      "lines": [29, 37]
+      "lines": [
+        29,
+        37
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/atomic_beef.bend",
         "symbol": "def atomic_parse.split",
-        "lines": [423, 437],
+        "lines": [
+          423,
+          437
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "atomic_parse requires at least 36 bytes, checks the first four bytes are exactly [1,1,1,1] via prefix_ok, and otherwise returns BadPrefix{}; atomic_serialize always emits [1,1,1,1].",
@@ -27,14 +35,51 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/wire/atomic.jsonl",
         "symbol": "atomic-brc95-v1-pow",
-        "lines": [22, 23],
+        "lines": [
+          22,
+          23
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained Atomic wire lanes beginning 01010101 with PoW-verified V1 and V2 inner bodies.",
         "limitations": "Retained gate fixture record; not re-executed this audit because proof/kernel/verify runs were outside this allocation."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "The prefix is compared as the four wire bytes 01 01 01 01 in stream order."
     ],
@@ -50,8 +95,15 @@
     "recommended_verification": [
       "Add or cite a closed bad-prefix fixture lane (wrong first byte and truncated-below-36-bytes variants) in the Atomic wire suite if a future law-budget allows."
     ],
-    "related_brcs": [62, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      62,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -62,16 +114,25 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Header Structure",
-      "lines": [29, 37]
+      "lines": [
+        29,
+        37
+      ]
     },
-    "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/atomic_beef.bend",
         "symbol": "def atomic_parse.split.go",
-        "lines": [416, 425],
+        "lines": [
+          416,
+          425
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Subject is take_bytes(32, drop_n(4, bs)) and is compared byte-for-byte against Hash.hash256(serialize(tx)) for raw records (internal byte order), the same order used for txids inside transactions.",
@@ -81,14 +142,51 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/wire/atomic.jsonl",
         "symbol": "atomic-verified-subject",
-        "lines": [1, 1],
+        "lines": [
+          1,
+          1
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained lane whose header subject txid binds to the raw subject record in internal byte order.",
         "limitations": "Retained gate fixture; not re-executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "Header TXID byte order is internal txid order (Bitcoind-style reversed display), consistent with prevout txids and with BRC-96 line 61 for txid-only records."
     ],
@@ -99,13 +197,20 @@
     },
     "verdict": "SATISFIED",
     "rationale": "The 32-byte field is extracted at the fixed offset and bound to the subject record by exact hash equality on the internal byte order used consistently across the BEEF stack; the only gap is that BRC-95 itself omits the byte-order sentence that BRC-96 supplies for txid-only records.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Medium-low interoperability risk: a display-order Atomic peer would be rejected as MissingSubject rather than misaccepted, so the failure mode is fail-closed.",
     "recommended_verification": [
       "Differential fixture: same Atomic package with header txid in display order must reject MissingSubject, confirming fail-closed byte-order behaviour."
     ],
-    "related_brcs": [62, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      62,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -116,33 +221,78 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Header Structure and Bytewise Breakdown",
-      "lines": [25, 37]
+      "lines": [
+        25,
+        37
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/atomic_beef.bend",
         "symbol": "def atomic_parse.version",
-        "lines": [399, 437],
+        "lines": [
+          399,
+          437
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Inner body is dispatched on the V1 version bytes (0100beef projected to the V2 record model) or parsed as checked BEEF V2 (0200beef); malformed inner bodies surface as Inner{error}.",
-        "limitations": "Accepting a V2 inner body extends the literal BRC-95 breakdown (which shows only 0100beef) for BRC-96 interoperability; atomic_serialize always emits V2, so a Bend-internal V1 parse-then-serialize does not preserve V1 version bytes, although the consumer decode surface returns the original body slice verbatim."
+        "limitations": "Accepting a V2 inner body extends the literal BRC-95 breakdown (which shows only 0100beef) for BRC-96 interoperability; both atomic_serialize and consumer op_atomic_decode/op_atomic_encode normalize inner bodies to canonical V2 bytes via BeefWire.serialize_v2."
       },
       {
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/wire/atomic.jsonl",
         "symbol": "atomic-brc95-v1-pow",
-        "lines": [22, 23],
+        "lines": [
+          22,
+          23
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Both V1-inner and V2-inner Atomic packages pass retained PoW lanes.",
         "limitations": "Retained gate fixtures; not re-executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "A V2 inner body is an acceptable Atomic body after BRC-96, even though the BRC-95 breakdown illustrates only V1."
     ],
@@ -158,8 +308,15 @@
     "recommended_verification": [
       "Retain the V1/V2 PoW fixture pair; add a consumer-level check that decodeAtomicBeef returns the untouched inner body slice for a V1 Atomic package."
     ],
-    "related_brcs": [62, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      62,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -170,16 +327,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Transaction Inclusion Rules",
-      "lines": [41, 45]
+      "lines": [
+        41,
+        45
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_av1e_atomic_all_visited_false_sticky",
-        "lines": [16098, 16113],
+        "lines": [
+          16098,
+          16113
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Quantified over all vertex lists and visited sets: all_visited.go with an initially False accumulator stays False (sticky unvisited record), and verify_atomic.walk.visited maps False to UnrelatedTransaction{} for all subject/count/status inputs.",
@@ -189,7 +354,10 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/spv-package/fixtures.jsonl",
         "symbol": "pkg-atomic-unrelated-second-root-reject",
-        "lines": [61, 61],
+        "lines": [
+          61,
+          61
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Production SPV lane: Atomic package with a second unrelated anchored root rejects.",
@@ -199,14 +367,51 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/atomic_beef.bend",
         "symbol": "def verify_atomic.walk.visited",
-        "lines": [505, 517],
+        "lines": [
+          505,
+          517
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "After the DFS closure walk, all_visited(vertices, visited) must hold for every indexed record or the result is UnrelatedTransaction{}; build_index also rejects duplicate txids before the walk.",
         "limitations": "Closure expansion terminates at BUMP-verified mined ancestors, so ancestors behind a mined root count as unvisited even though they sit in the broader dependency graph (see R007 limitation)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "Dependency reachability terminates at a BUMP-verified mined ancestor (BRC-95 line 55 cutoff), matching the reference Atomic closure algorithm."
     ],
@@ -224,8 +429,15 @@
     "recommended_verification": [
       "Keep the unrelated-second-root and wrong-subject production lanes; add a diamond-ancestry Atomic lane where a shared ancestor is visited via two inputs exactly once."
     ],
-    "related_brcs": [62, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      62,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -236,16 +448,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Validation Process step 1 and Error Conditions",
-      "lines": [51, 68]
+      "lines": [
+        51,
+        68
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_av1e_atomic_missing_subject_rejected",
-        "lines": [16086, 16096],
+        "lines": [
+          16086,
+          16096
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Quantified over view, known set, subject, bumps, vertices, records and strict flag: verify_atomic.subject.seed with VertexMissing{} always returns Fail{MissingSubject{}}.",
@@ -255,14 +475,51 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/spv-package/fixtures.jsonl",
         "symbol": "pkg-atomic-missing-subject-reject",
-        "lines": [64, 64],
+        "lines": [
+          64,
+          64
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Production SPV lane rejects an Atomic package whose subject record is absent.",
         "limitations": "Retained gate fixture; not re-executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -276,8 +533,15 @@
     "recommended_verification": [
       "Retain pkg-atomic-missing-subject-reject and the closed missing-subject law; no further boundary case identified."
     ],
-    "related_brcs": [62, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      62,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -288,16 +552,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Validation Process step 2 and Error Conditions",
-      "lines": [54, 69]
+      "lines": [
+        54,
+        69
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_av1e_atomic_unrelated_rejected",
-        "lines": [16105, 16113],
+        "lines": [
+          16105,
+          16113
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Quantified over subject, vertices and counters: verify_atomic.walk.visited with ok=False always returns Fail{UnrelatedTransaction{}}.",
@@ -307,14 +579,51 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/wire/atomic.jsonl",
         "symbol": "atomic-unrelated",
-        "lines": [11, 11],
+        "lines": [
+          11,
+          11
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained lane: extra raw record outside the subject closure rejects as unrelated.",
         "limitations": "Retained gate fixture; not re-executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -328,8 +637,15 @@
     "recommended_verification": [
       "Keep atomic-unrelated and pkg-atomic-unrelated-second-root-reject lanes."
     ],
-    "related_brcs": [62, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      62,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -340,16 +656,25 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Validation Process step 2",
-      "lines": [54, 56]
+      "lines": [
+        54,
+        56
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/atomic_beef.bend",
         "symbol": "def closure.expand.found",
-        "lines": [281, 326],
+        "lines": [
+          281,
+          326
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "DFS expansion from the subject: raw parents must be in the index with vout in range, absent parents must be in the caller's known set (agreement), otherwise MissingDependency{}; expansion stops expanding a BUMP-verified ancestor's own inputs (mined-root cutoff).",
@@ -359,14 +684,51 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/wire/atomic.jsonl",
         "symbol": "atomic-missing-ancestor",
-        "lines": [7, 7],
+        "lines": [
+          7,
+          7
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained lanes for missing ancestor, termination at a mined ancestor, agreement ancestry and reversed topology.",
         "limitations": "Retained gate fixtures; not re-executed this audit. The LAWS.bend header note records that the deep-pass Atomic lanes exceed the isolated-law budget and are executor-verified instead of carrying {==} laws."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "The caller supplies a ChainView (trusted anchor plus headers) and an explicit known set; Bend invents neither.",
       "Reachability terminates at each BUMP-verified mined ancestor, per line 55's Merkle-proof cutoff."
@@ -380,13 +742,21 @@
     },
     "verdict": "SATISFIED",
     "rationale": "Missing raw ancestors reject as MissingDependency{}, out-of-range parent vouts reject as OutOfRangeVout{}, and ordering is enforced before the walk by ordered_spends, so the recursive-completeness clause is implemented on the standalone Atomic path and again through SpvPackage on production paths.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Medium-low: correctness depends entirely on host-supplied view/known inputs; with an empty known set and unanchored view the same package correctly degrades to missing-context outcomes instead of Verified.",
     "recommended_verification": [
       "Differential test: subject with one mined-root ancestor and one unmined ancestor chain, with the unmined link removed, must reject MissingDependency on CLI and consumer surfaces."
     ],
-    "related_brcs": [62, 74, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      62,
+      74,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -397,16 +767,25 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Validation Process step 3",
-      "lines": [58, 60]
+      "lines": [
+        58,
+        60
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/beef_validate.bend",
         "symbol": "def graph_bump_mode",
-        "lines": [399, 421],
+        "lines": [
+          399,
+          421
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "A BumpAt record requires bumps[idx] to exist, carry a marked level-0 leaf equal to the record txid, pass BumpValidate, and resolve through Spv.spv_verify_pow against the caller ChainView in strict mode; forged leaves and bad indices reject.",
@@ -416,14 +795,51 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/wire/atomic.jsonl",
         "symbol": "atomic-forged-bump",
-        "lines": [15, 17],
+        "lines": [
+          15,
+          17
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained lanes: forged bump leaf, bad Merkle root and broken header link reject; synthetic headers fail PoW in strict mode.",
         "limitations": "Retained gate fixtures; not re-executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/proofs.py",
+        "symbol": "BRC95_PROOFS_OK",
+        "lines": [
+          1,
+          151
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/proofs.py on clean 69a0a20 archive: PREFLIGHT PASSED (4 groups) across bsv_brc95_, bsv_av1e_atomic_, w6f_beef_atomic_, plus 4 type-correct mutations caught in pkgs/transactions/atomic_beef.bend (bad prefix, <36-byte truncation, unrelated vertex, missing subject).",
+        "limitations": "Targeted BRC-95 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "The host header service supplies the canonical ChainView with a trusted anchor; Bend checks linkage, Merkle roots and PoW (strict mode) against exactly that view."
     ],
@@ -442,8 +858,17 @@
     "recommended_verification": [
       "Keep atomic-forged-bump, atomic-bad-root, atomic-bad-link and atomic-synthetic-headers-fail-pow lanes in the gate."
     ],
-    "related_brcs": [9, 62, 67, 74],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      9,
+      62,
+      67,
+      74
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   },
   {
     "brc": 95,
@@ -454,16 +879,25 @@
       "path": "ReferenceRepos/BRCs/transactions/0095.md",
       "sha256": "fd78fbab40717284461b165484767d534c9baf5804716bd41b06f2f7ef83ae18",
       "section": "Validation Process step 4",
-      "lines": [62, 63]
+      "lines": [
+        62,
+        63
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/atomic_beef.bend",
         "symbol": "AtomicStructural",
-        "lines": [37, 48],
+        "lines": [
+          37,
+          48
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Module header states verify_atomic performs no script/amount validation; it returns AtomicVerified{AtomicOk} on closure+anchor success alone, and cli/verify_core.bend maps AtomicVerified to outcome valid/atomic-beef without evaluating scripts.",
@@ -473,14 +907,38 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/merkle/spv_package.bend",
         "symbol": "def verify_atomic_spv",
-        "lines": [546, 554],
+        "lines": [
+          546,
+          554
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "verify_atomic_spv runs graph verification with known=Nil, then the Atomic closure, then per-record script/value verification (verify_graph_records/verify_unmined) before FullSpvVerified.",
         "limitations": "Script evidence is retained-fixture based (spv-package lanes); not re-executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc95/check.py",
+        "symbol": "BRC95_OK",
+        "lines": [
+          1,
+          857
+        ],
+        "revision": "69a0a20c880fa5f3cfdbaa191e178c6a96797fc9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc95/check.py (BRC95_OK): verified pinned 0095.md SHA-256; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF/Atomic suites (+ altered-expectation controls); offline CLI op=beef mode=atomic & op=spv-spend mode=atomic (22 requests incl. diamond ancestry, behind-mined-cutoff, display-order subject, mixed anchored+agreement structural-only, R009 closure-vs-SPV bad-sig lane distinction, and forbidden-want control); public C libbendbsv (41 cases incl. 131073-byte limits) and public JS @bendbsv/core (37 shared independent-oracle cases across verifySpv, verifySpvAtHeights, decodeAtomicBeef, encodeAtomicBeef, beefRequiredHeights); unmodified bendbsv-wallet afea188 buildMinedAtomicBeef/buildAtomicBeef/mergeRawTxIntoBeef/encodeAtomicBeef 3-tx P2PKH spend chain + wrong-subject & tampered-sig refusals; and distinguishing controls (control-c-atomic-missing-subject, control-bend-bypass-atomic-prefix, control-bend-bypass-atomic-unrelated).",
+        "limitations": "Offline synthetic vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
     "assumptions": [
       "Callers needing BRC-95 step-4 completeness use an SpvPackage verify entrypoint, not standalone verify_atomic or the CLI beef/atomic lane."
     ],
@@ -498,7 +956,15 @@
     "recommended_verification": [
       "Add a CLI/consumer negative lane: anchored closure-valid Atomic package with a tampered subject signature must be valid-only-at-closure and invalid under spv-spend/verifySpv, pinning the lane distinction in retained fixtures."
     ],
-    "related_brcs": [9, 62, 96],
-    "beads": ["bsv-j64p", "bsv-j64p.86"]
+    "related_brcs": [
+      9,
+      62,
+      96
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.86",
+      "bsv-av1e.54"
+    ]
   }
 ]
