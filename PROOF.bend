@@ -12546,3 +12546,37 @@ def Laws.w6f_beef_wire_list_eq_refl(xs):
       %Equal.sym(Bool, U32.is_eq(h, h), True{}, Laws.bsv_plan_proof_u32_is_eq_refl(h)) :
         {BeefWireS.list_eq(t, t, _) == True{} : Bool}
       Laws.w6f_beef_wire_list_eq_refl(t)
+
+def Laws.bsv_brc95_parse_too_short_rejected(bs):
+  {==}
+
+def Laws.bsv_brc95_parse_bad_prefix_rejected(bs):
+  {==}
+
+def Laws.bsv_brc95_parse_bad_subject_byte_rejected(inner, subject):
+  {==}
+
+def Laws.bsv_brc95_parse_inner_trailing_maps_to_trailing(subject):
+  {==}
+
+def Laws.bsv_brc95_parse_inner_bad_version_wrapped(subject):
+  {==}
+
+def Laws.bsv_brc95_serialize_bad_subject_byte_rejected(subject, inner):
+  {==}
+
+def Laws.bsv_brc95_serialize_inner_fail_propagates(subject, inner, e):
+  {==}
+
+def Laws.bsv_brc95_serialize_emits_prefix_and_subject(subject, inner, bs):
+  {==}
+
+def Laws.bsv_brc95_ordered_spends_forward_ref_rejected(step):
+  {==}
+
+def Laws.bsv_brc95_atomic_status_no_anchors_structural(any_agreement):
+  match any_agreement:
+    case True{}:
+      {==}
+    case False{}:
+      {==}

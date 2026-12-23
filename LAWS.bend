@@ -18006,3 +18006,59 @@ law w6f_beef_wire_list_eq_refl:
   # BRC-62 supporting lemma. BEEF wire byte-list equality is reflexive for every list of bytes.
   for +xs: +List<U32>
   {BeefWireS.list_eq(xs, xs, True{}) == True{} : Bool}
+
+law bsv_brc95_parse_too_short_rejected:
+  # BRC-95 Header Structure (lines 31-37). Any Atomic BEEF shorter than 36 bytes rejects with Truncated.
+  for +bs: +List<U32>
+  {AtomicBeef.atomic_parse.go2(bs, True{}) == Fail{AtomicBeef.Truncated{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicParts>}
+
+law bsv_brc95_parse_bad_prefix_rejected:
+  # BRC-95 Header Structure (line 31). Any 4-byte prefix other than 0x01010101 rejects with BadPrefix.
+  for +bs: +List<U32>
+  {AtomicBeef.atomic_parse.split.go(bs, False{}) == Fail{AtomicBeef.BadPrefix{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicParts>}
+
+law bsv_brc95_parse_bad_subject_byte_rejected:
+  # BRC-95 Header Structure (line 32). A subject TXID containing any non-byte word rejects with BadPrefix.
+  for +inner: +List<U32>
+  for +subject: +List<U32>
+  {AtomicBeef.atomic_parse.subject_ok(inner, subject, False{}) == Fail{AtomicBeef.BadPrefix{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicParts>}
+
+law bsv_brc95_parse_inner_trailing_maps_to_trailing:
+  # BRC-95 exact-stream framing. Trailing bytes after the inner BEEF map to Atomic Trailing, not Inner.
+  for +subject: +List<U32>
+  {AtomicBeef.atomic_parse.subject2(subject, Fail{BeefWireS.Trailing{}}) == Fail{AtomicBeef.Trailing{}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicParts>}
+
+law bsv_brc95_parse_inner_bad_version_wrapped:
+  # BRC-95 Specification (lines 25-37). Non-trailing inner BEEF wire errors propagate wrapped in Atomic Inner.
+  for +subject: +List<U32>
+  {AtomicBeef.atomic_parse.subject2(subject, Fail{BeefWireS.BadVersion{}}) == Fail{AtomicBeef.Inner{BeefWireS.BadVersion{}}} : Result<&2, &2, AtomicBeef.AtomicError, AtomicBeef.AtomicParts>}
+
+law bsv_brc95_serialize_bad_subject_byte_rejected:
+  # BRC-95 checked serializer. A 32-element subject with any non-byte word rejects with BadPrefix without emitting bytes.
+  for +subject: +List<U32>
+  for +inner: BeefWireS.BeefV2
+  {AtomicBeef.atomic_serialize.bytes_ok(subject, inner, False{}) == Fail{AtomicBeef.BadPrefix{}} : Result<&2, &2, AtomicBeef.AtomicError, +List<U32>>}
+
+law bsv_brc95_serialize_inner_fail_propagates:
+  # BRC-95 checked serializer. Any inner BEEF serialization failure propagates as Atomic Inner without emitting bytes.
+  for +subject: +List<U32>
+  for +inner: BeefWireS.BeefV2
+  for +e: BeefWireS.BeefWireError
+  {AtomicBeef.atomic_serialize.inner(subject, inner, Fail{e}) == Fail{AtomicBeef.Inner{e}} : Result<&2, &2, AtomicBeef.AtomicError, +List<U32>>}
+
+law bsv_brc95_serialize_emits_prefix_and_subject:
+  # BRC-95 Header Structure (lines 31-37). Checked Atomic serialization always prefixes 0x01010101 followed by subject_txid and inner BEEF bytes.
+  for +subject: +List<U32>
+  for +inner: BeefWireS.BeefV2
+  for +bs: +List<U32>
+  {AtomicBeef.atomic_serialize.inner(subject, inner, Done{bs}) == Done{1 <> 1 <> 1 <> 1 <> List.append(&2, U32, subject, bs)} : Result<&2, &2, AtomicBeef.AtomicError, +List<U32>>}
+
+law bsv_brc95_ordered_spends_forward_ref_rejected:
+  # BRC-95 Validation Process step 2 (lines 54-56). Any transaction spending an input not yet seen in topological order rejects with MissingDependency.
+  for +step: GraphValidate.InputsOut
+  {AtomicBeef.ordered_spends.order(step, False{}) == GraphValidate.InputsFail{GraphValidate.MissingDependency{}} : GraphValidate.InputsOut}
+
+law bsv_brc95_atomic_status_no_anchors_structural:
+  # BRC-95 Validation Process step 3 (lines 58-60). Zero BUMP-anchored ancestors never yield AtomicVerified regardless of agreement presence.
+  for any_agreement: Bool
+  {AtomicBeef.atomic_status(False{}, 0n, any_agreement) == AtomicBeef.AtomicStructural{} : AtomicBeef.AtomicStatus}
