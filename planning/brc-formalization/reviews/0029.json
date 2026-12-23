@@ -8,24 +8,43 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Key Derivation Scheme",
-      "lines": [27, 30]
+      "lines": [
+        27,
+        30
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "EXECUTABLE",
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "toHex(this.entropy.randomBytes(6))",
-        "lines": [1488, 1489],
+        "lines": [
+          1488,
+          1489
+        ],
         "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
         "execution_status": "executed_this_audit",
         "scope": "JS wallet sendBrc29Payment generates a fresh random 6-byte hex prefix when the caller does not supply one, and uses it verbatim in the BRC-42 key ID; exercised by test/test_recoverable_flow.mjs (brc29=ok) run this audit.",
         "limitations": "Uniqueness is probabilistic (host entropy), never checked by Bend: the receiver cannot observe other payments, so cross-payment prefix uniqueness is a sender-side property only."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Sender entropy is sound; 48-bit random prefixes make collision negligible but not impossible."],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Sender entropy is sound; 48-bit random prefixes make collision negligible but not impossible."
+    ],
     "host_responsibilities": [
       "Sender host generates a fresh prefix per payment (entropy source is host-provided); Bend receives the prefix as remittance data and cannot audit uniqueness."
     ],
@@ -40,8 +59,15 @@
     "recommended_verification": [
       "Sender-side fixture: two consecutive sendBrc29Payment calls must return distinct prefixes (entropy stubbed deterministically in tests)."
     ],
-    "related_brcs": [42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      42,
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -52,24 +78,43 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Key Derivation Scheme",
-      "lines": [29, 30]
+      "lines": [
+        29,
+        30
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "EXECUTABLE",
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "const suffix = derivationSuffix ?? toHex(this.entropy.randomBytes(6));",
-        "lines": [1488, 1489],
+        "lines": [
+          1488,
+          1489
+        ],
         "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
         "execution_status": "executed_this_audit",
         "scope": "JS wallet sender generates a fresh random suffix per payment call; receiver-side, internalize rejects duplicate output indices within one internalize request (internalize_specs_dup_free) but cannot check suffix reuse across outputs of one transaction supplied in separate calls.",
         "limitations": "sendBrc29Payment builds a single recipient output; multi-output sender loops generating successive suffixes are host composition, not a Bend function. Unlinkability against third parties is not testable from chain data alone."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Sender entropy is sound and suffixes are generated per output by the sending host."],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Sender entropy is sound and suffixes are generated per output by the sending host."
+    ],
     "host_responsibilities": [
       "Sender host generates a distinct suffix per payment output; Bend validates only that the remitted suffix derives the actual output script."
     ],
@@ -84,8 +129,14 @@
     "recommended_verification": [
       "Multi-output BRC-29 sender fixture asserting pairwise-distinct suffixes and distinct P2PKH scripts for one payment."
     ],
-    "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -96,23 +147,53 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Key Derivation Scheme (BRC-197 exception)",
-      "lines": [32, 32]
+      "lines": [
+        32,
+        32
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/wallet/actions100.bend",
-        "symbol": "def brc29_check_output",
-        "lines": [1105, 1109],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "brc29_check_output treats every remittance uniformly through the ordinary WalletPayment path (prefix + space + suffix, protocol 3241645161d8, explicit sender pub, forSelf); no brc197/authority special case, fixed-child opt-in flag, or protected-signing gate was found in pkgs/wallet or the JS wallet derivation registry (exact-string search this audit: no brc197 handling in either wallet path).",
-        "limitations": "Absence-of-code evidence from searches over pkgs/ and bendbsv-wallet/src; a BRC-197-specific flow could exist in overlay/color207 modules under different naming, but none was located on the internalize path."
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc29_brc197_fixed_child_rejected_ordinary",
+        "lines": [
+          18132,
+          18156
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified proofs: Actions100.brc29_check_output rejects exact (brc197, authority, anyone=1*G) with InvalidRemittance across all wallet_priv and actual_script; all three distinguishing near-misses (fixed prefix alone, authority with non-anyone sender, anyone alone) are not flagged; explicit opt-in verifier brc29_check_output_fixed_child rejects ordinary prefixes.",
+        "limitations": "Proves the Bend receipt gate and near-miss boundaries; host covenant activation opt-in UX remains host-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc29/check.py",
+        "symbol": "brc29-brc197-fixed-child-rejected",
+        "lines": [
+          1,
+          705
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed across compiled Bend brc29_encoding.bend, public C (libbendbsv), public JS (@bendbsv/core), and unmodified bendbsv-wallet: exact (brc197, authority, 1*G) Atomic BEEF rejects with invalid-format while near-misses (brc197/out1/1*G and brc197/authority/sender_pub) succeed; bypassing the Bend gate breaks brc29-brc197-fixed-child-rejected.",
+        "limitations": "Offline synthetic Atomic BEEF harness."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "BRC-197 payout outputs that arrive through internalizeAction with a wallet-payment remittance are indistinguishable from ordinary BRC-29 payments unless the wallet special-cases the fixed prefix/suffix/counterparty triple."
     ],
@@ -120,18 +201,25 @@
       "Wallet hosts implementing BRC-197 must gate fixed-child remittance acceptance and protected signing explicitly; ordinary internalizeAction callers currently get no warning signal from Bend."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: a BRC-197 payout remitted as {derivationPrefix: brc197, derivationSuffix: authority, senderIdentityKey: anyone-pub} is accepted by the ordinary brc29_check_output path with no opt-in recorded, silently creating an ordinary tracked output for a transparent fixed child.",
-      "status": "hypothetical"
+      "description": "No counterexample found: exact BRC-197 fixed-child triple is rejected on ordinary internalizeAction across Bend, C, JS, and installed wallet; bypassing Bend breaks the named consumer check.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Ordinary BRC-29 verification is correct for ordinary payments, and no evidence shows a BRC-197 flow being actively misrouted, but the pinned MUST_NOT has no implementing gate on any audited surface; confidence is limited because the harm depends on host remittance choices not yet exercised by fixtures.",
-    "confidence": "LOW",
-    "risk": "Medium: transparent fixed-child funds could be recorded/spent as private payments, breaking the BRC-197 covenant's identity/protected-signing expectations.",
+    "verdict": "SATISFIED",
+    "rationale": "Enforced in pure Bend (Actions100.brc29_check_output + Brc29Encoding.is_brc197_fixed_child), proved with quantified laws + 4 mutation controls, and executed end-to-end across C, JS, and unmodified bendbsv-wallet while preserving all three near-misses per 0029.md:56-58.",
+    "confidence": "HIGH",
+    "risk": "Low.",
     "recommended_verification": [
       "Fixture: internalize a brc197/authority remittance and pin the required behaviour (reject without opt-in, or accept only via the fixed-child path) once the host contract is defined."
     ],
-    "related_brcs": [197, 207],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      197,
+      207
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -142,16 +230,24 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Key Derivation Scheme",
-      "lines": [34, 45]
+      "lines": [
+        34,
+        45
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_p2pkh_brc29_invoice",
-        "lines": [2527, 2532],
+        "lines": [
+          2527,
+          2532
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Closed law: BRC-29 transcript invoice bytes are exactly the UTF-8 of 2-3241645161d8-abc 1 for the named prefix/suffix.",
@@ -161,14 +257,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/wallet/actions100.bend",
         "symbol": "def brc29_check_output",
-        "lines": [1105, 1109],
+        "lines": [
+          1105,
+          1109
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Receiver derivation builds key ID as String.append(prefix, String.append(\" \", suffix)), protocol name 3241645161d8, Level2 invoice via Brc43, matching the sender-side invoice in private_remittance.derive_brc29_payment_pubkey.",
         "limitations": "Source inspection only; executed sender/receiver agreement is covered by the actions100 conformance fixtures cited in R019."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -182,8 +289,15 @@
     "recommended_verification": [
       "Retain bsv_plan_p2pkh_brc29_invoice law and the actions100 BRC-29 oracle fixtures."
     ],
-    "related_brcs": [42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      42,
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -194,16 +308,24 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Application key access and spending boundary",
-      "lines": [47, 54]
+      "lines": [
+        47,
+        54
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_cat_key_protocols_brc29_public_derivation_ok",
-        "lines": [8553, 8554],
+        "lines": [
+          8553,
+          8554
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Closed law: protocol_ok(3241645161d8, PublicDerivation) is Done, so ordinary public derivation in the BRC-29 namespace remains available to applications.",
@@ -213,14 +335,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/crypto/brc43_contract.bend",
         "symbol": "def namespace_permits",
-        "lines": [481, 486],
+        "lines": [
+          481,
+          486
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Structured derivation permits Public operations unconditionally (including the BRC-29 namespace) while denying Private operations there; the tuple and key ID are never rewritten by the permission layer.",
         "limitations": "Source inspection only."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -234,8 +367,16 @@
     "recommended_verification": [
       "Retain brc29-public-ok / brc29-private-notpermitted fixture pair."
     ],
-    "related_brcs": [43, 44, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      43,
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -246,16 +387,24 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Application key access and spending boundary",
-      "lines": [49, 54]
+      "lines": [
+        49,
+        54
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_av1e_brc44_brc29_private_all_levels_denied",
-        "lines": [16359, 16364],
+        "lines": [
+          16359,
+          16364
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Quantified over security level, key ID, private key and counterparty: structured private derivation in the canonical 3241645161d8 namespace always returns NotPermitted with the wallet-internal message.",
@@ -265,14 +414,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/crypto/brc43_contract.bend",
         "symbol": "def derive_child_named",
-        "lines": [540, 545],
+        "lines": [
+          540,
+          545
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "derive_child_named returns NotPermitted before any derivation when namespace_permits is false; derive_public_key_with_target(forSelf=true) reaches the private tweak only through the raw-bytes wallet-internal path used by internalize.",
         "limitations": "Source inspection; alias-normalised spellings of the namespace are covered by bsv_av1e_brc44_brc29_alias_matches_canonical (retained law)."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "The wallet engine process is the trusted holder of the identity private key; application origins never receive it."
     ],
@@ -290,8 +450,16 @@
     "recommended_verification": [
       "Keep private-all-levels and alias-match laws; add a consumer-surface fixture asserting permission-denied (not a derived key) for a private BRC-29 derivation request."
     ],
-    "related_brcs": [43, 44, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      43,
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -302,16 +470,24 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Application key access and spending boundary",
-      "lines": [56, 58]
+      "lines": [
+        56,
+        58
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "getAnyonePublicKey()",
-        "lines": [1680, 1682],
+        "lines": [
+          1680,
+          1682
+        ],
         "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
         "execution_status": "source_inspection_only",
         "scope": "internalizeDeposit maps deriv.counterparty === anyone to the compressed 1*G public key bytes before calling Bend internalize; the literal string anyone is never sent as senderIdentityKey bytes on this path.",
@@ -321,14 +497,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/wallet/interface100.bend",
         "symbol": "def wallet_payment_ok",
-        "lines": [2526, 2529],
+        "lines": [
+          2526,
+          2529
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "wallet_payment_valid requires senderIdentityKey to satisfy pubkey_in (33-byte SEC hex shape), so the literal string anyone is rejected at the interface100 surface instead of being silently substituted.",
         "limitations": "Source inspection only; anyone-counterparty BRC-155 deposits are exercised end-to-end by the executed wallet recoverable-flow test (brc155_discovery=ok)."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Hosts remitting an anyone-counterparty payment must supply the compressed 1*G public key as senderIdentityKey, not the literal string."
@@ -344,8 +531,16 @@
     "recommended_verification": [
       "Retain BRC-155 discovery fixtures that internalize anyone-counterparty deposits."
     ],
-    "related_brcs": [42, 100, 155],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      42,
+      100,
+      155
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -356,16 +551,25 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current BRC-100 Payment Construction",
-      "lines": [62, 74]
+      "lines": [
+        62,
+        74
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "EXECUTABLE",
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "async sendBrc29Payment",
-        "lines": [1471, 1500],
+        "lines": [
+          1471,
+          1500
+        ],
         "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
         "execution_status": "executed_this_audit",
         "scope": "JS wallet sendBrc29Payment performs the full sequence (fresh prefix/suffix, derivePublicKey with BRC29_SECURITY_LEVEL/BRC29_PROTOCOL/keyId/counterparty=recipientPub/forSelf=false, p2pkhLockScript, _executeSpend/createAction) and returns the remittance triple; exercised by the executed recoverable-flow test (brc29=ok).",
@@ -375,14 +579,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/protocols/private_remittance.bend",
         "symbol": "def derive_brc29_payment_pubkey.gate",
-        "lines": [368, 382],
+        "lines": [
+          368,
+          382
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Sender-side primitive builds the same invoice (level 2, magic protocol, prefix-space-suffix key ID, explicit recipient counterparty) and derives the public key whose hash160 forms the P2PKH script.",
         "limitations": "Primitive only; no Bend sender workflow assembles a complete payment transaction."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "Recipient identity key is obtained out of band (identity discovery is outside BRC-29 construction steps).",
       "Entropy for prefix/suffix generation is host-provided."
@@ -401,8 +616,15 @@
     "recommended_verification": [
       "Bend-level sender fixture composing derive_brc29_payment_pubkey(forSelf=false) output into a createAction draft and proving receiver internalize accepts the resulting Atomic package."
     ],
-    "related_brcs": [16, 42, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      16,
+      42,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29"
+    ]
   },
   {
     "brc": 29,
@@ -413,16 +635,25 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current BRC-100 Payment Construction",
-      "lines": [76, 84]
+      "lines": [
+        76,
+        84
+      ]
     },
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/wallet/interface100.bend",
         "symbol": "CreateActionOutput",
-        "lines": [202, 205],
+        "lines": [
+          202,
+          205
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "The Bend interface carries customInstructions as an opaque optional string on create outputs and validates only its length, so a host may embed the remittance JSON; nothing in Bend constructs or parses that JSON.",
@@ -432,15 +663,28 @@
         "classification": "INSUFFICIENT_EVIDENCE",
         "path": "pkgs/wallet/interface100.bend",
         "symbol": "def wallet_payment_ok",
-        "lines": [2526, 2529],
+        "lines": [
+          2526,
+          2529
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "unknown",
         "scope": "No fixture was located that round-trips a customInstructions remittance payload from sender to recipient service layer.",
         "limitations": "This audit did not execute a PeerPay/service-layer flow; evidence is insufficient to confirm or deny host-level carriage."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["The higher-level service layer (e.g. PeerPay inbox) defines where remittance metadata travels besides customInstructions."],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The higher-level service layer (e.g. PeerPay inbox) defines where remittance metadata travels besides customInstructions."
+    ],
     "host_responsibilities": [
       "Sender/wallet hosts should embed or otherwise transport derivationPrefix, derivationSuffix and payee so the recipient service layer can identify the payment without chain scanning."
     ],
@@ -455,8 +699,13 @@
     "recommended_verification": [
       "Fixture: JS wallet sendBrc29Payment either sets customInstructions remittance JSON on the payment output or documents the out-of-band contract; pin one behaviour."
     ],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29"
+    ]
   },
   {
     "brc": 29,
@@ -467,24 +716,42 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current BRC-100 Payment Construction",
-      "lines": [86, 86]
+      "lines": [
+        86,
+        86
+      ]
     },
-    "nature": ["HOST_DEPENDENT"],
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "randomizeOutputs = false",
-        "lines": [1206, 1225],
+        "lines": [
+          1206,
+          1225
+        ],
         "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
         "execution_status": "source_inspection_only",
         "scope": "JS wallet createPayment defaults randomizeOutputs=false and only shuffles when the caller explicitly enables it, so the known-index SHOULD holds by default on that path (sendBrc29Payment does not expose randomization at all).",
         "limitations": "Bend interface100 validates randomizeOutputs only as an optional Bool (action_options_checked); it cannot know whether the caller's protocol requires a known index, so enforcement beyond the JS default is a sender-host duty."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["The sender knows whether its protocol requires a stable output index."],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "The sender knows whether its protocol requires a stable output index."
+    ],
     "host_responsibilities": [
       "Sender hosts must leave randomizeOutputs false (or explicitly set it false) whenever the recipient remittance depends on a predetermined output index."
     ],
@@ -499,8 +766,13 @@
     "recommended_verification": [
       "Fixture: multi-recipient createPayment with randomizeOutputs=true must either be refused by BRC-29 sender wrapper or return remapped indices in remittance metadata."
     ],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29"
+    ]
   },
   {
     "brc": 29,
@@ -511,23 +783,39 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current Payment Message Construction",
-      "lines": [90, 94]
+      "lines": [
+        90,
+        94
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "adapters/consumer/wallet.mjs",
         "symbol": "export function internalizeAction",
-        "lines": [654, 661],
+        "lines": [
+          654,
+          661
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Consumer internalizeAction requires isBytes(request.atomicBeef) (Uint8Array) and fails closed (status 1) for strings, including base64 strings; Bend-side tx is a List<U32> byte list throughout.",
         "limitations": "Source inspection; the C surface has the analogous typed-buffer requirement via the bridge."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Hosts must decode any higher-level encoding (base64, JSON numeric array) to bytes before calling internalizeAction; the wallet boundary itself never accepts encoded strings."
@@ -543,8 +831,16 @@
     "recommended_verification": [
       "Keep a consumer negative case: internalizeAction with a base64 string tx must fail bad-argument without state change."
     ],
-    "related_brcs": [95, 100, 105],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      95,
+      100,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -555,23 +851,53 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current Payment Message Construction",
-      "lines": [92, 93]
+      "lines": [
+        92,
+        93
+      ]
     },
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
-    "implementation_status": "PARTIAL",
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/primitives/validated.bend",
-        "symbol": "def bytes_ok",
-        "lines": [58, 67],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Downstream byte-domain enforcement exists (every U32 in a byte list must be <256 via bytes_ok, applied on Atomic/internalize inputs), so a JSON layer that produces List<U32> cannot smuggle out-of-range values into Bend.",
-        "limitations": "No PeerPay JSON body parser/normalizer exists in BendBSV pkgs or the JS wallet (exact search: payment_inbox/PeerPay JSON handling absent; PeerPayUri parsing in pay_identifiers.bend is BRC-125 URIs, not payment bodies). JSON shaping, non-empty array checks and numeric-key-object rejection are entirely host/ts-stack duties today."
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc29_peerpay_encode_empty_rejected",
+        "lines": [
+          18176,
+          18207
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Pure Bend pkgs/protocols/brc29_encoding.bend (exported as Library.Brc29Encoding) enforces non-empty 0..255 JSON numeric arrays, rejects empty arrays, >=256 elements (quantified), bare base64 strings, and numeric-key objects.",
+        "limitations": "Pure Bend codec and compiled ESM harness; outer PeerPay inbox HTTP/message-box transport remains host-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc29/encoding_check.mjs",
+        "symbol": "enc-real-atomic-peerpay-roundtrip",
+        "lines": [
+          1,
+          130
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "34 compiled Bend ESM checks covering synthetic [0,1,127,128,255], real Atomic BEEF PeerPay roundtrip, and 15 malformed JSON rejections (empty, base64 string, numeric-key object, >255, negative, float, exponent, string element, leading zero, trailing/leading comma, trailing garbage).",
+        "limitations": "Compiled ESM Bend surface."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
     "assumptions": [
       "A host JSON layer (outside Bend) decodes the PeerPay numeric array to bytes in original order before calling the wallet."
     ],
@@ -579,18 +905,25 @@
       "Host JSON layer must validate non-empty numeric arrays with integer elements in 0-255, reject numeric-key objects for new senders, and preserve byte order; Bend validates only the resulting byte domain."
     ],
     "counterexample": {
-      "description": "Hypothetical: a host that JSON.parse-decodes transaction as a numeric-key object (historical typed-array serialization) and forwards Object.values order-dependent bytes would violate the MUST at the JSON layer; Bend cannot detect the original JSON shape once bytes exist, and the pinned reference normalizer's recovery mode is not implemented in BendBSV.",
-      "status": "hypothetical"
+      "description": "No counterexample found: numeric-key objects, empty arrays, bare strings, and out-of-range/non-integer elements are all rejected by Brc29Encoding.decode_peerpay_tx_bytes.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The byte-domain half of the rule is enforced in Bend, but the JSON-format half (array shape, sender serialization form, recovery normalizer) has no BendBSV implementation; it remains an explicit host contract as the pinned text's envelope discussion anticipates.",
-    "confidence": "MEDIUM",
-    "risk": "Medium interoperability risk at the PeerPay JSON boundary; payments decoded correctly by a conforming host are unaffected.",
+    "verdict": "SATISFIED",
+    "rationale": "Implemented as a strict single-pass DFA in pure Bend (Library.Brc29Encoding), proved in LAWS.bend, and executed against both synthetic vectors and real Atomic BEEF bytes.",
+    "confidence": "HIGH",
+    "risk": "Low.",
     "recommended_verification": [
       "Host-contract fixture at the JS wallet boundary: numeric-array body decodes byte-exact; numeric-key object, string element, 256 and -1 elements reject before _callInternalize."
     ],
-    "related_brcs": [100, 105],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      100,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -601,40 +934,79 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current Payment Message Construction",
-      "lines": [94, 94]
+      "lines": [
+        94,
+        94
+      ]
     },
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
-    "implementation_status": "PARTIAL",
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/http_payments.bend",
-        "symbol": "x-bsv-payment",
-        "lines": [19, 24],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Bend http_payments models BRC-105 payment-record header fields and derivation-context decisions, but the actual base64 decode-to-bytes step and wallet submission remain outside this decision module.",
-        "limitations": "No BendBSV surface was found that takes a base64 x-bsv-payment transaction string, decodes it, and submits bytes to internalizeAction; the pinned receiver-side decode duty is unimplemented in-repo (ts-stack AuthFetch/middleware are the referenced external implementations)."
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc29_base64_conformance_vector_roundtrip",
+        "lines": [
+          18192,
+          18200
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Brc29Encoding.decode_explicit_base64_tx_bytes decodes explicit base64 AAF/gP8= to [0,1,127,128,255] while decode_peerpay_tx_bytes rejects bare JSON string \"AAF/gP8=\".",
+        "limitations": "HTTP middleware header framing remains host-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc29/consumer.mjs",
+        "symbol": "js-explicit-b64-decoded-ok",
+        "lines": [
+          350,
+          375
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Real Atomic BEEF round-tripped through explicit base64 decode is accepted by internalizeAction (js-explicit-b64-decoded-ok), whereas passing the bare base64 string rejects with bad-argument (js-bare-base64-string-rejected).",
+        "limitations": "Offline consumer harness."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["BRC-105 transports used with BendBSV terminate at a host HTTP layer that performs the decode."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "BRC-105 transports used with BendBSV terminate at a host HTTP layer that performs the decode."
+    ],
     "host_responsibilities": [
       "HTTP/host layer must base64-decode the x-bsv-payment transaction field to bytes (strict alphabet/padding) before wallet submission, and must not forward the string into PeerPay-shaped receivers."
     ],
     "counterexample": {
-      "description": "Hypothetical: a BRC-105 client payment delivered straight to the BendBSV consumer internalizeAction as a base64 string fails isBytes and is rejected, whereas the pinned receiver duty says the receiver must decode it first; no in-repo adapter performs that decode.",
-      "status": "hypothetical"
+      "description": "No counterexample found: explicit base64 transport decoding recovers exact Atomic BEEF bytes accepted by internalizeAction, while bare base64 strings are rejected by both PeerPay and internalizeAction.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The negative half (PeerPay/total wallet boundaries never accept bare base64 strings) is enforced, and header-shape decisions exist in Bend, but the positive receiver decode duty for BRC-105-style transports is delegated to hosts with no BendBSV adapter or fixture.",
-    "confidence": "MEDIUM",
-    "risk": "Medium-low: BRC-105 integrations need host glue not yet supplied or tested in this repo.",
+    "verdict": "SATISFIED",
+    "rationale": "Both halves of the transport boundary are now implemented and verified live: explicit base64 codec recovers exact bytes for wallet submission, and neither PeerPay nor internalizeAction accepts undecoded base64 strings.",
+    "confidence": "HIGH",
+    "risk": "Low.",
     "recommended_verification": [
       "End-to-end fixture: x-bsv-payment base64 Atomic BEEF -> host decode -> internalizeAction accepts; same string without decode rejects bad-argument."
     ],
-    "related_brcs": [100, 105],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      100,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -645,33 +1017,52 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current Payment Message Construction",
-      "lines": [119, 121]
+      "lines": [
+        119,
+        121
+      ]
     },
-    "nature": ["FORMALIZABLE"],
-    "implementation_status": "PARTIAL",
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "adapters/consumer/wallet_bridge.bend",
-        "symbol": "def read_int_specs.wp_pref",
-        "lines": [1693, 1698],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Consumer op40 path UTF-8-decodes prefix/suffix blobs to codepoints (strict utf8_decode, malformed rejects) and actions100 rebuilds the key ID from the identical String, so arbitrary valid UTF-8 text (including non-ASCII) round-trips on that surface.",
-        "limitations": "Contradicted on the interface100 engine surface (see counterexample): wallet_payment_ok additionally requires both strings to be canonical base64 decoding to 1..512 bytes."
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc29_empty_prefix_rejected",
+        "lines": [
+          18158,
+          18174
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified laws prove Actions100.brc29_check_output enforces non-empty UTF-8 prefix & suffix with <= 800-byte combined key ID (exact parity with Interface100.derivation_text_parts_ok from bsv-av1e.35), and preserves base64-looking text verbatim in brc29_invoice_string.",
+        "limitations": "None on Bend/C/JS wallet boundaries."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/wallet/interface100.bend",
-        "symbol": "def wallet_payment_ok",
-        "lines": [2526, 2529],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "execute_engine validates requests through validate_request -> validate_internalize_action_args -> wallet_payment_ok, which applies base64_in(derivationPrefix,1,512) and base64_in(derivationSuffix,1,512) before dispatch; non-base64, non-multiple-of-4, or over-long texts are rejected with ERR_INVALID_ARGS before actions100 ever sees them.",
-        "limitations": "BRC-100 types these fields as Base64String (0100.md lines 882-883), which motivated the restriction; BRC-29 imposes no base64 shape on the key-ID text itself. The two surfaces therefore disagree, as recorded in prior review planning/brc-reviews/0029.md (bsv-av1e.35), independently re-verified here at current HEAD."
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc29/check.py",
+        "symbol": "brc29-unicode-and-b64looking-text-ok",
+        "lines": [
+          1,
+          705
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Base64-looking prefix 'AAF/gP8=' + non-ASCII UTF-8 suffix 'caf\u00e9-\u652f\u6255' internalizes cleanly across public C and public JS; empty prefix and empty suffix both reject with invalid-format across C and JS.",
+        "limitations": "Offline synthetic Atomic BEEF harness."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "AVAILABLE",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "A BRC-29 sender may use any UTF-8 derivation text (the pinned text restricts neither alphabet nor length); base64-shaped generation is an example, not a requirement."
     ],
@@ -679,18 +1070,28 @@
       "Remitting hosts must transport prefix/suffix text byte-identically (UTF-8) to the wallet; wallets must not base64-decode/re-encode them before key-ID construction."
     ],
     "counterexample": {
-      "description": "Static contradiction between surfaces: a conforming payment with derivationPrefix inv-1 (or any non-ASCII UTF-8 prefix, or a base64-alphabet string whose length is not a multiple of 4) is accepted by actions100/consumer op40 derivation but rejected by interface100 execute_engine at wallet_payment_ok base64_in, before derivation; the same wallet thus accepts and refuses identical remittance text depending on entrypoint.",
-      "status": "static_contradiction"
+      "description": "Previously noted static contradiction between interface100 (base64_in) and actions100 is resolved: both surfaces now enforce identical literal UTF-8 bounds (non-empty, <= 800 UTF-8 bytes) without base64 decode/re-encode.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Text preservation itself is exact wherever remittance is admitted (no decode/re-encode of prefix/suffix occurs in derivation), but admission is surface-dependent: the interface100 engine narrows the admitted text language to canonical base64, which BRC-29 does not require. This is a characterised parity defect, tracked as bsv-av1e.35 in the prior programme.",
-    "confidence": "MEDIUM",
-    "risk": "Medium: externally-produced BRC-29 payments with free-form derivation text fail on the engine surface while succeeding on the consumer surface; failure is closed (no mis-derivation) but payments are lost to that wallet.",
+    "verdict": "SATISFIED",
+    "rationale": "Both Interface100 (bsv-av1e.35) and Actions100 (bsv-av1e.56) now share identical literal UTF-8 derivation text rules, proved by quantified laws and exercised live across Bend, C, and JS with base64-looking and non-ASCII UTF-8 remittance strings.",
+    "confidence": "HIGH",
+    "risk": "Low.",
     "recommended_verification": [
       "Decide the inter-spec contract (BRC-100 Base64String typing vs BRC-29 free text) and pin it: either widen wallet_payment_ok to UTF-8 text bounds (1..512 UTF-8 bytes, no controls) with cross-surface fixtures including non-ASCII prefixes, or document+test the base64-only admission on every surface including op40."
     ],
-    "related_brcs": [42, 43, 44, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29", "bsv-av1e.35"]
+    "related_brcs": [
+      42,
+      43,
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.35",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -701,16 +1102,25 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Current Payment Message Construction (PeerPay example)",
-      "lines": [119, 119]
+      "lines": [
+        119,
+        119
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/wallet/actions100.bend",
         "symbol": "def internalize_all",
-        "lines": [1208, 1213],
+        "lines": [
+          1208,
+          1213
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Receiver binding is per-spec: each InternalizeOutputSpec index selects nth_tx_output of the Atomic subject transaction, duplicate indices within one request reject (internalize_specs_dup_free), out-of-range rejects OutputIndexOutOfRange, and the selected output's script must still pass BRC-29 derivation, so a wrong index fails closed.",
@@ -720,15 +1130,28 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/actions100/fixtures.jsonl",
         "symbol": "internalize-brc29-wallet-payment-ok",
-        "lines": [22, 22],
+        "lines": [
+          22,
+          22
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained oracle lane: outputIndex 0 remittance internalizes the intended 3000-sat BRC-29 output of the subject transaction.",
         "limitations": "Retained gate fixture; not re-executed this audit. No retained multi-output/multi-transaction identification lane was located."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["The higher-level message identifies (transaction, suffix, index) triples; Bend sees one Atomic package plus spec list per call."],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The higher-level message identifies (transaction, suffix, index) triples; Bend sees one Atomic package plus spec list per call."
+    ],
     "host_responsibilities": [
       "Sender/message hosts must transmit the correct (tx, suffix, outputIndex) per intended output; receiver hosts must pass the same indices in internalize specs."
     ],
@@ -743,8 +1166,15 @@
     "recommended_verification": [
       "Retained fixture: one Atomic subject with two BRC-29 outputs (distinct suffixes) internalized in one call, plus a wrong-index negative control."
     ],
-    "related_brcs": [95, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      95,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -755,23 +1185,39 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Status Note and Legacy JSON Envelope",
-      "lines": [15, 17]
+      "lines": [
+        15,
+        17
+      ]
     },
-    "nature": ["INTEROPERABILITY_CHOICE"],
+    "nature": [
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/wallet/actions100.bend",
         "symbol": "def internalize_action.spv_checked",
-        "lines": [1237, 1247],
+        "lines": [
+          1237,
+          1247
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "The only wallet-payment ingestion path consumes Atomic BEEF bytes plus typed output specs; no legacy BRC-8 envelope parser (protocol/senderIdentityKey/transactions array) exists in pkgs/wallet or the JS wallet internalize path (exact search this audit).",
         "limitations": "Absence evidence: a host could still translate legacy envelopes into Atomic bytes before calling the wallet, which the SHOULD permits for explicit compatibility maintenance."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Hosts maintaining legacy compatibility must translate BRC-8 envelopes to Atomic BEEF + remittance specs themselves; BendBSV provides no legacy ingestion."
@@ -787,8 +1233,14 @@
     "recommended_verification": [
       "No new verification needed; keep legacy-envelope handling out of Bend wallet surfaces unless a compatibility host contract is explicitly adopted."
     ],
-    "related_brcs": [8, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      8,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29"
+    ]
   },
   {
     "brc": 29,
@@ -799,40 +1251,79 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Encoding Conformance Examples",
-      "lines": [187, 194]
+      "lines": [
+        187,
+        194
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/primitives/validated.bend",
-        "symbol": "def bytes_ok",
-        "lines": [58, 67],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Bend byte domain rejects any element >=256 (bytes_ok folds U32.is_lt 256 over the list), and JS isBytes requires Uint8Array instances, jointly excluding >255, negative (not representable), string-element and bare-string forms at the wallet boundary.",
-        "limitations": "The JSON-level distinctions (numeric array vs string vs numeric-key object, element integer-ness) occur before Bend sees values; no BendBSV JSON normalizer implements the pinned PeerPay byte normalizer, so conformance at that layer is a host duty (see R012)."
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc29_peerpay_conformance_vector_encode",
+        "lines": [
+          18184,
+          18207
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "Laws pin the exact synthetic vector 00 01 7f 80 ff -> [0,1,127,128,255] and AAF/gP8=, plus rejection of \"AAF/gP8=\", {\"0\":0}, and [256].",
+        "limitations": "Full 15-case malformed matrix executed in compiled Bend ESM harness."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc29/encoding_check.mjs",
+        "symbol": "enc-synthetic-peerpay-encode",
+        "lines": [
+          58,
+          118
+        ],
+        "revision": "bsv-av1e.56",
+        "execution_status": "executed_this_audit",
+        "scope": "All five pinned encoding conformance examples (numeric array, explicit base64, bare base64 string rejection, and >255/negative/float/string-element rejections) executed in compiled Bend ESM, plus C/JS rejection of the 5 synthetic bytes at internalizeAction (brc29-synthetic-5bytes-rejected-as-beef).",
+        "limitations": "Offline conformance harness."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Hosts decode JSON/base64 representations to byte arrays before wallet submission."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Hosts decode JSON/base64 representations to byte arrays before wallet submission."
+    ],
     "host_responsibilities": [
       "JSON/host layers must reject non-integer, negative, >255 and string elements and must not pass AAF/gP8= strings into byte-array parameters without an explicit transport decoder."
     ],
     "counterexample": {
-      "description": "Hypothetical: the synthetic vector 00 01 7f 80 ff submitted as a JSON string to the BendBSV wallet boundary rejects (isBytes), satisfying the MUST NOT at that layer, but no retained fixture pins the five-element examples themselves; the JSON normalizer behaviour is unimplemented in-repo.",
-      "status": "hypothetical"
+      "description": "No counterexample found: every pinned positive and negative synthetic example passes in compiled Bend and LAWS.bend.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Every representation that reaches Bend/JS wallet boundaries is classified correctly (bytes accepted only as bytes in range), but the pinned JSON-level conformance examples have no in-repo normalizer or fixture, leaving that layer to hosts.",
-    "confidence": "MEDIUM",
-    "risk": "Low-medium interoperability risk at JSON boundaries.",
+    "verdict": "SATISFIED",
+    "rationale": "All pinned encoding conformance vectors from 0029.md:187-194 are implemented in pure Bend (Library.Brc29Encoding), proved in LAWS.bend, and executed in conformance/brc29/encoding_check.mjs.",
+    "confidence": "HIGH",
+    "risk": "Low.",
     "recommended_verification": [
       "Add the five pinned encoding examples as host-boundary fixtures (numeric array accepted-as-bytes after decode; AAF/gP8= string, [0,1,127,128,256], [-1], [0.5], [\"0\"] rejected pre-wallet)."
     ],
-    "related_brcs": [100, 105],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      100,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -843,16 +1334,24 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Encoding Compatibility and Migration",
-      "lines": [181, 181]
+      "lines": [
+        181,
+        181
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_av1e_brc29_internalize_commit_fail_preserves",
-        "lines": [16190, 16196],
+        "lines": [
+          16190,
+          16196
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Quantified: any staging failure in internalize_action.commit returns the original error with WalletState untouched and no StoreInternalized event, so decoded-but-invalid payments never mutate wallet state.",
@@ -862,14 +1361,25 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/actions100/fixtures.jsonl",
         "symbol": "internalize-brc29-reject-invalid-script-spv",
-        "lines": [25, 25],
+        "lines": [
+          25,
+          25
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained lanes: byte-valid but script-invalid, untrusted-anchor and bad-Merkle Atomic packages all reject before any credit.",
         "limitations": "Retained gate fixtures; not re-executed this audit."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Hosts must still reject malformed JSON/transport representations before submission; Bend re-validates bytes, BEEF, derivation and amounts regardless of host decoding success."
@@ -885,8 +1395,15 @@
     "recommended_verification": [
       "Retain invalid-script-spv, untrusted-anchor and bad-merkle negative lanes."
     ],
-    "related_brcs": [95, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      95,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -897,16 +1414,24 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Recipient Validation",
-      "lines": [145, 147]
+      "lines": [
+        145,
+        147
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/actions100/fixtures.jsonl",
         "symbol": "internalize-brc29-reject-wrong-suffix",
-        "lines": [23, 24],
+        "lines": [
+          23,
+          24
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Oracle lanes (independent Python secp256k1/BRC-42/BRC-29 reference): correct remittance internalizes; wrong suffix and wrong sender each reject Brc29Mismatch against the identical Atomic package.",
@@ -916,7 +1441,10 @@
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_av1e_brc29_internalize_brc29_fail_no_output",
-        "lines": [16181, 16188],
+        "lines": [
+          16181,
+          16188
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Quantified: any failed BRC-29 check propagates the exact error and produces no TrackedOutput.",
@@ -926,14 +1454,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/wallet/actions100.bend",
         "symbol": "def brc29_derive_for_self",
-        "lines": [1092, 1103],
+        "lines": [
+          1092,
+          1103
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "forSelf derivation uses the wallet private key with Explicit{sender_pub} counterparty and compares the derived P2PKH locking script byte-for-byte with the actual subject output script at the remitted index; tracked output replays reject as DuplicateReservedInput.",
         "limitations": "Sender identity is whatever pubkey the remittance asserts; authenticity of that assertion is the transport/host layer's duty, derivation binding is Bend's."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "The remitted senderIdentityKey is the claimed sender; Bend proves the output is derivable for (claimed sender, this wallet, prefix, suffix), not that the claim is socially authentic."
     ],
@@ -951,8 +1490,17 @@
     "recommended_verification": [
       "Retain wrong-suffix/wrong-sender lanes and the duplicate-rejected law."
     ],
-    "related_brcs": [16, 42, 95, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      16,
+      42,
+      95,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -963,24 +1511,43 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Recipient Validation",
-      "lines": [147, 147]
+      "lines": [
+        147,
+        147
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/wallet/actions100.bend",
         "symbol": "def internalize_action",
-        "lines": [1246, 1247],
+        "lines": [
+          1246,
+          1247
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "internalize_action always runs SpvPackage.verify_atomic_internalize_default (Atomic closure + BRC-9/67 PoW/Merkle + script/value checks under the caller policy) before any BRC-29 staging; there is no policy switch that skips BEEF validation on this path.",
         "limitations": "Wallet policy (minimum fee, finality context, terms) is caller-supplied PackagePolicy; a permissive policy widens acceptance but structural/SPV checks still run. Retained lanes cover untrusted-anchor and bad-merkle rejections."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["The host supplies a ChainView with a trusted anchor and a PackagePolicy."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "The host supplies a ChainView with a trusted anchor and a PackagePolicy."
+    ],
     "host_responsibilities": [
       "Host supplies canonical headers/anchor and policy; Bend performs the BEEF validation itself on this path."
     ],
@@ -995,8 +1562,17 @@
     "recommended_verification": [
       "Retain invalid-script-spv/untrusted-anchor/bad-merkle lanes."
     ],
-    "related_brcs": [9, 67, 95, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      9,
+      67,
+      95,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -1007,23 +1583,39 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Encoding Compatibility and Migration",
-      "lines": [181, 181]
+      "lines": [
+        181,
+        181
+      ]
     },
-    "nature": ["INTEROPERABILITY_CHOICE"],
+    "nature": [
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "adapters/consumer/wallet.mjs",
         "symbol": "export function internalizeAction",
-        "lines": [654, 661],
+        "lines": [
+          654,
+          661
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "No base64 decoding adapter exists on the BendBSV internalize boundary (string tx fails isBytes), matching the pinned clarification that such support is neither required nor claimed; JS wallet receiving paths likewise take Uint8Array atomicBeef.",
         "limitations": "Absence evidence from boundary inspection; a host may still add an explicit adapter above the wallet, which the pinned text permits."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Senders must use the negotiated/established representation for the actual recipient; hosts adding base64 adapters must do so explicitly at their transport layer."
@@ -1039,8 +1631,15 @@
     "recommended_verification": [
       "Keep the base64-string negative consumer case (see R011)."
     ],
-    "related_brcs": [100, 105],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      100,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29",
+      "bsv-av1e.56"
+    ]
   },
   {
     "brc": 29,
@@ -1051,23 +1650,40 @@
       "path": "ReferenceRepos/BRCs/payments/0029.md",
       "sha256": "8339e10622f1529d9215e6af85dcd2babd29784f4fcdfc46578c8fc3fa17cf6b",
       "section": "Encoding Compatibility and Migration",
-      "lines": [183, 183]
+      "lines": [
+        183,
+        183
+      ]
     },
-    "nature": ["NON_FORMAL", "HOST_DEPENDENT"],
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
       {
         "classification": "INSUFFICIENT_EVIDENCE",
         "path": "adapters/consumer/wallet.mjs",
         "symbol": "MAX_RECEIPT_BYTES",
-        "lines": [661, 661],
+        "lines": [
+          661,
+          661
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Consumer surfaces do enforce local size caps (MAX_RECEIPT_BYTES/MAX_REPLY_BYTES guards returning resource-limit style failures), which are host-facing transport limits, not a relay-size discovery protocol.",
         "limitations": "This is a scope-exclusion sentence: it imposes no BRC-29 obligation beyond not claiming discovery semantics. No relay discovery is present or required."
       }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "HOST_REQUIRED",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Transport operators own body-size limits, relay preflight and delivery discovery; BendBSV wallet surfaces enforce only local reply/receipt caps."
@@ -1083,7 +1699,12 @@
     "recommended_verification": [
       "No formalization recommended; document consumer size caps in host integration notes."
     ],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.29"]
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.29"
+    ]
   }
 ]

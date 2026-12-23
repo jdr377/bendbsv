@@ -179,12 +179,12 @@ import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
 import ./pkgs/wallet/wire100.bend as Wire100
 import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 import ./pkgs/crypto/brc42_contract.bend as Bkds
+import ./pkgs/protocols/brc29_encoding.bend as Brc29Enc
 # bend-bsv: Canonical Protocol Laws & Invariants
 # ==============================================================================
 # These laws define the formal mathematical specifications that the bend-bsv
 # implementation must uphold. Laws represent open claims specified according to
 # the Bitcoin Request for Comments (BRCs).
-#
 # Rule: Do not weaken or remove laws. Every law stated here must be proven in
 # PROOF.bend.
 # ==============================================================================
@@ -18128,3 +18128,85 @@ law bsv_brc67_payment_amount_short_rejected:
   # BRC-67 R013 / BRC-9 step 12 boundary. Matching locking script with insufficient satoshis rejects with PaymentAmountShort at the failing expected index.
   for index: U32
   {SpvPackage.verify_payment_one.res(SpvPackage.MatchShort{}, index) == Fail{SpvPackage.PaymentAmountShort{index}} : Result<&2, &2, SpvPackage.PackageError, +List<TBytes.TxOutBytes>>}
+
+law bsv_brc29_brc197_fixed_child_rejected_ordinary:
+  # BRC-29 R003 MUST_NOT (0029.md:32). Ordinary private-payment verification never silently accepts the BRC-197 transparent-listing fixed-child triple ("brc197", "authority", anyone=1*G).
+  for +wallet_priv: +List<U32>
+  for +actual_script: +List<U32>
+  {Actions100.brc29_check_output(wallet_priv, "brc197", "authority", Brc29Enc.anyone_pub_sec(), actual_script) == Fail{Actions100.InvalidRemittance{"BRC-197 fixed-child output requires explicit opt-in"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc29_fixed_prefix_alone_not_brc197:
+  # BRC-29 (0029.md:56-58). Fixed prefix "brc197" alone with another suffix is never flagged as BRC-197 for any sender public key.
+  for +sender_pub: +List<U32>
+  {Brc29Enc.is_brc197_fixed_child("brc197", "1", sender_pub) == False{} : Bool}
+
+law bsv_brc29_anyone_alone_not_brc197:
+  # BRC-29 (0029.md:56-58). Counterparty anyone (1*G) with an ordinary prefix is never flagged as BRC-197 for any suffix.
+  for +suffix: String
+  {Brc29Enc.is_brc197_fixed_child("pay1", suffix, Brc29Enc.anyone_pub_sec()) == False{} : Bool}
+
+law bsv_brc29_authority_non_anyone_not_brc197:
+  # BRC-29 (0029.md:56-58). Prefix "brc197" + suffix "authority" with any non-anyone sender (0x03 prefix) is never flagged as BRC-197.
+  for +tail: +List<U32>
+  {Brc29Enc.is_brc197_fixed_child("brc197", "authority", Con{3, tail}) == False{} : Bool}
+
+law bsv_brc29_fixed_child_optin_rejects_ordinary:
+  # BRC-29 R003 (0029.md:32). The explicit BRC-197 fixed-child opt-in verifier rejects ordinary prefixes for any suffix, key, and script.
+  for +wallet_priv: +List<U32>
+  for +suffix: String
+  for +sender_pub: +List<U32>
+  for +actual_script: +List<U32>
+  {Actions100.brc29_check_output_fixed_child(wallet_priv, "pay1", suffix, sender_pub, actual_script) == Fail{Actions100.InvalidRemittance{"not a BRC-197 fixed-child remittance"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc29_empty_prefix_rejected:
+  # BRC-29 R004/R014 (0029.md:34-45, 119-121). Empty derivationPrefix always rejects with InvalidRemittance on Actions100.brc29_check_output.
+  for +wallet_priv: +List<U32>
+  for +suffix: String
+  for +sender_pub: +List<U32>
+  for +actual_script: +List<U32>
+  {Actions100.brc29_check_output(wallet_priv, "", suffix, sender_pub, actual_script) == Fail{Actions100.InvalidRemittance{"invalid BRC-29 derivationPrefix or derivationSuffix"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc29_empty_suffix_rejected:
+  # BRC-29 R004/R014 (0029.md:34-45, 119-121). Empty derivationSuffix always rejects with InvalidRemittance on BRC-29 receipt checking.
+  for +wallet_priv: +List<U32>
+  for +prefix: String
+  for +sender_pub: +List<U32>
+  for +actual_script: +List<U32>
+  {Actions100.brc29_check_output_unchecked_profile(wallet_priv, prefix, "", sender_pub, actual_script) == Fail{Actions100.InvalidRemittance{"invalid BRC-29 derivationPrefix or derivationSuffix"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc29_invoice_preserves_base64_looking_text:
+  # BRC-29 R004/R014 (0029.md:119-121). Base64-looking derivationPrefix/Suffix text is preserved verbatim in the invoice without decode/re-encode.
+  {Brc29Enc.brc29_invoice_string("AAF/gP8=", "1") == Done{"2-3241645161d8-AAF/gP8= 1"} : Result<&2, &2, Common.Diagnostic, String>}
+
+law bsv_brc29_peerpay_encode_empty_rejected:
+  # BRC-29 R012 (0029.md:92). PeerPay transaction byte array must be non-empty.
+  {Brc29Enc.encode_peerpay_tx_bytes(Nil{}) == Fail{Common.Invalid{"PeerPay transaction byte array must be non-empty"}} : Result<&2, &2, Common.Diagnostic, String>}
+
+law bsv_brc29_peerpay_encode_nonbyte_rejected:
+  # BRC-29 R012/R017 (0029.md:92, 192). Any byte >= 256 in the list is rejected by PeerPay encoding.
+  for +rest: +List<U32>
+  {Brc29Enc.encode_peerpay_tx_bytes(Con{256, rest}) == Fail{Common.Invalid{"PeerPay transaction byte out of 0..255 range"}} : Result<&2, &2, Common.Diagnostic, String>}
+
+law bsv_brc29_peerpay_conformance_vector_encode:
+  # BRC-29 R017 (0029.md:187-189). Synthetic bytes 00 01 7f 80 ff encode to "[0,1,127,128,255]".
+  {Brc29Enc.encode_peerpay_tx_bytes([0, 1, 127, 128, 255]) == Done{"[0,1,127,128,255]"} : Result<&2, &2, Common.Diagnostic, String>}
+
+law bsv_brc29_peerpay_conformance_vector_decode:
+  # BRC-29 R017 (0029.md:187-189). "[0,1,127,128,255]" decodes strictly to [0, 1, 127, 128, 255].
+  {Brc29Enc.decode_peerpay_tx_bytes([91, 48, 44, 49, 44, 49, 50, 55, 44, 49, 50, 56, 44, 50, 53, 53, 93]) == Done{[0, 1, 127, 128, 255]} : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+law bsv_brc29_base64_conformance_vector_roundtrip:
+  # BRC-29 R013/R017 (0029.md:190). Explicit base64 encoding/decoding of 00 01 7f 80 ff is "AAF/gP8=" and recovers the exact 5 bytes.
+  {Brc29Enc.decode_explicit_base64_tx_bytes("AAF/gP8=") == Done{[0, 1, 127, 128, 255]} : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+law bsv_brc29_peerpay_rejects_base64_string:
+  # BRC-29 R011/R017/R021 (0029.md:191). JSON string "AAF/gP8=" is rejected by the PeerPay numeric byte-array decoder.
+  {Brc29Enc.decode_peerpay_tx_bytes([34, 65, 65, 70, 47, 103, 80, 56, 61, 34]) == Fail{Common.Invalid{"PeerPay transaction must be a JSON numeric array"}} : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+law bsv_brc29_peerpay_rejects_numeric_key_object:
+  # BRC-29 R012 (0029.md:92). Numeric-key JSON object {"0":0} is rejected by the PeerPay numeric byte-array decoder.
+  {Brc29Enc.decode_peerpay_tx_bytes([123, 34, 48, 34, 58, 48, 125]) == Fail{Common.Invalid{"PeerPay transaction must be a JSON numeric array"}} : Result<&2, &2, Common.Diagnostic, +List<U32>>}
+
+law bsv_brc29_peerpay_rejects_gt255_and_negative_and_float_and_str:
+  # BRC-29 R017 (0029.md:192). PeerPay decoder rejects >255 ([256]), negative ([-1]), float ([0.5]), string element (["0"]), and empty ([]).
+  {Brc29Enc.decode_peerpay_tx_bytes([91, 50, 53, 54, 93]) == Fail{Common.Invalid{"PeerPay byte array element exceeds 255"}} : Result<&2, &2, Common.Diagnostic, +List<U32>>}

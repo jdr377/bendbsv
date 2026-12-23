@@ -88,6 +88,7 @@ import ./pkgs/protocols/recovery.bend as Recovery
 import ./pkgs/protocols/airgap.bend as Airgap
 import ./pkgs/protocols/receive_discovery.bend as ReceiveDiscovery
 import ./pkgs/protocols/pay_identifiers.bend as PayIdentifiers
+import ./pkgs/protocols/brc29_encoding.bend as Brc29Encoding
 import ./pkgs/protocols/resolution.bend as Resolution
 import ./pkgs/protocols/proof_tokens.bend as ProofTokens
 

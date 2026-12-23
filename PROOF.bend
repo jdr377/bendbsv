@@ -96,13 +96,13 @@ import ./pkgs/wallet/wire100_certs.bend as Wire100Certs
 import ./pkgs/wallet/wire100.bend as Wire100
 import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 import ./pkgs/crypto/brc42_contract.bend as Bkds
+import ./pkgs/protocols/brc29_encoding.bend as Brc29Enc
 # bend-bsv: Machine Proofs
 # ==============================================================================
 # This file provides the constructive mathematical proofs satisfying every law
 # declared in LAWS.bend.
 # Run `bend PROOF.bend` or `bend PROOF.bend --verdict` to verify all proofs.
 # ==============================================================================
-
 # PROOF: Addition identity on Nat
 def Laws.satoshi_add_zero(x):
   match x:
@@ -12612,4 +12612,60 @@ def Laws.bsv_brc67_payment_script_mismatch_rejected(index):
   {==}
 
 def Laws.bsv_brc67_payment_amount_short_rejected(index):
+  {==}
+
+def Laws.bsv_brc29_brc197_fixed_child_rejected_ordinary(wallet_priv, actual_script):
+  {==}
+
+def Laws.bsv_brc29_fixed_prefix_alone_not_brc197(sender_pub):
+  {==}
+
+def Laws.bsv_brc29_anyone_alone_not_brc197(suffix):
+  {==}
+
+def Laws.bsv_brc29_authority_non_anyone_not_brc197(tail):
+  {==}
+
+def Laws.bsv_brc29_fixed_child_optin_rejects_ordinary(wallet_priv, suffix, sender_pub, actual_script):
+  {==}
+
+def Laws.bsv_brc29_empty_prefix_rejected(wallet_priv, suffix, sender_pub, actual_script):
+  {==}
+
+def Laws.bsv_brc29_empty_suffix_rejected(wallet_priv, prefix, sender_pub, actual_script):
+  match prefix:
+    case SNil{}:
+      {==}
+    case SCon{_, _}:
+      {==}
+
+def Laws.bsv_brc29_invoice_preserves_base64_looking_text():
+  {==}
+
+def Laws.bsv_brc29_peerpay_encode_empty_rejected():
+  {==}
+
+def Laws.bsv_brc29_peerpay_encode_nonbyte_rejected(rest):
+  Equal.cong(Bool, Result<&2, &2, Common.Diagnostic, String>,
+    ok => Brc29Enc.encode_peerpay_tx_bytes.gate(ok, Con{256, rest}),
+    Validated.bytes_ok.go(rest, False{}),
+    False{},
+    ByteProofs.bytes_ok_step.guard(rest, False{}))
+
+def Laws.bsv_brc29_peerpay_conformance_vector_encode():
+  {==}
+
+def Laws.bsv_brc29_peerpay_conformance_vector_decode():
+  {==}
+
+def Laws.bsv_brc29_base64_conformance_vector_roundtrip():
+  {==}
+
+def Laws.bsv_brc29_peerpay_rejects_base64_string():
+  {==}
+
+def Laws.bsv_brc29_peerpay_rejects_numeric_key_object():
+  {==}
+
+def Laws.bsv_brc29_peerpay_rejects_gt255_and_negative_and_float_and_str():
   {==}

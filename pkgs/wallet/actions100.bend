@@ -13,6 +13,7 @@ import ../merkle/spv_package.bend as SpvPackage
 import ../script/templates.bend as Templates
 import ../crypto/brc43_contract.bend as Brc43
 import ../protocols/common.bend as Common
+import ../protocols/brc29_encoding.bend as Brc29Enc
 
 # ==============================================================================
 # BRC-100 create/sign/internalize/abort action lifecycle
@@ -1138,11 +1139,48 @@ def brc29_derive_for_self(key_res: Result<&2, &2, Common.Diagnostic, Common.KeyI
             Brc43.derive_public_key_with_target(wallet_priv, Brc43.Invoice43{Brc43.Level2{}, proto, key_id}, Brc43.Explicit{sender_pub}, True{}),
             actual_script)
 
+def brc29_check_output_unchecked.gate(parts_ok: Bool, +wallet_priv: +List<U32>, +prefix: String, +suffix: String, +sender_pub: +List<U32>, +actual_script: +List<U32>) -> Result<&2, &2, ActionError, Unit>:
+  match parts_ok:
+    case False{}:
+      Fail{InvalidRemittance{"invalid BRC-29 derivationPrefix or derivationSuffix"}}
+    case True{}:
+      brc29_derive_for_self(
+        Brc43.make_key_id(String.append(prefix, String.append(" ", suffix))),
+        Brc43.make_protocol_name("3241645161d8"),
+        wallet_priv, sender_pub, actual_script)
+
+def brc29_check_output_unchecked_profile(+wallet_priv: +List<U32>, +prefix: String, +suffix: String, +sender_pub: +List<U32>, +actual_script: +List<U32>) -> Result<&2, &2, ActionError, Unit>:
+  brc29_check_output_unchecked.gate(Brc29Enc.derivation_parts_ok(prefix, suffix), wallet_priv, prefix, suffix, sender_pub, actual_script)
+
+def brc29_check_output_fixed_child.gate(is_197: Bool, +wallet_priv: +List<U32>, +prefix: String, +suffix: String, +sender_pub: +List<U32>, +actual_script: +List<U32>) -> Result<&2, &2, ActionError, Unit>:
+  match is_197:
+    case False{}:
+      Fail{InvalidRemittance{"not a BRC-197 fixed-child remittance"}}
+    case True{}:
+      brc29_check_output_unchecked_profile(wallet_priv, prefix, suffix, sender_pub, actual_script)
+
+# Explicit opt-in verifier for BRC-197 transparent-listing fixed-child payouts
+# (derivationPrefix="brc197", derivationSuffix="authority", counterparty=anyone=1*G).
+def brc29_check_output_fixed_child(+wallet_priv: +List<U32>, +prefix: String, +suffix: String, +sender_pub: +List<U32>, +actual_script: +List<U32>) -> Result<&2, &2, ActionError, Unit>:
+  brc29_check_output_fixed_child.gate(Brc29Enc.is_brc197_fixed_child(prefix, suffix, sender_pub), wallet_priv, prefix, suffix, sender_pub, actual_script)
+
+def brc29_check_output.gate(is_197: Bool, +wallet_priv: +List<U32>, +prefix: String, +suffix: String, +sender_pub: +List<U32>, +actual_script: +List<U32>) -> Result<&2, &2, ActionError, Unit>:
+  match is_197:
+    case True{}:
+      Fail{InvalidRemittance{"BRC-197 fixed-child output requires explicit opt-in"}}
+    case False{}:
+      brc29_check_output_unchecked_profile(wallet_priv, prefix, suffix, sender_pub, actual_script)
+
+# Ordinary BRC-29 private-payment receipt check:
+#  - enforces non-empty UTF-8 prefix & suffix with combined keyID <= 800 UTF-8 bytes
+#    (matching Interface100.derivation_text_parts_ok and 0029.md:34-45,119-121);
+#  - enforces BRC-29 (0029.md:32) MUST_NOT: rejects the BRC-197 fixed-child
+#    triple ("brc197", "authority", anyone=1*G) unless explicitly verified via
+#    brc29_check_output_fixed_child;
+#  - preserves BRC-29 (0029.md:56-58): fixed prefix alone, "authority" alone,
+#    and anyone (1*G) alone remain valid.
 def brc29_check_output(+wallet_priv: +List<U32>, +prefix: String, +suffix: String, +sender_pub: +List<U32>, +actual_script: +List<U32>) -> Result<&2, &2, ActionError, Unit>:
-  brc29_derive_for_self(
-    Brc43.make_key_id(String.append(prefix, String.append(" ", suffix))),
-    Brc43.make_protocol_name("3241645161d8"),
-    wallet_priv, sender_pub, actual_script)
+  brc29_check_output.gate(Brc29Enc.is_brc197_fixed_child(prefix, suffix, sender_pub), wallet_priv, prefix, suffix, sender_pub, actual_script)
 
 def bytes_len_in_range(+bs: +List<U32>, +min_n: Nat, +max_n: Nat) -> Bool:
   +n = List.length(&2, U32, bs)

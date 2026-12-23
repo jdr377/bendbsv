@@ -523,20 +523,32 @@ export function encodeSignPayload({ noSend = false, spends = [], sendWith = [] }
 }
 
 export function encodeInternalizeSpecs(specs) {
+  if (!Array.isArray(specs)) throw new TypeError('invalid internalize specs');
   const w = new Writer();
   w.u16(specs.length);
   for (const sp of specs) {
+    if (!sp || typeof sp !== 'object' || !isU32(sp.outputIndex)) {
+      throw new TypeError('invalid internalize output spec');
+    }
     w.u32(sp.outputIndex);
     if (sp.protocol === 'wallet-payment') {
+      if (typeof sp.derivationPrefix !== 'string' || typeof sp.derivationSuffix !== 'string' ||
+          !isBytes(sp.senderIdentityKey, 33)) {
+        throw new TypeError('invalid wallet-payment remittance');
+      }
       w.u8(0);
       w.blob(utf8Enc.encode(sp.derivationPrefix));
       w.blob(utf8Enc.encode(sp.derivationSuffix));
       w.blob(sp.senderIdentityKey);
-    } else {
+    } else if (sp.protocol === 'basket-insertion') {
+      const basket = toBytes(sp.basket);
+      if (!isBytes(basket)) throw new TypeError('invalid basket-insertion remittance');
       w.u8(1);
-      w.blob(toBytes(sp.basket));
+      w.blob(basket);
       w.optBlob(sp.customInstructions == null ? null : toBytes(sp.customInstructions));
       w.blobs((sp.tags ?? []).map(toBytes));
+    } else {
+      throw new TypeError('unknown internalize protocol');
     }
   }
   return w.finish();
@@ -669,7 +681,12 @@ export function internalizeAction(request) {
     return failed(1);
   }
   if (stateBytes.length > MAX_REPLY_BYTES || request.atomicBeef.length > MAX_RECEIPT_BYTES) return failed(17);
-  const specs = encodeInternalizeSpecs(request.outputs);
+  let specs;
+  try {
+    specs = encodeInternalizeSpecs(request.outputs);
+  } catch {
+    return failed(1);
+  }
   let r;
   if (request.spv?.canonicalHeaders !== undefined) {
     const fields = encodeSparseSpvFields(request.spv, spv);
