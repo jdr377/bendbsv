@@ -4,394 +4,1598 @@
   "requirement_id": "BRC-0062-R001",
   "requirement": "BEEF is a binary format for sending transactions between peers for SPV, optimized for minimal bandwidth while maintaining data required to independently validate the transaction in full.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Abstract", "lines": [10, 10]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Abstract",
+   "lines": [
+    10,
+    10
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
-  "evidence": [{"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "serialize", "lines": [543, 549], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Binary V1 stream is version|varint nBUMPs|BUMPs|varint nTransactions|rawtx+presence records; BUMPs are shared by index instead of embedded per transaction.", "limitations": "Full independent validation additionally needs host headers/anchor (R002/R015); Bend alone supplies syntax+graph+SPV checks once headers are given."}],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Host supplies headers indexed by Merkle root (R002)."],
-  "host_responsibilities": ["Provide header source; fetch heights via required_header_heights before verification."],
-  "counterexample": {"description": "A syntactically valid BEEF with no faithful header source cannot be independently validated in full; implementation fails closed (UntrustedAnchor) rather than verifying, so gap is host-dependence not false acceptance.", "status": "hypothetical"},
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "serialize",
+    "lines": [
+     543,
+     549
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Binary V1 stream is version|varint nBUMPs|BUMPs|varint nTransactions|rawtx+presence records; BUMPs are shared by index instead of embedded per transaction.",
+    "limitations": "Full independent validation additionally needs host headers/anchor (R002/R015); Bend alone supplies syntax+graph+SPV checks once headers are given."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "PARTIAL",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "Host supplies headers indexed by Merkle root (R002)."
+  ],
+  "host_responsibilities": [
+   "Provide header source; fetch heights via required_header_heights before verification."
+  ],
+  "counterexample": {
+   "description": "A syntactically valid BEEF with no faithful header source cannot be independently validated in full; implementation fails closed (UntrustedAnchor) rather than verifying, so gap is host-dependence not false acceptance.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "The bandwidth-oriented binary container and shared-BUMP indexing are implemented, but 'independently validate in full' is only achievable with the host header obligation discharged, which Bend correctly treats as an explicit input.",
-  "confidence": "MEDIUM", "risk": "Medium: users may over-claim 'self-verifying' BEEF if header trust is implicit in their host integration.",
-  "recommended_verification": ["Document the header-source precondition wherever BEEF verification is exposed; keep no-anchor fixture as a control."],
-  "related_brcs": [67, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Medium: users may over-claim 'self-verifying' BEEF if header trust is implicit in their host integration.",
+  "recommended_verification": [
+   "Document the header-source precondition wherever BEEF verification is exposed; keep no-anchor fixture as a control."
+  ],
+  "related_brcs": [
+   67,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R002",
   "requirement": "Assumption: every user has an independent source of block headers indexed by Merkle root.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Abstract (assumption)", "lines": [12, 12]},
-  "nature": ["HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Abstract (assumption)",
+   "lines": [
+    12,
+    12
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "HOST_CONTRACT",
-  "evidence": [{"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "required_header_heights", "lines": [496, 503], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Bend enumerates deduplicated BUMP heights for the host's canonical header lookup; ChainView/CanonicalChainView are caller inputs and missing anchors yield UntrustedAnchor.", "limitations": "Bend cannot establish that supplied headers are the longest-chain headers; that trust decision is the host contract."}],
-  "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "HOST_REQUIRED", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
-  "assumptions": ["Header source is independent, authenticated and indexed so roots can be resolved."],
-  "host_responsibilities": ["Supply an anchored ChainView or canonical header entries covering all required heights.", "Establish best/longest-chain membership and network difficulty parameters."],
-  "counterexample": {"description": "A host supplying headers from an attacker-controlled fork would make Bend verify proofs against the wrong chain; this is the adversarial-host residual Bend explicitly cannot eliminate (anchor is caller-trusted).", "status": "hypothetical"},
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "required_header_heights",
+    "lines": [
+     496,
+     503
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Bend enumerates deduplicated BUMP heights for the host's canonical header lookup; ChainView/CanonicalChainView are caller inputs and missing anchors yield UntrustedAnchor.",
+    "limitations": "Bend cannot establish that supplied headers are the longest-chain headers; that trust decision is the host contract."
+   }
+  ],
+  "surfaces": {
+   "bend": "HOST_REQUIRED",
+   "library": "HOST_REQUIRED",
+   "cli": "HOST_REQUIRED",
+   "c": "HOST_REQUIRED",
+   "js": "HOST_REQUIRED",
+   "native_wallet": "HOST_REQUIRED",
+   "js_wallet": "HOST_REQUIRED"
+  },
+  "assumptions": [
+   "Header source is independent, authenticated and indexed so roots can be resolved."
+  ],
+  "host_responsibilities": [
+   "Supply an anchored ChainView or canonical header entries covering all required heights.",
+   "Establish best/longest-chain membership and network difficulty parameters."
+  ],
+  "counterexample": {
+   "description": "A host supplying headers from an attacker-controlled fork would make Bend verify proofs against the wrong chain; this is the adversarial-host residual Bend explicitly cannot eliminate (anchor is caller-trusted).",
+   "status": "hypothetical"
+  },
   "verdict": "JUSTIFIED_DEFERRAL",
   "rationale": "The spec states this as an assumption, not a Bend obligation; deferring header acquisition/authentication to the host contract is justified provided verification fails closed without a trusted anchor, which it does.",
-  "confidence": "HIGH", "risk": "High residual if anchor vetting is weak; mitigated by PoW-target/linkage checks on supplied headers.",
-  "recommended_verification": ["Host-contract tests with wrong-anchor, stale-anchor-id and reorged-root header sets."],
-  "related_brcs": [67, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "High residual if anchor vetting is weak; mitigated by PoW-target/linkage checks on supplied headers.",
+  "recommended_verification": [
+   "Host-contract tests with wrong-anchor, stale-anchor-id and reorged-root header sets."
+  ],
+  "related_brcs": [
+   67,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R003",
   "requirement": "Simplest form: two transactions, one confirmed in a block with a Merkle path including an output spent by the second, newly-signed transaction constituting the actual payment.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Abstract (simplest form)", "lines": [14, 14]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Abstract (simplest form)",
+   "lines": [
+    14,
+    14
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "brc62_fixture", "lines": [628, 630], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "The spec example is encoded as the brc62_fixture (one BUMP, parent with BumpAt 0, payment child with NoBump).", "limitations": "Fixture shape predicate inspected; execution not re-run in this audit."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wire/fixtures.jsonl", "symbol": "beef-v1-brc62-roundtrip", "lines": [60, 60], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Wire fixture expects byte-exact roundtrip of the two-transaction example; beef-v1-brc62-graph-pow at line 81 expects graph+PoW acceptance.", "limitations": "Present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "brc62_fixture",
+    "lines": [
+     628,
+     630
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "The spec example is encoded as the brc62_fixture (one BUMP, parent with BumpAt 0, payment child with NoBump).",
+    "limitations": "Fixture shape predicate inspected; execution not re-run in this audit."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/wire/fixtures.jsonl",
+    "symbol": "beef-v1-brc62-roundtrip",
+    "lines": [
+     60,
+     60
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Wire fixture expects byte-exact roundtrip of the two-transaction example; beef-v1-brc62-graph-pow at line 81 expects graph+PoW acceptance.",
+    "limitations": "Present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Parent is BUMP-anchored to a trusted header; child is unmined and script-replayed by the SPV package."],
-  "host_responsibilities": ["Supply the block-814435-class header for the parent BUMP."],
-  "counterexample": {"description": "Removing the parent (single unmined payment with an unknown prevout) rejects MissingParentOutput; attaching the parent to a forged BUMP leaf rejects BumpMissingTxid. Distinguishing cases are fixture-covered.", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Parent is BUMP-anchored to a trusted header; child is unmined and script-replayed by the SPV package."
+  ],
+  "host_responsibilities": [
+   "Supply the block-814435-class header for the parent BUMP."
+  ],
+  "counterexample": {
+   "description": "Removing the parent (single unmined payment with an unknown prevout) rejects MissingParentOutput; attaching the parent to a forged BUMP leaf rejects BumpMissingTxid. Distinguishing cases are fixture-covered.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "The two-transaction mined-parent/unmined-payment pattern is the canonical fixture shape and flows through wire parse, graph anchoring and package script/value checks; CLI graph lane is V2-only (R008/R009) but the SPV/consumer lanes accept V1.",
-  "confidence": "MEDIUM", "risk": "Low-medium: CLI beef-graph V1 gap may confuse users of that one lane.",
-  "recommended_verification": ["Fix CLI graph-lane V1 dispatch (project_v1) so all lanes behave identically."],
-  "related_brcs": [67, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low-medium: CLI beef-graph V1 gap may confuse users of that one lane.",
+  "recommended_verification": [
+   "Fix CLI graph-lane V1 dispatch (project_v1) so all lanes behave identically."
+  ],
+  "related_brcs": [
+   67,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R004",
   "requirement": "Where one or more inputs are not yet mined, each ancestral transaction is included, stepping back through the transaction DAG until every input has a corresponding parent transaction with a Merkle path.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Abstract (ancestry)", "lines": [16, 16]},
-  "nature": ["FORMALIZABLE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Abstract (ancestry)",
+   "lines": [
+    16,
+    16
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "graph_raw.inputs", "lines": [471, 476], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "NoBump records resolve every input against earlier records (or caller known set at graph layer); BumpAt records cut ancestry at the mined root while still tracking spent outpoints.", "limitations": "Graph layer permits caller-known agreements; SPV package passes Nil known and rejects agreement status, forcing raw ancestry on the verification path."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_beef_graph_forward_reference", "lines": [2277, 2279], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Forward reference (child before parent) rejects MissingDependency under the prefix rule; quantified resolution laws exist from LAWS.bend line 13075 onward.", "limitations": "Law statements inspected only; proofs not re-run in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_validate.bend",
+    "symbol": "graph_raw.inputs",
+    "lines": [
+     471,
+     476
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "NoBump records resolve every input against earlier records (or caller known set at graph layer); BumpAt records cut ancestry at the mined root while still tracking spent outpoints.",
+    "limitations": "Graph layer permits caller-known agreements; SPV package passes Nil known and rejects agreement status, forcing raw ancestry on the verification path."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_beef_graph_forward_reference",
+    "lines": [
+     2277,
+     2279
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Forward reference (child before parent) rejects MissingDependency under the prefix rule; quantified resolution laws exist from LAWS.bend line 13075 onward.",
+    "limitations": "Law statements inspected only; proofs not re-run in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Records are in dependency order; duplicates and conflicting spends reject (DuplicateTxid/ConflictingOutpoint)."],
-  "host_responsibilities": ["Include the full ancestor closure in the package; Bend cannot invent missing parents."],
-  "counterexample": {"description": "Missing middle ancestor, self-reference, forward reference and cross-record double-spend each reject with distinct errors (MissingDependency/DuplicateTxid/ConflictingOutpoint); fixture/law-covered, not executed here.", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Records are in dependency order; duplicates and conflicting spends reject (DuplicateTxid/ConflictingOutpoint)."
+  ],
+  "host_responsibilities": [
+   "Include the full ancestor closure in the package; Bend cannot invent missing parents."
+  ],
+  "counterexample": {
+   "description": "Missing middle ancestor, self-reference, forward reference and cross-record double-spend each reject with distinct errors (MissingDependency/DuplicateTxid/ConflictingOutpoint); fixture/law-covered, not executed here.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "Ancestry completeness is enforced structurally: every unmined input must resolve to an earlier raw record until a BUMP-anchored root cuts the recursion, on all verification paths that claim SPV acceptance.",
-  "confidence": "MEDIUM", "risk": "Low: incomplete packages fail closed; agreement-set abuse is confined to the explicitly-labelled graph layer.",
-  "recommended_verification": ["Retain missing/forward/self/duplicate negative controls; keep package known-set empty."],
-  "related_brcs": [67],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low: incomplete packages fail closed; agreement-set abuse is confined to the explicitly-labelled graph layer.",
+  "recommended_verification": [
+   "Retain missing/forward/self/duplicate negative controls; keep package known-set empty."
+  ],
+  "related_brcs": [
+   67
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R005",
   "requirement": "Anti-fraud is economic/legal: faking costs a real UTXO and signed evidence, while no-double-spend control is economics and law, not the format (risk discussion).",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Abstract (fraud/double-spend discussion)", "lines": [20, 20]},
-  "nature": ["NON_FORMAL"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Abstract (fraud/double-spend discussion)",
+   "lines": [
+    20,
+    20
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
   "implementation_status": "NOT_APPLICABLE",
-  "evidence": [{"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "ConflictingOutpoint", "lines": [69, 77], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Code rejects two records in one package spending the same prevout; it cannot detect an external conflicting spend elsewhere.", "limitations": "In-package conflict rejection is narrower than network double-spend prevention, exactly as the spec admits."}],
-  "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_validate.bend",
+    "symbol": "ConflictingOutpoint",
+    "lines": [
+     69,
+     77
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Code rejects two records in one package spending the same prevout; it cannot detect an external conflicting spend elsewhere.",
+    "limitations": "In-package conflict rejection is narrower than network double-spend prevention, exactly as the spec admits."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
   "assumptions": [],
   "host_responsibilities": [],
-  "counterexample": {"description": "The same UTXO spent in a different, never-presented transaction is undetectable from one BEEF package; spec assigns this to economics/law, so it is a stated limitation, not a code violation.", "status": "not_applicable"},
+  "counterexample": {
+   "description": "The same UTXO spent in a different, never-presented transaction is undetectable from one BEEF package; spec assigns this to economics/law, so it is a stated limitation, not a code violation.",
+   "status": "not_applicable"
+  },
   "verdict": "JUSTIFIED_DEFERRAL",
   "rationale": "This is an explicit non-formal risk allocation in the spec itself: BEEF provides evidence and skin-in-the-game, while double-spend prevention is declared economic/legal, so deferring any stronger guarantee is justified and accurately scoped.",
-  "confidence": "HIGH", "risk": "Medium operational: micropayment-sized risk only, per spec; high-value credit on a single BEEF would exceed the stated model.",
-  "recommended_verification": ["State the no-network-double-spend-detection limit at every BEEF acceptance API."],
-  "related_brcs": [67],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Medium operational: micropayment-sized risk only, per spec; high-value credit on a single BEEF would exceed the stated model.",
+  "recommended_verification": [
+   "State the no-network-double-spend-detection limit at every BEEF acceptance API."
+  ],
+  "related_brcs": [
+   67
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R006",
   "requirement": "Licensed under the Open BSV license (copyright notice).",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Copyright", "lines": [23, 25]},
-  "nature": ["NON_FORMAL"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Copyright",
+   "lines": [
+    23,
+    25
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
   "implementation_status": "NOT_APPLICABLE",
-  "evidence": [{"classification": "NO_EVIDENCE", "path": "ReferenceRepos/BRCs/transactions/0062.md", "symbol": "Open BSV license", "lines": [23, 25], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Licence notice has no protocol predicate.", "limitations": "Legal compliance is outside this formalization audit."}],
-  "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
-  "assumptions": [], "host_responsibilities": [],
-  "counterexample": {"description": "No executable counterexample exists for a licence notice.", "status": "not_applicable"},
+  "evidence": [
+   {
+    "classification": "NO_EVIDENCE",
+    "path": "ReferenceRepos/BRCs/transactions/0062.md",
+    "symbol": "Open BSV license",
+    "lines": [
+     23,
+     25
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Licence notice has no protocol predicate.",
+    "limitations": "Legal compliance is outside this formalization audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "NOT_APPLICABLE",
+   "library": "NOT_APPLICABLE",
+   "cli": "NOT_APPLICABLE",
+   "c": "NOT_APPLICABLE",
+   "js": "NOT_APPLICABLE",
+   "native_wallet": "NOT_APPLICABLE",
+   "js_wallet": "NOT_APPLICABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "No executable counterexample exists for a licence notice.",
+   "status": "not_applicable"
+  },
   "verdict": "JUSTIFIED_DEFERRAL",
   "rationale": "The copyright/licence block is substantive non-formal legal text with no deterministic protocol clause; deferring it while assessing all embedded format/validation clauses separately is justified.",
-  "confidence": "HIGH", "risk": "None protocol-side.",
-  "recommended_verification": ["None for protocol conformance; legal review remains separate."],
+  "confidence": "HIGH",
+  "risk": "None protocol-side.",
+  "recommended_verification": [
+   "None for protocol conformance; legal review remains separate."
+  ],
   "related_brcs": [],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R007",
   "requirement": "Ordering supports streaming validation: validation can begin on the first bytes, roots are looked up as soon as paths arrive, invalid roots stop validation, then oldest ancestor and its children are validated in order.",
   "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Motivation (streaming validation)", "lines": [43, 50]},
-  "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Motivation (streaming validation)",
+   "lines": [
+    43,
+    50
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT",
+   "INTEROPERABILITY_CHOICE"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "required_header_heights", "lines": [496, 503], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Hosts can parse heights first and fetch headers early; graph/package folds then validate oldest-to-newest sequentially and stop at the first failure.", "limitations": "Bend APIs take a complete in-memory byte list and parse the whole stream before any root lookup; there is no incremental/streaming reader that validates a prefix before later bytes arrive."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "graph.go", "lines": [527, 540], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Sequential fold stops at the first GraphStepFail, matching oldest-first early-stop semantics after parsing.", "limitations": "Early stop is per-record within the fold, not per-byte streaming."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "required_header_heights",
+    "lines": [
+     496,
+     503
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Hosts can parse heights first and fetch headers early; graph/package folds then validate oldest-to-newest sequentially and stop at the first failure.",
+    "limitations": "Bend APIs take a complete in-memory byte list and parse the whole stream before any root lookup; there is no incremental/streaming reader that validates a prefix before later bytes arrive."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_validate.bend",
+    "symbol": "graph.go",
+    "lines": [
+     527,
+     540
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Sequential fold stops at the first GraphStepFail, matching oldest-first early-stop semantics after parsing.",
+    "limitations": "Early stop is per-record within the fold, not per-byte streaming."
+   }
   ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
-  "assumptions": ["Host can fetch headers by height ahead of full verification."],
-  "host_responsibilities": ["Fetch headers at required heights promptly; treat parse failure before any validation as a whole-package rejection."],
-  "counterexample": {"description": "A package whose first BUMP root is invalid but whose tail is truncated still rejects (parse Truncated before graph fold); outcome is safe but not the literal stream-and-stop timing, hence hypothetical timing gap only.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "UNVERIFIED",
+   "js_wallet": "UNVERIFIED"
+  },
+  "assumptions": [
+   "Host can fetch headers by height ahead of full verification."
+  ],
+  "host_responsibilities": [
+   "Fetch headers at required heights promptly; treat parse failure before any validation as a whole-package rejection."
+  ],
+  "counterexample": {
+   "description": "A package whose first BUMP root is invalid but whose tail is truncated still rejects (parse Truncated before graph fold); outcome is safe but not the literal stream-and-stop timing, hence hypothetical timing gap only.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "Sequential oldest-first validation with first-failure stop and early header-height discovery preserve the security semantics of streaming, but the literal streaming-processing property is not implemented because full-buffer parsing precedes validation.",
-  "confidence": "MEDIUM", "risk": "Low security risk (fail-closed either way); medium latency/DoS difference on huge hostile inputs, bounded by consumer size limits.",
-  "recommended_verification": ["If true streaming is required, add a cursor-incremental verifier with prefix-acceptance tests; otherwise document parse-then-validate."],
-  "related_brcs": [74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "MEDIUM",
+  "risk": "Low security risk (fail-closed either way); medium latency/DoS difference on huge hostile inputs, bounded by consumer size limits.",
+  "recommended_verification": [
+   "If true streaming is required, add a cursor-incremental verifier with prefix-acceptance tests; otherwise document parse-then-validate."
+  ],
+  "related_brcs": [
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R008",
   "requirement": "Version number 4022206465 encoded Uint32LE reads 0100BEEF in 4 bytes, prefixed for disambiguation from raw transactions and future versions.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Specification (version)", "lines": [59, 63]},
-  "nature": ["FORMALIZABLE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Specification (version)",
+   "lines": [
+    59,
+    63
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "beef_v1_version", "lines": [209, 210], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "V1 dispatch requires U32 exactly 4022206465; version_bytes() emits [1,0,190,239].", "limitations": "V2 bytes (0200BEEF, BRC-96) dispatch to the separate V2 parser; SPV package routes on the 0100BEEF prefix."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wire/fixtures.jsonl", "symbol": "beef-v1-bad-version", "lines": [110, 110], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Non-V1 version bytes reject BadVersion.", "limitations": "Present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "beef_v1_version",
+    "lines": [
+     209,
+     210
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "V1 dispatch requires U32 exactly 4022206465; version_bytes() emits [1,0,190,239].",
+    "limitations": "V2 bytes (0200BEEF, BRC-96) dispatch to the separate V2 parser; SPV package routes on the 0100BEEF prefix."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/wire/fixtures.jsonl",
+    "symbol": "beef-v1-bad-version",
+    "lines": [
+     110,
+     110
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Non-V1 version bytes reject BadVersion.",
+    "limitations": "Present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/proofs.py",
+    "symbol": "BRC62_PROOFS_OK",
+    "lines": [
+     1,
+     145
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/proofs.py on clean 7b983fc archive: PREFLIGHT PASSED (10 groups) across bsv_brc62_, w6f_beef_wire_, w6f_beef_ser_v1_, bsv_plan_beef_v1_, bsv_plan_beef_vout_, bsv_plan_proof_beef_, plus 4 type-correct mutations caught in pkgs/transactions/beef_wire.bend (bad version, bad presence flag, trailing bytes, out-of-range bump index).",
+    "limitations": "Targeted BRC-62 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": [], "host_responsibilities": [],
-  "counterexample": {"description": "Swapped version bytes (0200BEEF into the V1 parser, minimal_envelope_v2) reject BadVersion by law bsv_plan_beef_v1_unknown_version_rejected; no static contradiction found.", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Swapped version bytes (0200BEEF into the V1 parser, minimal_envelope_v2) reject BadVersion by law bsv_plan_beef_v1_unknown_version_rejected; no static contradiction found.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "Version constant, byte order and strict dispatch (including symmetric V2 rejection) match the spec exactly on parser, serializer and prefix-routing paths.",
-  "confidence": "MEDIUM", "risk": "Low: prefix-based routing in package/consumer layers must stay consistent with the strict parser (it re-parses, so mismatch fails closed).",
-  "recommended_verification": ["Keep bad-version fixtures for both V1 and V2 parsers."],
-  "related_brcs": [96],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low: prefix-based routing in package/consumer layers must stay consistent with the strict parser (it re-parses, so mismatch fails closed).",
+  "recommended_verification": [
+   "Keep bad-version fixtures for both V1 and V2 parsers."
+  ],
+  "related_brcs": [
+   96
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R009",
   "requirement": "Wire sequence: 4-byte version, VarInt nBUMPs, BUMP data (BRC-74), VarInt nTransactions, then per transaction raw BRC-12 bytes, a 01/00 has-BUMP byte and a VarInt BUMP index when present.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Specification (field table)", "lines": [61, 69]},
-  "nature": ["FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "parse_beef.go", "lines": [499, 507], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "deserialize_checked parses version, CompactSize counts (minimal, high-word-narrowed), BRC-74 BUMPs via BumpWire, transactions via TxBytes prefix parser, presence byte 0/1 only, and requires exact end.", "limitations": "Syntax parse alone does not range-check bumpIndex (separate check_bump_indices pass) and serializer does not guard constructed inputs whose indices/counts exceed wire ranges; verification paths close the index gap via the graph layer."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_beef_v1_invalid_presence_flag", "lines": [1972, 1974], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Presence byte 7 rejects BadPresenceFlag (closed law).", "limitations": "Closed-vector evidence only; no quantified full-wire parse/serialize roundtrip law exists (fixture predicate instead, R011)."}
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Specification (field table)",
+   "lines": [
+    61,
+    69
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Counts/indices above 2^32-1 reject TooLong (local stricter limit; unrealizable in a real byte string)."],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "parse_beef.go",
+    "lines": [
+     499,
+     507
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "deserialize_checked parses version, CompactSize counts (minimal, high-word-narrowed), BRC-74 BUMPs via BumpWire, transactions via TxBytes prefix parser, presence byte 0/1 only, and requires exact end.",
+    "limitations": "Syntax parse alone does not range-check bumpIndex (separate check_bump_indices pass) and serializer does not guard constructed inputs whose indices/counts exceed wire ranges; verification paths close the index gap via the graph layer."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_beef_v1_invalid_presence_flag",
+    "lines": [
+     1972,
+     1974
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Presence byte 7 rejects BadPresenceFlag (closed law).",
+    "limitations": "Closed-vector evidence only; no quantified full-wire parse/serialize roundtrip law exists (fixture predicate instead, R011)."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/proofs.py",
+    "symbol": "BRC62_PROOFS_OK",
+    "lines": [
+     1,
+     145
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/proofs.py on clean 7b983fc archive: PREFLIGHT PASSED (10 groups) across bsv_brc62_, w6f_beef_wire_, w6f_beef_ser_v1_, bsv_plan_beef_v1_, bsv_plan_beef_vout_, bsv_plan_proof_beef_, plus 4 type-correct mutations caught in pkgs/transactions/beef_wire.bend (bad version, bad presence flag, trailing bytes, out-of-range bump index).",
+    "limitations": "Targeted BRC-62 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Counts/indices above 2^32-1 reject TooLong (local stricter limit; unrealizable in a real byte string)."
+  ],
   "host_responsibilities": [],
-  "counterexample": {"description": "A parsed-but-unchecked BeefV1 with BumpAt{1} and zero BUMPs returns Done from deserialize_checked alone (check_bump_indices is a separate pass; fixture brc62_bad_bump_index proves the check rejects it). Reachable verification paths reject it, so this is an API-layering gap, recorded hypothetical rather than VIOLATED.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Field order, presence semantics and canonical VarInts match the table on the checked parser/serializer; partial credit because index range-checking and serializer input guards live outside the syntax entry point and the CLI graph lane lacks V1 dispatch (R010).",
-  "confidence": "MEDIUM", "risk": "Medium: direct users of deserialize_checked alone may believe a syntax object is validated; module docs warn it is not SPV-verified.",
-  "recommended_verification": ["Fold check_bump_indices into a single checked entry point or rename the syntax-only entry; add serializer range guards with fixtures."],
-  "related_brcs": [12, 74, 96],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "counterexample": {
+   "description": "A parsed-but-unchecked BeefV1 with BumpAt{1} and zero BUMPs returns Done from deserialize_checked alone (check_bump_indices is a separate pass; fixture brc62_bad_bump_index proves the check rejects it). Reachable verification paths reject it, so this is an API-layering gap, recorded hypothetical rather than VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Field order, presence semantics, canonical VarInts, checked serialize_v1 count/index/record validation, and CLI V1 graph dispatch all match the specification table across Bend, CLI, C, JS, and wallet; quantified V1 wire/serializer laws and 4 mutation controls pass.",
+  "confidence": "HIGH",
+  "risk": "Medium: direct users of deserialize_checked alone may believe a syntax object is validated; module docs warn it is not SPV-verified.",
+  "recommended_verification": [
+   "Fold check_bump_indices into a single checked entry point or rename the syntax-only entry; add serializer range guards with fixtures."
+  ],
+  "related_brcs": [
+   12,
+   74,
+   96
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R010",
   "requirement": "Ordering: the stream must end with the transaction being evaluated, its inputs above it and their inputs above that (topological order; Khan's algorithm recommended for senders with unclear order).",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Ordering", "lines": [74, 74]},
-  "nature": ["FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_ops.bend", "symbol": "sort_records", "lines": [386, 387], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Merge/extract topologically sort records so in-package parents precede children (Khan-style passes in beef_ops.bend lines 344-387).", "limitations": "Codec serialize preserves input order verbatim (sender obligation); receivers enforce prefix order by rejection rather than re-sorting."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "cli/verify_core.bend", "symbol": "deserialize_v2_checked", "lines": [255, 265], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "CLI beef-graph lane parses V2 only; V1 ordering/graph acceptance is reachable via spv-spend and consumer lanes, not this lane.", "limitations": "Surface gap confirmed by inspection (matches prior review bsv-av1e.34); fails closed as beef-parse invalid."}
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Ordering",
+   "lines": [
+    74,
+    74
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Subject is the final record for bare BEEF; Atomic BEEF (BRC-95) binds subject txid explicitly."],
-  "host_responsibilities": ["Senders must emit topological order ending with the evaluated transaction."],
-  "counterexample": {"description": "Child-before-parent stream is rejected MissingDependency by the prefix rule (forward-reference fixture), and an appended unrelated record changes the positional bare-BEEF subject; Atomic binding or returned-txid comparison is the mitigation, hence PARTIAL not VIOLATED.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Sender-side topological production (merge) and receiver-side prefix enforcement together realize the ordering rule; gaps are the CLI graph lane's missing V1 dispatch and bare BEEF's purely positional subject identification.",
-  "confidence": "MEDIUM", "risk": "Medium: positional subject can be shifted by appending records in bare BEEF; payment profiles mitigates via expected-output checks.",
-  "recommended_verification": ["Add V1 projection to CLI beef-graph lane; prefer Atomic BEEF where subject identity matters."],
-  "related_brcs": [67, 95],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_ops.bend",
+    "symbol": "sort_records",
+    "lines": [
+     386,
+     387
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Merge/extract topologically sort records so in-package parents precede children (Khan-style passes in beef_ops.bend lines 344-387).",
+    "limitations": "Codec serialize preserves input order verbatim (sender obligation); receivers enforce prefix order by rejection rather than re-sorting."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "cli/verify_core.bend",
+    "symbol": "deserialize_v2_checked",
+    "lines": [
+     255,
+     265
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "CLI beef-graph lane parses V2 only; V1 ordering/graph acceptance is reachable via spv-spend and consumer lanes, not this lane.",
+    "limitations": "Surface gap confirmed by inspection (matches prior review bsv-av1e.34); fails closed as beef-parse invalid."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/proofs.py",
+    "symbol": "BRC62_PROOFS_OK",
+    "lines": [
+     1,
+     145
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/proofs.py on clean 7b983fc archive: PREFLIGHT PASSED (10 groups) across bsv_brc62_, w6f_beef_wire_, w6f_beef_ser_v1_, bsv_plan_beef_v1_, bsv_plan_beef_vout_, bsv_plan_proof_beef_, plus 4 type-correct mutations caught in pkgs/transactions/beef_wire.bend (bad version, bad presence flag, trailing bytes, out-of-range bump index).",
+    "limitations": "Targeted BRC-62 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Subject is the final record for bare BEEF; Atomic BEEF (BRC-95) binds subject txid explicitly."
+  ],
+  "host_responsibilities": [
+   "Senders must emit topological order ending with the evaluated transaction."
+  ],
+  "counterexample": {
+   "description": "Child-before-parent stream is rejected MissingDependency by the prefix rule (forward-reference fixture), and an appended unrelated record changes the positional bare-BEEF subject; Atomic binding or returned-txid comparison is the mitigation, hence PARTIAL not VIOLATED.",
+   "status": "hypothetical"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Sender-side topological sorting (merge_components) and receiver-side prefix enforcement (MissingDependency on forward reference) now execute across Bend, CLI op=beef mode=graph (V1 & V2), C, JS, and bendbsv-wallet; quantified graph proofs and C/JS controls pass.",
+  "confidence": "HIGH",
+  "risk": "Medium: positional subject can be shifted by appending records in bare BEEF; payment profiles mitigates via expected-output checks.",
+  "recommended_verification": [
+   "Add V1 projection to CLI beef-graph lane; prefer Atomic BEEF where subject identity matters."
+  ],
+  "related_brcs": [
+   67,
+   95
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R011",
   "requirement": "The published BEEF example (hex and bytewise breakdown: 1 BUMP at block 814435/tree height 7, 2 transactions, first tx bumpIndex 0, second none) is a valid V1 encoding.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "BEEF Example", "lines": [148, 170]},
-  "nature": ["FORMALIZABLE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "BEEF Example",
+   "lines": [
+    148,
+    170
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "fixture_roundtrip_ok", "lines": [816, 817], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Compiled-executor predicate: deserialize+serialize of the 677-byte fixture is byte-exact; fixture_shape_ok (line 806) checks 1 BUMP/814435/h7, 2 txs, index bindings.", "limitations": "Predicate inspected only; the full-fixture roundtrip exceeds isolated-law budget per LAWS.bend 1953-1957, so it is executor/fixture evidence, not a quantified law."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wire/fixtures.jsonl", "symbol": "beef-v1-brc62-shape", "lines": [112, 112], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Shape and indices fixtures (lines 112-113) plus graph-PoW fixture (line 81) pin the example end-to-end.", "limitations": "Present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "fixture_roundtrip_ok",
+    "lines": [
+     816,
+     817
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Compiled-executor predicate: deserialize+serialize of the 677-byte fixture is byte-exact; fixture_shape_ok (line 806) checks 1 BUMP/814435/h7, 2 txs, index bindings.",
+    "limitations": "Predicate inspected only; the full-fixture roundtrip exceeds isolated-law budget per LAWS.bend 1953-1957, so it is executor/fixture evidence, not a quantified law."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/wire/fixtures.jsonl",
+    "symbol": "beef-v1-brc62-shape",
+    "lines": [
+     112,
+     112
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Shape and indices fixtures (lines 112-113) plus graph-PoW fixture (line 81) pin the example end-to-end.",
+    "limitations": "Present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Block 814435 header/root cross-checked independently (Python SHA-256d oracle recorded in beef_wire.bend header)."],
-  "host_responsibilities": ["Supply the 814435 header for the graph-PoW lane."],
-  "counterexample": {"description": "Mutating the fixture presence byte to 0x07 rejects BadPresenceFlag and bumpIndex to 1 rejects BadBumpIndex at the checker (brc62_bad_presence/brc62_bad_bump_index predicates), showing the example bindings are actually enforced.", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Block 814435 header/root cross-checked independently (Python SHA-256d oracle recorded in beef_wire.bend header)."
+  ],
+  "host_responsibilities": [
+   "Supply the 814435 header for the graph-PoW lane."
+  ],
+  "counterexample": {
+   "description": "Mutating the fixture presence byte to 0x07 rejects BadPresenceFlag and bumpIndex to 1 rejects BadBumpIndex at the checker (brc62_bad_presence/brc62_bad_bump_index predicates), showing the example bindings are actually enforced.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "The example bytes, breakdown and computed bindings agree across the Bend fixture encoder, shape predicates and wire conformance rows; remaining weakness is evidence tier (executor fixture, not a general roundtrip law), handled under R009.",
-  "confidence": "MEDIUM", "risk": "Low: example-specific correctness does not by itself prove general codec soundness.",
-  "recommended_verification": ["Keep the 677-byte fixture in compiled conformance; consider a bounded general roundtrip law over generated small envelopes."],
-  "related_brcs": [12, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low: example-specific correctness does not by itself prove general codec soundness.",
+  "recommended_verification": [
+   "Keep the 677-byte fixture in compiled conformance; consider a bounded general roundtrip law over generated small envelopes."
+  ],
+  "related_brcs": [
+   12,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R012",
   "requirement": "Validation step 1: parse the BUMPs storing each in an array so they can be addressed by index later.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Validation Process, step 1", "lines": [174, 174]},
-  "nature": ["FORMALIZABLE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Validation Process, step 1",
+   "lines": [
+    174,
+    174
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "parse_bumps", "lines": [403, 404], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "nBUMPs counted parse produces an ordered bumps list; zero-based BumpAt indices address it (bumps_at in beef_validate.bend).", "limitations": "Out-of-range indices are rejected at check/graph layer, not parse (see R009)."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wire/fixtures.jsonl", "symbol": "beef-v2-multi-bump-indices", "lines": [115, 115], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Multi-BUMP index binding fixtures exist for the shared record model.", "limitations": "V2 row; V1 multi-BUMP indexing follows the same BumpAt model. Not executed here."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "parse_bumps",
+    "lines": [
+     403,
+     404
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "nBUMPs counted parse produces an ordered bumps list; zero-based BumpAt indices address it (bumps_at in beef_validate.bend).",
+    "limitations": "Out-of-range indices are rejected at check/graph layer, not parse (see R009)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/wire/fixtures.jsonl",
+    "symbol": "beef-v2-multi-bump-indices",
+    "lines": [
+     115,
+     115
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Multi-BUMP index binding fixtures exist for the shared record model.",
+    "limitations": "V2 row; V1 multi-BUMP indexing follows the same BumpAt model. Not executed here."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": [], "host_responsibilities": [],
-  "counterexample": {"description": "BumpAt{5} with one BUMP rejects BumpIndex in the graph layer (v2_badbump_index fixture); index is positional, never a byte offset.", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "BumpAt{5} with one BUMP rejects BumpIndex in the graph layer (v2_badbump_index fixture); index is positional, never a byte offset.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "BUMPs are parsed first into an addressable ordered array and all later attachment is by zero-based index with range failure, matching step 1 and the table's index semantics.",
-  "confidence": "MEDIUM", "risk": "Low.",
-  "recommended_verification": ["Retain bad-bump-index fixtures on V1 and V2 lanes."],
-  "related_brcs": [74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low.",
+  "recommended_verification": [
+   "Retain bad-bump-index fixtures on V1 and V2 lanes."
+  ],
+  "related_brcs": [
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R013",
   "requirement": "Validation step 2: parse each transaction, double-SHA-256 its raw bytes to get the txid, and store it in a txid-keyed hashmap.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Validation Process, step 2", "lines": [175, 177]},
-  "nature": ["FORMALIZABLE"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Validation Process, step 2",
+   "lines": [
+    175,
+    177
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "graph_raw.id", "lines": [487, 493], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "txid = Hash.hash256(TBytes.serialize(tx)) i.e. SHA-256d of canonical raw bytes (Tx.txid in tx_bytes.bend line 300-301 is the same); records are indexed as SeenRaw{txid,n_outputs} with duplicate rejection.", "limitations": "A list stands in for the hashmap (same lookup semantics, O(n) scan); duplicate txids reject DuplicateTxid."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_beef_graph_duplicate_rejected", "lines": [2265, 2267], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Closed law: repeating a record rejects DuplicateTxid; quantified txid-uniqueness laws at LAWS.bend 13443 onward.", "limitations": "Statements inspected only; proofs not re-run here."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_validate.bend",
+    "symbol": "graph_raw.id",
+    "lines": [
+     487,
+     493
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "txid = Hash.hash256(TBytes.serialize(tx)) i.e. SHA-256d of canonical raw bytes (Tx.txid in tx_bytes.bend line 300-301 is the same); records are indexed as SeenRaw{txid,n_outputs} with duplicate rejection.",
+    "limitations": "A list stands in for the hashmap (same lookup semantics, O(n) scan); duplicate txids reject DuplicateTxid."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "LAWS.bend",
+    "symbol": "bsv_plan_beef_graph_duplicate_rejected",
+    "lines": [
+     2265,
+     2267
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Closed law: repeating a record rejects DuplicateTxid; quantified txid-uniqueness laws at LAWS.bend 13443 onward.",
+    "limitations": "Statements inspected only; proofs not re-run here."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Raw bytes are re-serialized canonically from the parsed TransactionBytes; roundtrip equality is fixture-pinned (R011)."],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Raw bytes are re-serialized canonically from the parsed TransactionBytes; roundtrip equality is fixture-pinned (R011)."
+  ],
   "host_responsibilities": [],
-  "counterexample": {"description": "Two distinct raw encodings claiming one txid cannot both be indexed: computed txid (not claimed field) keys the index and duplicates reject; a record whose claimed prevout txid matches no computed txid rejects MissingDependency.", "status": "not_applicable"},
+  "counterexample": {
+   "description": "Two distinct raw encodings claiming one txid cannot both be indexed: computed txid (not claimed field) keys the index and duplicates reject; a record whose claimed prevout txid matches no computed txid rejects MissingDependency.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "Txids are always computed (never trusted from the wire), stored in a seen-index keyed by that txid, and duplicates are rejected; the list-as-map representation is semantically equivalent for lookup.",
-  "confidence": "MEDIUM", "risk": "Low-medium: canonical re-serialization dependence means any TxBytes serializer divergence would change txids; pinned by the 677-byte fixture.",
-  "recommended_verification": ["Keep txid fixture vectors (raw-mainnet-txid) and duplicate-record laws in gate."],
-  "related_brcs": [12],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low-medium: canonical re-serialization dependence means any TxBytes serializer divergence would change txids; pinned by the 677-byte fixture.",
+  "recommended_verification": [
+   "Keep txid fixture vectors (raw-mainnet-txid) and duplicate-record laws in gate."
+  ],
+  "related_brcs": [
+   12
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R014",
   "requirement": "Validation step 3 (BUMP branch): look up the BUMP by index, find the txid among level-0 leaves to get its block index, calculate the Merkle root from index, txid and BUMP data, and collect the root for the header service.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Validation Process, step 2.3", "lines": [178, 182]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Validation Process, step 2.3",
+   "lines": [
+    178,
+    182
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "IMPLEMENTED",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_validate.bend", "symbol": "bump_has_txid", "lines": [244, 251], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Attachment requires a marked level-0 leaf whose hash equals the computed txid (leaf_matches requires flag 2), then BumpValidate folds the compound path to a single root.", "limitations": "Root correctness w.r.t. BRC-74 is delegated to bump_validate; header binding is R015."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv.bend", "symbol": "spv_verify.bump", "lines": [641, 652], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "ValidateOk{block_height,tree_height,root} is bound to the view header at that height (or canonical entry), completing root calculation+lookup in Bend rather than a remote service.", "limitations": "Headers must be supplied by host (R015); in-range forged leaf without txid match rejects BumpMissingTxid before root use."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_validate.bend",
+    "symbol": "bump_has_txid",
+    "lines": [
+     244,
+     251
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Attachment requires a marked level-0 leaf whose hash equals the computed txid (leaf_matches requires flag 2), then BumpValidate folds the compound path to a single root.",
+    "limitations": "Root correctness w.r.t. BRC-74 is delegated to bump_validate; header binding is R015."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv.bend",
+    "symbol": "spv_verify.bump",
+    "lines": [
+     641,
+     652
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "ValidateOk{block_height,tree_height,root} is bound to the view header at that height (or canonical entry), completing root calculation+lookup in Bend rather than a remote service.",
+    "limitations": "Headers must be supplied by host (R015); in-range forged leaf without txid match rejects BumpMissingTxid before root use."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["BUMP leaves use BRC-74 offset/flag/hash encoding with flag 2 = txid."],
-  "host_responsibilities": ["Supply headers at BUMP heights (see R015)."],
-  "counterexample": {"description": "In-range bump carrying a forged leaf (v2_forged) rejects BumpMissingTxid even though the BUMP itself folds to a root; correct root at wrong height rejects at binding. Both distinguishing cases are fixture/law-covered.", "status": "not_applicable"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "BUMP leaves use BRC-74 offset/flag/hash encoding with flag 2 = txid."
+  ],
+  "host_responsibilities": [
+   "Supply headers at BUMP heights (see R015)."
+  ],
+  "counterexample": {
+   "description": "In-range bump carrying a forged leaf (v2_forged) rejects BumpMissingTxid even though the BUMP itself folds to a root; correct root at wrong height rejects at binding. Both distinguishing cases are fixture/law-covered.",
+   "status": "not_applicable"
+  },
   "verdict": "SATISFIED",
   "rationale": "BUMP-by-index lookup, marked-leaf txid membership, root folding and root collection/binding all occur, with membership checked against the computed txid rather than position claims.",
-  "confidence": "MEDIUM", "risk": "Low-medium: compound-path edge cases rest on BRC-74 validator (separate review).",
-  "recommended_verification": ["Retain forged-leaf, sibling-mismatch and wrong-height fixtures."],
-  "related_brcs": [74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low-medium: compound-path edge cases rest on BRC-74 validator (separate review).",
+  "recommended_verification": [
+   "Retain forged-leaf, sibling-mismatch and wrong-height fixtures."
+  ],
+  "related_brcs": [
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R015",
   "requirement": "Validation steps 2.3.4/3: collected roots go to the local header service/Pulse; if any root is not part of a header in the longest chain, the whole validation fails.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Validation Process, steps 2.3.4 and 3", "lines": [181, 190]},
-  "nature": ["HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Validation Process, steps 2.3.4 and 3",
+   "lines": [
+    181,
+    190
+   ]
+  },
+  "nature": [
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv.bend", "symbol": "check_anchor", "lines": [415, 445], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Anchor height must equal base_height and anchor id must equal the first header id; linkage and per-header PoW target are then checked and root bound at exact height; any failure is a hard Fail, and untrusted anchor yields GraphUntrustedAnchor which package/CLI map to non-success.", "limitations": "Bend checks the supplied chain's internal consistency and anchor binding, but longest/best-chain selection among competing supplied chains is the host adapter's contract (library.bend capability notes); CanonicalChainView enforces strictly increasing unique heights."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/spv-package/fixtures.jsonl", "symbol": "spv-header-work-rejected", "lines": [7, 7], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Insufficient-work header rejects; anchor-mismatch (line 6) and no-anchor (line 8) fixtures cover the other root-rejection modes.", "limitations": "Present; not executed in this audit."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv.bend",
+    "symbol": "check_anchor",
+    "lines": [
+     415,
+     445
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Anchor height must equal base_height and anchor id must equal the first header id; linkage and per-header PoW target are then checked and root bound at exact height; any failure is a hard Fail, and untrusted anchor yields GraphUntrustedAnchor which package/CLI map to non-success.",
+    "limitations": "Bend checks the supplied chain's internal consistency and anchor binding, but longest/best-chain selection among competing supplied chains is the host adapter's contract (library.bend capability notes); CanonicalChainView enforces strictly increasing unique heights."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/spv-package/fixtures.jsonl",
+    "symbol": "spv-header-work-rejected",
+    "lines": [
+     7,
+     7
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Insufficient-work header rejects; anchor-mismatch (line 6) and no-anchor (line 8) fixtures cover the other root-rejection modes.",
+    "limitations": "Present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Host header service is the longest-chain oracle; Bend treats its anchored snapshot as trusted input."],
-  "host_responsibilities": ["Establish that anchored headers are on the longest/best chain and supply a consistent snapshot.", "Fail the whole BEEF when any root is absent from the chain (Bend already fails the whole package on first such error)."],
-  "counterexample": {"description": "Two competing anchored snapshots with different roots at one height could each verify locally; Bend cannot choose between them, which is precisely the host longest-chain obligation - hypothetical residual, not a static contradiction.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "PARTIAL",
+   "library": "PARTIAL",
+   "cli": "PARTIAL",
+   "c": "PARTIAL",
+   "js": "PARTIAL",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [
+   "Host header service is the longest-chain oracle; Bend treats its anchored snapshot as trusted input."
+  ],
+  "host_responsibilities": [
+   "Establish that anchored headers are on the longest/best chain and supply a consistent snapshot.",
+   "Fail the whole BEEF when any root is absent from the chain (Bend already fails the whole package on first such error)."
+  ],
+  "counterexample": {
+   "description": "Two competing anchored snapshots with different roots at one height could each verify locally; Bend cannot choose between them, which is precisely the host longest-chain obligation - hypothetical residual, not a static contradiction.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "Whole-package failure on any unanchored/forged root and strict anchor/height/linkage/PoW binding implement the rejection rule; the longest-chain predicate itself is necessarily host-supplied and only partially constrained (canonical view uniqueness) in Bend.",
-  "confidence": "MEDIUM", "risk": "High residual concentrated in host header authenticity; this is the spec's own assumption (R002).",
-  "recommended_verification": ["Consumer/wallet integration tests with reorged-header sets at each surface; document anchor-vetting as a host MUST."],
-  "related_brcs": [9, 67, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "High residual concentrated in host header authenticity; this is the spec's own assumption (R002).",
+  "recommended_verification": [
+   "Consumer/wallet integration tests with reorged-header sets at each surface; document anchor-vetting as a host MUST."
+  ],
+  "related_brcs": [
+   9,
+   67,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R016",
   "requirement": "Validation steps 2.4/4: without a Merkle path, run local validation stopping at soonest failure - txid exists in memory marked valid, all scripts TRUE, sum in > sum out + fee - mark valid, and await the final transaction being marked valid.",
   "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Validation Process, steps 2.4 and 4", "lines": [183, 191]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Validation Process, steps 2.4 and 4",
+   "lines": [
+    183,
+    191
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE",
+   "HOST_DEPENDENT"
+  ],
   "implementation_status": "PARTIAL",
   "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/merkle/spv_package.bend", "symbol": "verify_unmined", "lines": [328, 333], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "NoBump records: finality, then validate_spend (checked sums, in>=out with fee in-out, max-money caps), caller fee floor, then per-input Script replay; first failure aborts the fold and only a fully folded prefix yields FullSpvVerified for the last record.", "limitations": "BumpAt records skip local script/fee validation by the spec's own marking rule (R014); graph layer alone marks structural/untrusted/agreement states that the package layer refuses to treat as valid."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/validate.bend", "symbol": "validate_spend", "lines": [437, 444], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Standard-mode conservation computes fee only after both capped sums pass; output>input rejects InsufficientFunds with no fee.", "limitations": "Fee==0 passes validate_spend (generic); strict > is added by receipt profile and caller minimum_tx_fee (BRC-67 R008)."}
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/merkle/spv_package.bend",
+    "symbol": "verify_unmined",
+    "lines": [
+     328,
+     333
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "NoBump records: finality, then validate_spend (checked sums, in>=out with fee in-out, max-money caps), caller fee floor, then per-input Script replay; first failure aborts the fold and only a fully folded prefix yields FullSpvVerified for the last record.",
+    "limitations": "BumpAt records skip local script/fee validation by the spec's own marking rule (R014); graph layer alone marks structural/untrusted/agreement states that the package layer refuses to treat as valid."
+   },
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/validate.bend",
+    "symbol": "validate_spend",
+    "lines": [
+     437,
+     444
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Standard-mode conservation computes fee only after both capped sums pass; output>input rejects InsufficientFunds with no fee.",
+    "limitations": "Fee==0 passes validate_spend (generic); strict > is added by receipt profile and caller minimum_tx_fee (BRC-67 R008)."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   }
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["'Marked valid' means earlier records passed graph anchoring plus, in the package, full local validation."],
-  "host_responsibilities": ["Supply finality context/policy when a local tx is non-final; otherwise MissingFinalityContext."],
-  "counterexample": {"description": "A NoBump child whose parent record failed anchoring cannot become valid because the fold aborts at the parent; a BUMP-marked parent with locally-invalid script is the scoped exception already noted, hence PARTIAL.", "status": "hypothetical"},
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "'Marked valid' means earlier records passed graph anchoring plus, in the package, full local validation."
+  ],
+  "host_responsibilities": [
+   "Supply finality context/policy when a local tx is non-final; otherwise MissingFinalityContext."
+  ],
+  "counterexample": {
+   "description": "A NoBump child whose parent record failed anchoring cannot become valid because the fold aborts at the parent; a BUMP-marked parent with locally-invalid script is the scoped exception already noted, hence PARTIAL.",
+   "status": "hypothetical"
+  },
   "verdict": "PARTIALLY_SATISFIED",
   "rationale": "Local validation order (exists-and-valid parent, scripts, in>out+fee with fee>=caller floor, stop-at-first-failure, final-record await) matches the process for unmined records; mined records follow the spec's separate marking branch, so read literally over all transactions the clause is only partially realized.",
-  "confidence": "MEDIUM", "risk": "Medium: same mined-record replay limitation as BRC-67 R003/R007.",
-  "recommended_verification": ["Keep script-invalid, fee-underflow and missing-parent fixtures; document the two marking branches at api level."],
-  "related_brcs": [67],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Medium: same mined-record replay limitation as BRC-67 R003/R007.",
+  "recommended_verification": [
+   "Keep script-invalid, fee-underflow and missing-parent fixtures; document the two marking branches at api level."
+  ],
+  "related_brcs": [
+   67
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R017",
   "requirement": "Exact-stream format: a well-formed BEEF consumes exactly its declared BUMPs and transactions; truncated records/counts and trailing extra bytes are malformed and must not be accepted.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Specification (field table, exact stream)", "lines": [61, 69]},
-  "nature": ["FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/transactions/beef_wire.bend", "symbol": "finish_beef", "lines": [437, 454], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "After the declared transactions, any remaining cursor bytes reject Trailing; cursor EOF in any record rejects Truncated; counts/indices reject NonMinimal/TooLong.", "limitations": "Trailing/truncation are strict at the checked parser; bump-index range remains a separate pass (R009)."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wire/fixtures.jsonl", "symbol": "beef-v1-trailing", "lines": [63, 63], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Trailing-byte, truncated-record (line 111) and bad-presence (line 61) fixtures pin exact-stream rejection.", "limitations": "Present; not executed in this audit."}
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Specification (field table, exact stream)",
+   "lines": [
+    61,
+    69
+   ]
+  },
+  "nature": [
+   "FORMALIZABLE"
   ],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Spec table implies one exact stream; BRC-62 does not spell out error taxonomy, so rejection (not specific error names) is the assessed property."],
+  "implementation_status": "IMPLEMENTED",
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "pkgs/transactions/beef_wire.bend",
+    "symbol": "finish_beef",
+    "lines": [
+     437,
+     454
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "After the declared transactions, any remaining cursor bytes reject Trailing; cursor EOF in any record rejects Truncated; counts/indices reject NonMinimal/TooLong.",
+    "limitations": "Trailing/truncation are strict at the checked parser; bump-index range remains a separate pass (R009)."
+   },
+   {
+    "classification": "TEST_PRESENT_UNCONFIRMED",
+    "path": "conformance/fixtures/wire/fixtures.jsonl",
+    "symbol": "beef-v1-trailing",
+    "lines": [
+     63,
+     63
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "Trailing-byte, truncated-record (line 111) and bad-presence (line 61) fixtures pin exact-stream rejection.",
+    "limitations": "Present; not executed in this audit."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/check.py",
+    "symbol": "BRC62_OK",
+    "lines": [
+     1,
+     742
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/check.py (BRC62_OK): verified pinned 0062.md SHA-256 and independent Python double-SHA256 root/linkage of published 677-byte block-814435 example; Wave-6 Track F compiled core (50 cases) + CLI (19 cases) BEEF suites (+ altered-expectation controls); offline CLI op=beef mode=graph and op=spv-spend mode=beef on V1 (14 requests + forbidden-want control); public C libbendbsv (34 cases incl. 131073-byte limits) and public JS @bendbsv/core (30 shared independent-oracle cases across verifySpv, verifySpvAtHeights, beefRequiredHeights, mergeBeef, beefSourceOutputs); unmodified bendbsv-wallet afea188 3-tx P2PKH spend chain + tampered-sig refusal; and distinguishing controls (control-c-beef-forward-ref, control-bend-bypass-beef-trailing, control-bend-bypass-beef-conflict).",
+    "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc62/proofs.py",
+    "symbol": "BRC62_PROOFS_OK",
+    "lines": [
+     1,
+     145
+    ],
+    "revision": "7b983fce66717c06a8a3d0f9014c944e4a66da6b",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed conformance/brc62/proofs.py on clean 7b983fc archive: PREFLIGHT PASSED (10 groups) across bsv_brc62_, w6f_beef_wire_, w6f_beef_ser_v1_, bsv_plan_beef_v1_, bsv_plan_beef_vout_, bsv_plan_proof_beef_, plus 4 type-correct mutations caught in pkgs/transactions/beef_wire.bend (bad version, bad presence flag, trailing bytes, out-of-range bump index).",
+    "limitations": "Targeted BRC-62 proof groups and mutation suite; full-corpus Lean --verdict is maintainer-owned."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "AVAILABLE"
+  },
+  "assumptions": [
+   "Spec table implies one exact stream; BRC-62 does not spell out error taxonomy, so rejection (not specific error names) is the assessed property."
+  ],
   "host_responsibilities": [],
-  "counterexample": {"description": "Appending one zero byte to the spec example rejects Trailing (brc62_trailing fixture); claiming more transactions than bytes rejects Truncated; claiming fewer leaves Trailing. No static contradiction found.", "status": "not_applicable"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Truncated and trailing-byte rejection is complete and fail-closed at the checked parser on Bend/library/consumer paths; partial only because the CLI graph lane rejects all V1 (R010) and bump-index range sits outside the syntax entry (R009).",
-  "confidence": "MEDIUM", "risk": "Low-medium: lax callers using unchecked/legacy parsers elsewhere could accept junk, but in-repo checked paths do not.",
-  "recommended_verification": ["Add V1 graph-lane dispatch; fold index-range check into the checked entry point."],
-  "related_brcs": [12, 74],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "counterexample": {
+   "description": "Appending one zero byte to the spec example rejects Trailing (brc62_trailing fixture); claiming more transactions than bytes rejects Truncated; claiming fewer leaves Trailing. No static contradiction found.",
+   "status": "not_applicable"
+  },
+  "verdict": "SATISFIED",
+  "rationale": "Exact-stream enforcement (Trailing on leftover bytes, Truncated on EOF, NonMinimal/TooLong on counts) and bump-index range checks execute across Bend, CLI mode=graph/spv-spend, C, JS, and wallet, backed by quantified laws bsv_brc62_v1_trailing_rejected and bsv_brc62_v1_check_bump_index_empty_rejected plus Bend-bypass controls.",
+  "confidence": "HIGH",
+  "risk": "Low-medium: lax callers using unchecked/legacy parsers elsewhere could accept junk, but in-repo checked paths do not.",
+  "recommended_verification": [
+   "Add V1 graph-lane dispatch; fold index-range check into the checked entry point."
+  ],
+  "related_brcs": [
+   12,
+   74
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58",
+   "bsv-av1e.53"
+  ]
  },
  {
   "brc": 62,
   "requirement_id": "BRC-0062-R018",
   "requirement": "Implementation intent: the format will be built into BUX first, thereafter common libraries such as bsv and go-bt for easy incorporation.",
   "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0062.md", "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c", "section": "Implementation (future intent)", "lines": [194, 196]},
-  "nature": ["NON_FORMAL"],
+  "source": {
+   "path": "ReferenceRepos/BRCs/transactions/0062.md",
+   "sha256": "bfd8343fdd46f5ac4e82837df474ad0bab58480dbf047cecdb8b44cec6d5029c",
+   "section": "Implementation (future intent)",
+   "lines": [
+    194,
+    196
+   ]
+  },
+  "nature": [
+   "NON_FORMAL"
+  ],
   "implementation_status": "UNKNOWN",
-  "evidence": [{"classification": "IMPLEMENTATION_INSPECTED", "path": "library.bend", "symbol": "BeefWire", "lines": [52, 54], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "This repo implements BEEF in Bend (BeefWire/BeefValidate/BeefOps/SpvPackage) with C/JS consumer bridge, not via BUX/bsv/go-bt.", "limitations": "Whether BUX/ts-stack/go-bt ecosystems adopted the format is external interoperability evidence, never normative for this audit."}],
-  "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": [], "host_responsibilities": [],
-  "counterexample": {"description": "Non-adoption by the named external libraries would not violate any format clause; recorded as unknown external intent, not a failure.", "status": "unknown"},
+  "evidence": [
+   {
+    "classification": "IMPLEMENTATION_INSPECTED",
+    "path": "library.bend",
+    "symbol": "BeefWire",
+    "lines": [
+     52,
+     54
+    ],
+    "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+    "execution_status": "source_inspection_only",
+    "scope": "This repo implements BEEF in Bend (BeefWire/BeefValidate/BeefOps/SpvPackage) with C/JS consumer bridge, not via BUX/bsv/go-bt.",
+    "limitations": "Whether BUX/ts-stack/go-bt ecosystems adopted the format is external interoperability evidence, never normative for this audit."
+   }
+  ],
+  "surfaces": {
+   "bend": "AVAILABLE",
+   "library": "AVAILABLE",
+   "cli": "AVAILABLE",
+   "c": "AVAILABLE",
+   "js": "AVAILABLE",
+   "native_wallet": "PARTIAL",
+   "js_wallet": "PARTIAL"
+  },
+  "assumptions": [],
+  "host_responsibilities": [],
+  "counterexample": {
+   "description": "Non-adoption by the named external libraries would not violate any format clause; recorded as unknown external intent, not a failure.",
+   "status": "unknown"
+  },
   "verdict": "JUSTIFIED_DEFERRAL",
   "rationale": "The closing paragraph is a non-formal rollout intention naming external projects; deferring ecosystem-adoption claims is justified, while this repo's own Bend/consumer implementation is assessed under R001-R017.",
-  "confidence": "HIGH", "risk": "Low protocol risk; interop risk if external libraries diverge is tracked via fixtures rather than this clause.",
-  "recommended_verification": ["Separate interop matrix (ts-stack vectors) from normative conformance claims."],
-  "related_brcs": [95, 96],
-  "beads": ["bsv-j64p", "bsv-j64p.58"]
+  "confidence": "HIGH",
+  "risk": "Low protocol risk; interop risk if external libraries diverge is tracked via fixtures rather than this clause.",
+  "recommended_verification": [
+   "Separate interop matrix (ts-stack vectors) from normative conformance claims."
+  ],
+  "related_brcs": [
+   95,
+   96
+  ],
+  "beads": [
+   "bsv-j64p",
+   "bsv-j64p.58"
+  ]
  }
 ]
