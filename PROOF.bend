@@ -12580,3 +12580,36 @@ def Laws.bsv_brc95_atomic_status_no_anchors_structural(any_agreement):
       {==}
     case False{}:
       {==}
+
+def Laws.bsv_brc67_script_invalid_rejected(failure, index):
+  {==}
+
+def Laws.bsv_brc67_script_budget_rejected(index):
+  {==}
+
+def Laws.bsv_brc67_unmined_fee_below_policy_rejected(tx, sources, policy, fee):
+  {==}
+
+def Laws.bsv_brc67_unmined_insufficient_value_rejected(tx, sources, policy):
+  {==}
+
+def Laws.bsv_brc67_receipt_untrusted_anchor_rejected(beef, policy, terms):
+  {==}
+
+def Laws.bsv_brc67_receipt_known_assumed_rejected(beef, policy, terms):
+  {==}
+
+def Laws.bsv_brc67_finality_unspecified_rejected(locktime):
+  {==}
+
+def Laws.bsv_brc67_finality_zero_locktime_always_final(inputs, context):
+  {==}
+
+def Laws.bsv_brc67_payment_empty_expectation_rejected(outputs):
+  {==}
+
+def Laws.bsv_brc67_payment_script_mismatch_rejected(index):
+  {==}
+
+def Laws.bsv_brc67_payment_amount_short_rejected(index):
+  {==}

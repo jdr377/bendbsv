@@ -18062,3 +18062,69 @@ law bsv_brc95_atomic_status_no_anchors_structural:
   # BRC-95 Validation Process step 3 (lines 58-60). Zero BUMP-anchored ancestors never yield AtomicVerified regardless of agreement presence.
   for any_agreement: Bool
   {AtomicBeef.atomic_status(False{}, 0n, any_agreement) == AtomicBeef.AtomicStructural{} : AtomicBeef.AtomicStatus}
+
+law bsv_brc67_script_invalid_rejected:
+  # BRC-67 Step 1 (lines 17, 28). Any Interpreter.Invalid terminal at any input index rejects with ScriptInvalid.
+  for failure: Interpreter.ScriptFailure
+  for index: U32
+  {SpvPackage.script_terminal(Interpreter.Invalid{failure}, index) == Fail{SpvPackage.ScriptInvalid{index, failure}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+law bsv_brc67_script_budget_rejected:
+  # BRC-67 Step 1 + local work cap. Any Interpreter.ResourceLimit terminal at any input index rejects with ScriptBudgetExceeded.
+  for index: U32
+  {SpvPackage.script_terminal(Interpreter.ResourceLimit{}, index) == Fail{SpvPackage.ScriptBudgetExceeded{index}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+law bsv_brc67_unmined_fee_below_policy_rejected:
+  # BRC-67 Step 2 (lines 19, 32-36). Any unmined transaction failing the caller minimum_tx_fee floor rejects with FeeBelowPolicy before Script replay.
+  for +tx: TBytes.TransactionBytes
+  for sources: +List<TValidate.SourceOutput>
+  for policy: SpvPackage.PackagePolicy
+  for fee: U64.U64
+  {SpvPackage.verify_unmined.fee(False{}, tx, sources, policy, fee) == Fail{SpvPackage.FeeBelowPolicy{}} : Result<&2, &2, SpvPackage.PackageError, U64.U64>}
+
+law bsv_brc67_unmined_insufficient_value_rejected:
+  # BRC-67 Step 2 (lines 19, 32-36). Any unmined transaction whose outputs exceed inputs rejects with InsufficientInputValue.
+  for tx: TBytes.TransactionBytes
+  for sources: +List<TValidate.SourceOutput>
+  for +policy: SpvPackage.PackagePolicy
+  {SpvPackage.verify_unmined.values(Fail{TValidate.InsufficientFunds{}}, tx, sources, policy) == Fail{SpvPackage.InsufficientInputValue{}} : Result<&2, &2, SpvPackage.PackageError, U64.U64>}
+
+law bsv_brc67_receipt_untrusted_anchor_rejected:
+  # BRC-67 Step 3 (lines 21, 40). Unanchored header views fail closed with UntrustedAnchor on the BRC-67 receipt path.
+  for beef: BeefWireS.BeefV2
+  for policy: SpvPackage.PackagePolicy
+  for terms: SpvPackage.PaymentTerms
+  {SpvPackage.verify_beef_receipt.status(GraphValidate.GraphUntrustedAnchor{}, beef, policy, terms) == Fail{SpvPackage.UntrustedAnchor{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.ReceiptResult>}
+
+law bsv_brc67_receipt_known_assumed_rejected:
+  # BRC-67 Step 3 (lines 21, 40). Caller-agreement txid-only ancestry cannot substitute for raw parents on the BRC-67 receipt path.
+  for beef: BeefWireS.BeefV2
+  for policy: SpvPackage.PackagePolicy
+  for terms: SpvPackage.PaymentTerms
+  {SpvPackage.verify_beef_receipt.status(GraphValidate.GraphKnownAssumed{}, beef, policy, terms) == Fail{SpvPackage.MissingParentOutput{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.ReceiptResult>}
+
+law bsv_brc67_finality_unspecified_rejected:
+  # BRC-67 Step 4 (lines 23, 49). Any non-final transaction without caller-supplied finality context rejects with MissingFinalityContext.
+  for locktime: U32
+  {SpvPackage.finality.gate(False{}, locktime, SpvPackage.UnspecifiedFinality{}) == Fail{SpvPackage.MissingFinalityContext{}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+law bsv_brc67_finality_zero_locktime_always_final:
+  # BRC-67 Step 4 (line 49). Default nLocktime == 0 is always final regardless of input sequences or finality context.
+  for inputs: +List<TBytes.TxInBytes>
+  for context: SpvPackage.Finality
+  {SpvPackage.check_finality(0, inputs, context) == Done{Unit{}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+law bsv_brc67_payment_empty_expectation_rejected:
+  # BRC-67 R013 / BRC-9 step 12 boundary. Empty expected-output list rejects with EmptyPaymentExpectation on every subject output list.
+  for outputs: +List<TBytes.TxOutBytes>
+  {SpvPackage.verify_payment_outputs(outputs, Nil{}) == Fail{SpvPackage.EmptyPaymentExpectation{}} : Result<&2, &2, SpvPackage.PackageError, Unit>}
+
+law bsv_brc67_payment_script_mismatch_rejected:
+  # BRC-67 R013 / BRC-9 step 12 boundary. Missing expected locking script rejects with PaymentScriptMismatch at the failing expected index.
+  for index: U32
+  {SpvPackage.verify_payment_one.res(SpvPackage.MatchAbsent{}, index) == Fail{SpvPackage.PaymentScriptMismatch{index}} : Result<&2, &2, SpvPackage.PackageError, +List<TBytes.TxOutBytes>>}
+
+law bsv_brc67_payment_amount_short_rejected:
+  # BRC-67 R013 / BRC-9 step 12 boundary. Matching locking script with insufficient satoshis rejects with PaymentAmountShort at the failing expected index.
+  for index: U32
+  {SpvPackage.verify_payment_one.res(SpvPackage.MatchShort{}, index) == Fail{SpvPackage.PaymentAmountShort{index}} : Result<&2, &2, SpvPackage.PackageError, +List<TBytes.TxOutBytes>>}
