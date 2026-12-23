@@ -12506,3 +12506,43 @@ def Laws.bsv_brc74_combine_root_mismatch_rejected(a, b, root):
 
 def Laws.bsv_brc74_combine_mark_upgrade(off, h):
   BumpOpsProofs.merge_leaves_mark_upgrade(off, h)
+
+def Laws.bsv_brc62_v1_bad_version_rejected(value, rest):
+  {==}
+
+def Laws.bsv_brc62_v1_presence_zero_no_bump(tx, rest):
+  {==}
+
+def Laws.bsv_brc62_v1_bad_presence_flag_2(tx, rest):
+  {==}
+
+def Laws.bsv_brc62_v1_bad_presence_flag_ff(tx, rest):
+  {==}
+
+def Laws.bsv_brc62_v1_trailing_rejected(rest, bumps, txs):
+  {==}
+
+def Laws.bsv_brc62_v1_count_gate_overflow_rejected():
+  {==}
+
+def Laws.bsv_brc62_v1_serialize_gate_propagates(beef, e):
+  {==}
+
+def Laws.bsv_brc62_v1_serialize_checked_propagates(beef, e):
+  {==}
+
+def Laws.bsv_brc62_v1_check_bump_index_empty_rejected(tx, idx):
+  match idx:
+    case 0n:
+      {==}
+    case 1n+_:
+      {==}
+
+def Laws.w6f_beef_wire_list_eq_refl(xs):
+  match xs:
+    case Nil{}:
+      {==}
+    case +h <> +t:
+      %Equal.sym(Bool, U32.is_eq(h, h), True{}, Laws.bsv_plan_proof_u32_is_eq_refl(h)) :
+        {BeefWireS.list_eq(t, t, _) == True{} : Bool}
+      Laws.w6f_beef_wire_list_eq_refl(t)

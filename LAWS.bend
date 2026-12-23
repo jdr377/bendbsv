@@ -17948,3 +17948,61 @@ law bsv_brc74_combine_mark_upgrade:
   for +off: U64.U64
   for +h: +List<U32>
   {BumpOps.merge_leaves([BumpWire.Leaf{off, 0, h}], [BumpWire.Leaf{off, 2, h}], Nil{}) == Done{[BumpWire.Leaf{off, 2, h}]} : Result<&2, &2, BumpOps.BumpOpsError, +List<BumpWire.Leaf>>}
+
+law bsv_brc62_v1_bad_version_rejected:
+  # BRC-62 Specification (line 59). Any 4-byte version word other than 4022206465 (0100BEEF LE) rejects with BadVersion.
+  for value: U32
+  for +rest: Cursor.Cursor
+  {BeefWireS.parse_beef.version_check(value, rest, False{}) == Fail{BeefWireS.BadVersion{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV1>}
+
+law bsv_brc62_v1_presence_zero_no_bump:
+  # BRC-62 Specification table (line 67). Presence byte 0x00 attaches NoBump and consumes no index bytes.
+  for +tx: TBytes.TransactionBytes
+  for +rest: Cursor.Cursor
+  {BeefWireS.presence.flag(tx, rest, 0) == Done{BeefWireS.TxRecordOut{BeefWireS.BeefTxBytes{tx, BeefWireS.NoBump{}}, rest}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.TxRecordOut>}
+
+law bsv_brc62_v1_bad_presence_flag_2:
+  # BRC-62 Specification table (line 67). Presence byte 0x02 is outside 0x00/0x01 and rejects with BadPresenceFlag.
+  for +tx: TBytes.TransactionBytes
+  for +rest: Cursor.Cursor
+  {BeefWireS.presence.flag(tx, rest, 2) == Fail{BeefWireS.BadPresenceFlag{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.TxRecordOut>}
+
+law bsv_brc62_v1_bad_presence_flag_ff:
+  # BRC-62 Specification table (line 67). Presence byte 0xFF is outside 0x00/0x01 and rejects with BadPresenceFlag.
+  for +tx: TBytes.TransactionBytes
+  for +rest: Cursor.Cursor
+  {BeefWireS.presence.flag(tx, rest, 255) == Fail{BeefWireS.BadPresenceFlag{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.TxRecordOut>}
+
+law bsv_brc62_v1_trailing_rejected:
+  # BRC-62 exact-stream framing. Any unconsumed bytes after the final transaction record reject with Trailing.
+  for +rest: Cursor.Cursor
+  for +bumps: +List<BumpWire.Bump>
+  for +txs: +List<BeefWireS.BeefTxBytes>
+  {BeefWireS.done_beef(rest, bumps, txs, False{}) == Fail{BeefWireS.Trailing{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV1>}
+
+law bsv_brc62_v1_count_gate_overflow_rejected:
+  # BRC-62 local serializer count cap. Any count exceeding U32 fails count_gate with TooLong.
+  {BeefWireS.count_gate(False{}) == Fail{BeefWireS.TooLong{}} : Result<&2, &2, BeefWireS.BeefWireError, Unit>}
+
+law bsv_brc62_v1_serialize_gate_propagates:
+  # BRC-62 checked V1 serializer. Any count-gate error propagates before emitting bytes.
+  for +beef: BeefWireS.BeefV1
+  for +e: BeefWireS.BeefWireError
+  {BeefWireS.serialize_v1.gate(beef, Fail{e}) == Fail{e} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+law bsv_brc62_v1_serialize_checked_propagates:
+  # BRC-62 checked V1 serializer. Any bump-index check error propagates before emitting bytes.
+  for +beef: BeefWireS.BeefV1
+  for +e: BeefWireS.BeefWireError
+  {BeefWireS.serialize_v1.checked(beef, Fail{e}) == Fail{e} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+law bsv_brc62_v1_check_bump_index_empty_rejected:
+  # BRC-62 Specification (lines 67-68). A BumpAt index into an empty BUMP array rejects with BadBumpIndex for every tx and index.
+  for +tx: TBytes.TransactionBytes
+  for idx: Nat
+  {BeefWireS.check_bump_indices(BeefWireS.BeefV1{Nil{}, [BeefWireS.BeefTxBytes{tx, BeefWireS.BumpAt{idx}}]}) == Fail{BeefWireS.BadBumpIndex{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV1>}
+
+law w6f_beef_wire_list_eq_refl:
+  # BRC-62 supporting lemma. BEEF wire byte-list equality is reflexive for every list of bytes.
+  for +xs: +List<U32>
+  {BeefWireS.list_eq(xs, xs, True{}) == True{} : Bool}
