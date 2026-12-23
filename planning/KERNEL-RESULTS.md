@@ -547,3 +547,18 @@ After completing all remaining protocol hardening beads, closing `bsv-plan-catal
   - **Group verdicts and cost:** `135/135` groups exited `0` with `ALL PROOFS CHECK`, `0` failures, `0` watchdog kills, **`0 KiB` swap**, peak group RSS **`8,483,664 KiB`** (`group_134_proof.bend`), and **`5,695.8 s`** (`94.9 m`) total group wall time. Slowest five groups: `group_15` (`691.90 s`), `group_29` (`451.02 s`), `group_23` (`369.30 s`), `group_134` (`236.46 s`), and `group_14` (`225.24 s`).
   - **Raw run directory:** `.scratch/kernel-verdict/20261207-045521-5147983e/`.
   - **Scope note:** This verdict verifies all 2,807 canonical Bend laws and their stated premises under the 1.6B-fuel BendTT Lean 4.34.0 kernel; whole-BRC `kernel_checked` flags in `planning/capabilities.json` remain `false` by policy (`AGENTS.md` §6; `scripts/capabilities.py`).
+
+### Post-BRC-42/43/44 fresh gate and 1.6B kernel checkpoint (`0e6842e`, 23 December 2026)
+
+On clean `main` at `0e6842e5702e43bdef505a82316493f2e70b62b7` (`source_status: []`, **148 groups / 3,105 canonical laws**, Bend 2.0.41 and Lean 4.34.0):
+
+- **Integrated fresh gate (`pwsh -NoProfile -File scripts/verify.ps1 -FreshProofs --ProofsFirst`):** exited `0` with `=== SUCCESS: All proofs, modules and fixtures pass verification! ===` across all **148/148 groups (3,105 laws)**, all modules, and all retained conformance suites.
+- **Full 1.6B BendTT kernel run (`pwsh -NoProfile -File scripts/kernel_check.ps1 -Fuel 1600000000`):** exited `1` with **127/148 groups passing** (`ALL PROOFS CHECK`), zero proof/soundness rejections, **0 KiB swap**, peak passing group RSS **`4,771,152 KiB`**, and **`5,519.5 s`** total group wall time.
+  - **Kernel and controls:** Rebuilt BendTT 1.6B binary (`source_sha256` `66E50D1321E5B4198FF542432A6F8C51747B0BA083BE64A6BC0DD9FEE09E14AB`, `binary_sha256` `8E2710800ABB7E11F9A70487F4F6E84195744C16F9D887825CE358DEF2968CA4`, build `78.00 s`). All four controls returned their required outcomes (`positive` exit `0` in `0.26 s`, `false-equality` exit `1` in `0.26 s`, `direct-kernel-positive` exit `0` in `0.07 s`, `direct-kernel-false-equality` exit `1` in `0.10 s`).
+  - **Canonical import closures:** `LAWS.bend` file SHA-256 `4a2507e667281143238c5a15ba442488ab292e4ad84bdd6112c6133e855fdb69` (set `487758d0303e0723b053dc9406850d03f477ef7dd9ef9d5f807f28b9e9577985`); `PROOF.bend` file SHA-256 `ab59288b2d667f0b0ad1d2ff68f7d8241ef3cd913efac71469f26db5a8dc78f5` (set `9402ab67c6ce90fab1d0526cff380797f149f7e82478b71247b122b83bee28d0`).
+  - **BRC-42 / BRC-43 / BRC-44 kernel status:** Every quantified BRC-42, BRC-43, and BRC-44 group passed `--verdict`, including `group_147_proof.bend` (`bsv_bkds_*`, all 10 `bsv_brc43_*`, and all 9 `bsv_brc44_*` laws: `ALL PROOFS CHECK` in `17.3 s`, `1,671,568 KiB` RSS, `0` swap) and groups `17, 18, 32, 34, 113, 139, 140, 142, 143, 146`.
+  - **21 non-passing groups (resource/stack/fuel limits only; 0 proof failures):**
+    - **18 groups** (`42, 43, 46, 47, 48, 51, 65, 66, 67, 68, 69, 70, 73, 74, 104, 109, 119, 120`): Bun/JavaScriptCore host `48 MiB` stack overflow (`JSC_maxPerThreadStackUsage=50331648`) during Bend's JS translation pass before BendTT ran (~18–21 s each).
+    - **2 groups** (`71`, `141`): BendTT `out of fuel` at 1.6B on `bsv_w6b_brc167_chirp_uri_bad_checksum` (`group_71`) and `bsv_av1e_brc100_zero_unlock_length` (`group_141`).
+    - **1 group** (`137`): stopped cleanly by `run_bounded.py` RSS cap (`rc=123`, `14,037,680 KiB` RSS, `0` swap).
+  - **Raw run directory:** `.scratch/kernel-verdict/20261223-120518-49232783/`. Full-corpus kernel qualification remains open until the 21 resource/stack/fuel blockers are resolved.
