@@ -119,22 +119,26 @@ const anchorId1000 = hash256(header1000);
 const anchorId1001 = hash256(header1001);
 
 const spvOk = core.verifySpv(minedBeef, {
+  mode: 'beef',
   baseHeight: BigInt(walletFixture.block_height),
-  anchorHeight: BigInt(walletFixture.block_height),
-  anchorId: anchorId1000,
+  anchor: { height: BigInt(walletFixture.block_height), id: anchorId1000 },
   headers: [header1000],
-  minimumTxFee: 0n,
+  flags: 29,
+  scriptWork: 200,
+  minimumFee: 0n,
 });
 assert.equal(spvOk.status, 'ok', 'wallet SPV verifies BUMP-anchored mined BEEF');
 assert.equal(hex(spvOk.txid), walletFixture.txid_hex, 'wallet SPV returns mined txid');
 
 // Negative wallet SPV controls: wrong block height anchor & tampered BUMP
 const spvWrongBlock = core.verifySpv(minedBeef, {
+  mode: 'beef',
   baseHeight: BigInt(walletFixture.block_height + 1),
-  anchorHeight: BigInt(walletFixture.block_height + 1),
-  anchorId: anchorId1001,
+  anchor: { height: BigInt(walletFixture.block_height + 1), id: anchorId1001 },
   headers: [header1001],
-  minimumTxFee: 0n,
+  flags: 29,
+  scriptWork: 200,
+  minimumFee: 0n,
 });
 assert.notEqual(spvWrongBlock.status, 'ok', 'wallet SPV rejects absent height');
 
@@ -142,11 +146,13 @@ const badBump = Buffer.from(merged.bump);
 badBump[badBump.length - 1] ^= 0xff;
 const badBeef = buildMinedBeef({ rawTx, bumpBytes: badBump });
 const spvCorrupt = core.verifySpv(badBeef, {
+  mode: 'beef',
   baseHeight: BigInt(walletFixture.block_height),
-  anchorHeight: BigInt(walletFixture.block_height),
-  anchorId: anchorId1000,
+  anchor: { height: BigInt(walletFixture.block_height), id: anchorId1000 },
   headers: [header1000],
-  minimumTxFee: 0n,
+  flags: 29,
+  scriptWork: 200,
+  minimumFee: 0n,
 });
 assert.notEqual(spvCorrupt.status, 'ok', 'wallet SPV rejects corrupted BUMP');
 console.log('PASS wallet-bump-spv');

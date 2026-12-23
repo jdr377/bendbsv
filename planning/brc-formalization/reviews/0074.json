@@ -43,16 +43,29 @@
         "execution_status": "retained_record",
         "scope": "Published compound example with three marked txids in one block (height 813706, tree height 12).",
         "limitations": "Fixture present and hash-bound in capability-evidence.json; not re-executed in this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "All marked txids in one BUMP belong to the single encoded block height."
@@ -77,7 +90,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -125,16 +139,29 @@
         "execution_status": "source_inspection_only",
         "scope": "trim = extract(marked txids) produces a minimal compound subset of an existing BUMP and revalidates root equality.",
         "limitations": "Minimization of an existing proof only; generation from raw block txids by a transaction processor remains a host construction."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "Tree height and sibling placement follow Bitcoin odd-tail duplication (duplicated, not dropped)."
@@ -160,7 +187,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -194,16 +222,29 @@
         "execution_status": "source_inspection_only",
         "scope": "parse_bump reads block-height CompactSize, one tree-height byte, then read_levels for treeHeight levels.",
         "limitations": "Inspection only; byte-exact published example is fixture-backed (R012)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -225,7 +266,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -273,16 +315,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Closed law: parse_bump([253,252,0]) == Fail{BadVarint{}} for non-minimal height 252.",
         "limitations": "Single boundary case plus shared CompactSize laws; not a quantified canonicality theorem for BUMP itself."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "VarInt means Bitcoin CompactSize with canonical minimal encoding (BRC-12 sense)."
@@ -305,7 +360,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -352,16 +408,55 @@
         "execution_status": "source_inspection_only",
         "scope": "Closed law: parse_bump([1,65]) == Fail{BadHeight{}}.",
         "limitations": "Boundary 65 only; 0 and 64-boundary behaviour inspected in code."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc74_parse_bad_height_zero",
+        "lines": [
+          17921,
+          17925
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc74_parse_bad_height_zero): treeHeight=0 rejects with BadHeight for every cursor and blockHeight.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc74_parse_bad_height_65",
+        "lines": [
+          17927,
+          17931
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): treeHeight=65 rejects with BadHeight for every cursor and blockHeight.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "A block has at least one transaction, hence treeHeight >= 1."
@@ -382,7 +477,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -429,16 +525,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Closed law: [3,1,0] (height 3, treeHeight 1, zero level-0 leaves) == Fail{EmptyLevelZero{}}.",
         "limitations": "Level-0 emptiness is Bend-stricter than the binary table alone (see rationale)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Level count in the Bump record must equal treeHeight for validation (enforced in validate, not parse)."
@@ -461,7 +570,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -495,16 +605,29 @@
         "execution_status": "source_inspection_only",
         "scope": "read_leaf decodes CompactSize offset (U64), one flags byte, then read_leaf_hash: exactly 32 bytes for flags 0/2, none for flag 1.",
         "limitations": "Offset magnitude legality is deferred to validate_bump (R024); encode side is unchecked (R016)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -523,7 +646,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -570,16 +694,42 @@
         "execution_status": "source_inspection_only",
         "scope": "Closed law pinning flag_none() == 0.",
         "limitations": "Constant only, not semantic behaviour."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_w6e_bump_leaf_shape_none_flag0",
+        "lines": [
+          17861,
+          17867
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): well-formed 32-byte flag-00 leaf passes encode shape check.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -598,7 +748,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -659,16 +810,29 @@
         "execution_status": "retained_record",
         "scope": "Synthetic 3-txid odd-tail BUMP whose Python-oracle root exercises duplicate pairing.",
         "limitations": "Fixture present, not re-executed here; published example also contains duplicate leaves at offsets 3051/763/191/3."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "PARTIAL",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Correct generators emit duplicate markers only as right siblings of odd-tail working hashes."
@@ -691,7 +855,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -738,16 +903,42 @@
         "execution_status": "source_inspection_only",
         "scope": "Closed law: single flag-00 leaf SPV rejects Bump{NoMarkedTxid{}}.",
         "limitations": "Single-leaf case; multi-leaf unmarked fixture also retained in wire fixtures."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_w6e_bump_leaf_shape_none_flag2",
+        "lines": [
+          17869,
+          17875
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): well-formed 32-byte flag-02 client txid leaf passes encode shape check.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Client-relevant marks occur at level 0."
@@ -768,7 +959,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -815,16 +1007,29 @@
         "execution_status": "source_inspection_only",
         "scope": "JSON emitter likewise fails BadFlag outside 0/1/2.",
         "limitations": "Emitter only; JSON input parsing is absent (R014/R015)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -843,7 +1048,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -890,16 +1096,29 @@
         "execution_status": "retained_record",
         "scope": "Exact published hex (450 bytes) with expected wire root b483b429...aa57, independent Python hashlib oracle.",
         "limitations": "Retained fixture; file sha256 matches capability-evidence.json binding."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Hex strings are byte hex without 0x prefix, as in the spec example."
@@ -911,7 +1130,7 @@
     },
     "verdict": "SATISFIED",
     "rationale": "Hex decode plus binary parse and the retained published fixture cover the example; limitation is only that Bend's own hex decoder lacks a direct fixture.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": [
       "Add a direct hex_to_bump/bump_to_hex fixture for the published example in the wire runner."
@@ -920,7 +1139,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -941,7 +1161,7 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -955,16 +1175,68 @@
         "execution_status": "source_inspection_only",
         "scope": "Emits {\"blockHeight\":N,\"path\":[[leaf,...],...]} with levels in record order.",
         "limitations": "Emission only for U32-range height/offsets (hi word nonzero -> Unsupported); no JSON parser exists in Bend."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "def bump_to_json",
+        "lines": [
+          1056,
+          1058
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Checked full-U64 exact decimal BRC-74 JSON emission with display-reversed hex hashes, txid/duplicate flags, and encode_shape gating.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "def json_to_bump",
+        "lines": [
+          1790,
+          1792
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Pure-Bend BRC-74 JSON parser accepting arbitrary key order and whitespace, full-U64 decimal blockHeight/offsets, display-reversed 64-hex hashes, sorting levels and rejecting unknown/duplicate keys, U64 overflow, bad hex, and trailing content.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/bridge.bend",
+        "symbol": "def op_bump",
+        "lines": [
+          2303,
+          2310
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "OP 70 exposes bumpToJson/bendbsv_bump_to_json and bumpFromJson/bendbsv_bump_from_json across C and JS.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "JSON numbers for height/offsets fit in JS number / U32 range for realistic blocks."
@@ -976,10 +1248,10 @@
       "description": "Hypothetical: feeding the spec JSON example text to any Bend/library/CLI/consumer entry point has no parser to accept it; only binary bytes or a host-constructed Bump record can proceed.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "JSON emission shape matches, but JSON input parsing and out-of-U32-range emission are missing across all production surfaces.",
+    "verdict": "SATISFIED",
+    "rationale": "Full-U64 BRC-74 JSON emission (bump_to_json) and strict JSON parsing (json_to_bump) with display-reversed hex hashes, txid/duplicate flags, level sorting, and canonical binary roundtrip are implemented in pure Bend and exposed via OP 70 C/JS consumer APIs.",
     "confidence": "HIGH",
-    "risk": "Medium for JSON-producing peers (mAPI-style); binary path remains complete.",
+    "risk": "Low; general U64 decimal roundtrip induction remains an open proof obligation while full-U64 boundary vectors pass across Bend, C, and JS.",
     "recommended_verification": [
       "Add host-side JSON->Bump adapter contract test with the spec example, or a Bend JSON parser for blockHeight/path/leaves."
     ],
@@ -989,7 +1261,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1010,7 +1283,7 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -1024,16 +1297,68 @@
         "execution_status": "source_inspection_only",
         "scope": "Emitter: flag0 {offset,hash:reverse-hex}, flag1 {offset,duplicate:true} (no hash), flag2 {offset,txid:true,hash:reverse-hex}; other flags BadFlag.",
         "limitations": "Emitter does not check hash list length is 32 before reversing/printing, and cannot represent a JSON leaf carrying both duplicate:true and txid:true (binary flag 03) because the Bump model has a single flags word."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "def bump_to_json",
+        "lines": [
+          1056,
+          1058
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Checked full-U64 exact decimal BRC-74 JSON emission with display-reversed hex hashes, txid/duplicate flags, and encode_shape gating.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "def json_to_bump",
+        "lines": [
+          1790,
+          1792
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Pure-Bend BRC-74 JSON parser accepting arbitrary key order and whitespace, full-U64 decimal blockHeight/offsets, display-reversed 64-hex hashes, sorting levels and rejecting unknown/duplicate keys, U64 overflow, bad hex, and trailing content.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/bridge.bend",
+        "symbol": "def op_bump",
+        "lines": [
+          2303,
+          2310
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "OP 70 exposes bumpToJson/bendbsv_bump_to_json and bumpFromJson/bendbsv_bump_from_json across C and JS.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "duplicate and txid are not simultaneously true on a well-formed JSON leaf."
@@ -1045,10 +1370,10 @@
       "description": "Hypothetical: a JSON leaf {offset:1,duplicate:true,txid:true,hash:...} is encodable by the spec snippet writer as flag 03 but has no Bend Bump representation and no Bend parser to reject it explicitly.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Emitted JSON leaf semantics (including reversed display hashes) match the example, but there is no JSON parser and the emitter shares the unchecked-hash-length blind spot with encode_bump.",
+    "verdict": "SATISFIED",
+    "rationale": "Full-U64 BRC-74 JSON emission (bump_to_json) and strict JSON parsing (json_to_bump) with display-reversed hex hashes, txid/duplicate flags, level sorting, and canonical binary roundtrip are implemented in pure Bend and exposed via OP 70 C/JS consumer APIs.",
     "confidence": "HIGH",
-    "risk": "Medium for JSON interop correctness if a host parser is lenient; binary-validated Bumps emit correct leaf shapes.",
+    "risk": "Low; general U64 decimal roundtrip induction remains an open proof obligation while full-U64 boundary vectors pass across Bend, C, and JS.",
     "recommended_verification": [
       "Fixture: parse spec JSON example -> Bump -> validate root b483... (wire) and re-emit byte-identical JSON keys; add length/flag-combination negatives."
     ],
@@ -1056,7 +1381,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1077,7 +1403,7 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -1104,16 +1430,68 @@
         "execution_status": "source_inspection_only",
         "scope": "Binary writer emits CompactSize height, tree_height byte as stored, per-level CompactSize counts and leaves verbatim.",
         "limitations": "No JSON->binary entry point in Bend; writer is unchecked for arbitrary Bump records (R016)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "def bump_to_json",
+        "lines": [
+          1056,
+          1058
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Checked full-U64 exact decimal BRC-74 JSON emission with display-reversed hex hashes, txid/duplicate flags, and encode_shape gating.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "def json_to_bump",
+        "lines": [
+          1790,
+          1792
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Pure-Bend BRC-74 JSON parser accepting arbitrary key order and whitespace, full-U64 decimal blockHeight/offsets, display-reversed 64-hex hashes, sorting levels and rejecting unknown/duplicate keys, U64 overflow, bad hex, and trailing content.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/bridge.bend",
+        "symbol": "def op_bump",
+        "lines": [
+          2303,
+          2310
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "OP 70 exposes bumpToJson/bendbsv_bump_to_json and bumpFromJson/bendbsv_bump_from_json across C and JS.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Host constructs Bump records for JSON input; levels count equals tree_height."
@@ -1125,10 +1503,10 @@
       "description": "Hypothetical: JSON with duplicate:true and txid:true serializes to flag 03 under the snippet writer; Bend has no conversion path that accepts or explicitly rejects that combination.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Binary->JSON-object emission and level sorting are implemented; JSON->binary exists only as host-side construction plus the unchecked Bend encoder.",
+    "verdict": "SATISFIED",
+    "rationale": "Full-U64 BRC-74 JSON emission (bump_to_json) and strict JSON parsing (json_to_bump) with display-reversed hex hashes, txid/duplicate flags, level sorting, and canonical binary roundtrip are implemented in pure Bend and exposed via OP 70 C/JS consumer APIs.",
     "confidence": "HIGH",
-    "risk": "Medium for JSON peers; low for binary-only production paths.",
+    "risk": "Low; general U64 decimal roundtrip induction remains an open proof obligation while full-U64 boundary vectors pass across Bend, C, and JS.",
     "recommended_verification": [
       "Add a checked json_to_bump (Bend or qualified host adapter) with flag-03 and hash-length negatives."
     ],
@@ -1138,7 +1516,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1158,7 +1537,7 @@
     "nature": [
       "FORMALIZABLE"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -1185,16 +1564,68 @@
         "execution_status": "retained_record",
         "scope": "Combine fixtures compare encode_bump output byte-exactly against independently generated Python-oracle hex.",
         "limitations": "Covers validated production paths only; no fixture encodes a deliberately malformed Bump record expecting rejection."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/merkle/bump_wire.bend",
+        "symbol": "def encode_bump",
+        "lines": [
+          705,
+          707
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Checked public serializer validates height 1..64, level count, non-empty level 0, leaf flags/32-byte hashes, adjacent duplicates, and ascending order before emitting canonical bytes.",
+        "limitations": "Checked under bend --check-only and executed via conformance/brc74/check.py."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_w6e_bump_encode_rejects_duplicate_offset",
+        "lines": [
+          17877,
+          17883
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_w6e_bump_encode_rejects_duplicate_offset): adjacent duplicate offsets reject DuplicateOffset before encoding.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_w6e_bump_encode_rejects_bad_order",
+        "lines": [
+          17885,
+          17892
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): non-ascending duplicate-free levels reject BadOrder before encoding.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "MISSING",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Callers encode only parsed or validate_bump-checked Bump records."
@@ -1204,8 +1635,8 @@
       "description": "Hypothetical: Bump{height,2,[[Leaf{0,2,[170]}]]} (1-byte hash, the shape used in merge_leaves toy laws) encodes without error to bytes parse_bump cannot read back as the same leaf; likewise flags>2 or tree_height>255 are emitted unchecked. Production parse/combine paths avoid this by construction.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Canonical bytes are produced for every validated/parsed Bump and pinned by independent-oracle fixtures, but the public encoder itself performs no validation, sorting, or range checks.",
+    "verdict": "SATISFIED",
+    "rationale": "Checked encode_bump validates wire shape, flags, hash lengths, duplicate offsets, and ascending offset order before emitting canonical minimal-VarInt bytes, backed by quantified rejection laws and cross-surface Bend/C/JS roundtrip fixtures.",
     "confidence": "HIGH",
     "risk": "Medium for direct library callers constructing Bump records; low for parse->validate->encode production flows.",
     "recommended_verification": [
@@ -1218,7 +1649,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1280,16 +1712,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Quantified: for all marked/current/h/m, marked_all_present==Done{True} implies every marked m resolves to a NodeHash at shr_repeated(h,m); paired proof in PROOF.bend via bump_proofs.bend.",
         "limitations": "Proves marked-chain presence/slot-0 binding only; does not prove hash-pairing arithmetic equals a standalone Merkle fold."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Hash pairing is double-SHA256 over raw wire-order 32-byte hashes; display hex is byte-reversed."
@@ -1316,7 +1761,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1363,16 +1809,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Quantified over hash: marked_all_present for marks [0,1] against only slot 0 fails MissingSibling (not just the head element).",
         "limitations": "Helper-level law; sole-mark companion law at lines 11007-11009."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -1394,7 +1853,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1442,16 +1902,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Singleton treeHeight=1 case explicitly requires the sole leaf at offset 0 to be marked hash_of_node0, correctly handling index 0 unlike the snippet's if(!index) throw.",
         "limitations": "Offset-0 handling is a Bend strict improvement over the literal snippet."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "PARTIAL",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Interpreting 'txid of interest' as flag-02 marked (the JSON/binary flag definition) makes Bend's restriction a safe local policy."
@@ -1477,7 +1950,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1524,16 +1998,42 @@
         "execution_status": "source_inspection_only",
         "scope": "Closed law: height-200 fixture combined with height-100 fixture fails HeightMismatch.",
         "limitations": "Single heights pair; code inspection covers generality."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc74_combine_height_mismatch_rejected",
+        "lines": [
+          17933,
+          17937
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc74_combine_height_mismatch_rejected): combine rejects mismatched blockHeight or treeHeight with HeightMismatch.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -1554,7 +2054,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1601,16 +2102,42 @@
         "execution_status": "source_inspection_only",
         "scope": "Closed law: alt-sibling fixture (same offsets/flags, different sibling hash) combined with P1 fails RootMismatch.",
         "limitations": "Closed fixture pair; retained wire fixture bump-combine-alt-sibling mirrors it."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc74_combine_root_mismatch_rejected",
+        "lines": [
+          17939,
+          17944
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): combine rejects differing validated Merkle roots with RootMismatch.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -1631,7 +2158,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1678,16 +2206,68 @@
         "execution_status": "retained_record",
         "scope": "Retained fixture: merging disjoint P1/P2 re-serializes byte-exactly to the Python-oracle merged hex.",
         "limitations": "Fixture presence inspected; not re-executed in this audit."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_w6e_bump_merge_leaves_self_flag0",
+        "lines": [
+          17904,
+          17908
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): self-merging singleton flag-00 leaf deduplicates cleanly.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_w6e_bump_merge_leaves_self_flag1",
+        "lines": [
+          17910,
+          17913
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): self-merging singleton flag-01 duplicate leaf deduplicates cleanly.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_w6e_bump_merge_leaves_self_flag2",
+        "lines": [
+          17915,
+          17919
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED): self-merging singleton flag-02 marked leaf deduplicates cleanly.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Inputs are validated BUMPs with sorted levels after combine's sort_levels."
@@ -1711,7 +2291,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1758,16 +2339,42 @@
         "execution_status": "retained_record",
         "scope": "Full-width retained fixtures for mark upgrade in both argument orders (bump-combine-mark-upgrade and -reverse).",
         "limitations": "Fixture presence inspected; not re-executed here."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc74_combine_mark_upgrade",
+        "lines": [
+          17946,
+          17950
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc74/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc74_combine_mark_upgrade): merging flag-00 sibling with flag-02 marked leaf at equal offset and hash preserves flag 02.",
+        "limitations": "Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -1788,7 +2395,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1849,16 +2457,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Quantified over hash: validate_bump of Bump{0,1,[[Leaf{offset 2, flag 2, hash}]]} == Fail{BadOffset{}}.",
         "limitations": "TreeHeight=1 boundary only; general width rule is code inspection."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Offset semantics derive from tree position; width at level h is 2^(treeHeight-h)."
@@ -1881,7 +2502,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   },
   {
@@ -1916,16 +2538,29 @@
         "execution_status": "source_inspection_only",
         "scope": "parse_bump.finish requires the remaining cursor to be Nil after treeHeight levels, else Fail{Trailing{}} (before EmptyLevelZero check).",
         "limitations": "Standalone parse only; BEEF-embedded BUMPs are read from a shared cursor by beef_wire read_levels-style parsing where following bytes belong to the envelope."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc74/check.py",
+        "symbol": "BRC74_OK",
+        "lines": [
+          1,
+          478
+        ],
+        "revision": "53693e0f657e99d322a8bd53670cc1d0f5e9657b",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc74/check.py (BRC74_OK): Wave-6 Track E 121-case BUMP suite (+ altered-expectation control), offline CLI op=bump PoW/height/root/anchor checks (7 requests + forbidden-want control), public C libbendbsv OP_BUMP (30 cases + 65537-byte limits), public JS @bendbsv/core OP_BUMP (28 shared oracle cases including block 813706, full-U64 heights, offset-0 odd-tail, JSON roundtrip, combine, trim) + unmodified bendbsv-wallet afea188 buildMinedBeef/verifySpv, and distinguishing controls (control-c-bump-bad-flag, control-bend-bypass-bump-validate, control-bend-bypass-bump-combine).",
+        "limitations": "Offline synthetic/published vectors and disposable bendbsv-wallet afea188 archive; maintainer verify.ps1 and Lean --verdict kernel checks are outside this run."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "AVAILABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Exact-consumption is the format definition even though the spec JS reader ignores leftover bytes."
@@ -1951,7 +2586,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-bump-codec",
-      "bsv-j64p.70"
+      "bsv-j64p.70",
+      "bsv-av1e.52"
     ]
   }
 ]

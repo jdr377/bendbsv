@@ -2992,7 +2992,9 @@
         "bsv-merkle-bump",
         "bsv-plan-bump-merge",
         "bsv-plan-bump-root",
-        "bsv-plan-tree-shape"
+        "bsv-plan-tree-shape",
+        "bsv-av1e.32",
+        "bsv-av1e.52"
       ],
       "clauses": [
         {
@@ -3142,6 +3144,134 @@
           ],
           "assumptions": [
             "BUMP evidence is pinned to the retained vector set (incl. a mainnet block for 813706); odd-tail and merge-idempotence induction proofs are open."
+          ],
+          "status": "delivered-bounded"
+        },
+        {
+          "id": "bump-checked-json-combine",
+          "clause": "BRC-74 checked BUMP encoding, full-U64 JSON roundtrip, tree-height bounds (1..64), and compound BUMP merging (height/root checks, reflexivity, and mark-upgrade preservation)",
+          "kind": "validation",
+          "required_scope": [
+            "wire",
+            "validation"
+          ],
+          "evidence": [
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_leaf_shape_none_flag0",
+              "scope": "wire",
+              "statement_sha256": "a9c8e23bcd1f868f7cad4c63def9583273cb7fc14fdb2dff74b608ffae61e7d4",
+              "statement_bytes": 373,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_leaf_shape_none_flag0"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_leaf_shape_none_flag2",
+              "scope": "wire",
+              "statement_sha256": "86d3dd4f6a1a2c2e3a8f9b4468566008fc8732ab4b3ef51f292a552ccaadb1cf",
+              "statement_bytes": 377,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_leaf_shape_none_flag2"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_encode_rejects_duplicate_offset",
+              "scope": "validation",
+              "statement_sha256": "048f1688481d147182622e1eadbb6ae96cea620573e589ea4200b77c35139344",
+              "statement_bytes": 580,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_encode_rejects_duplicate_offset"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_encode_rejects_bad_order",
+              "scope": "validation",
+              "statement_sha256": "9ee3090820262a65d0b376fdb6a5f0a662dd66feceec69e26dbf64f7aa8b7eb1",
+              "statement_bytes": 632,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_encode_rejects_bad_order"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_u64_cmp_refl",
+              "scope": "wire",
+              "statement_sha256": "4ee92763439d80377d025f7734721c67f2dee02d260c6a27c38f75689b70885a",
+              "statement_bytes": 152,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_u64_cmp_refl"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_list_eq_refl",
+              "scope": "wire",
+              "statement_sha256": "c64bd179d19a9ff3555cdf8800cb48930918cdaa5a7c4a451157227585a7a1f0",
+              "statement_bytes": 173,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_list_eq_refl"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_merge_leaves_self_flag0",
+              "scope": "wire",
+              "statement_sha256": "06afc37173fc230ce9da642b87b675e3fe20aa53eb4fe9947762c0b3ff2b9cbe",
+              "statement_bytes": 348,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_merge_leaves_self_flag0"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_merge_leaves_self_flag1",
+              "scope": "wire",
+              "statement_sha256": "1324dd52cef09d59edaa8c43d99e05ebffe3bad9794074af08b6f9907c8ed4fb",
+              "statement_bytes": 349,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_merge_leaves_self_flag1"
+            },
+            {
+              "type": "law",
+              "id": "bsv_w6e_bump_merge_leaves_self_flag2",
+              "scope": "wire",
+              "statement_sha256": "db8e8d81c19ede59fe752d13d0b696f1201584d7f03f0ac28182196921ff20f8",
+              "statement_bytes": 360,
+              "proof_ref": "PROOF.bend:Laws.bsv_w6e_bump_merge_leaves_self_flag2"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc74_parse_bad_height_zero",
+              "scope": "validation",
+              "statement_sha256": "9d134dee9613a3171876e86c0f5aaadd94105388f5ba66b15e40385286c3e681",
+              "statement_bytes": 328,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc74_parse_bad_height_zero"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc74_parse_bad_height_65",
+              "scope": "validation",
+              "statement_sha256": "711a27c596b320d46664c20ee3aa8e02677c8aa1678064e9edbab61a5adb5db9",
+              "statement_bytes": 326,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc74_parse_bad_height_65"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc74_combine_height_mismatch_rejected",
+              "scope": "validation",
+              "statement_sha256": "4de23470c2b0ce973332cced6f5710d07644a5c87028db9f2dafd40488760cdc",
+              "statement_bytes": 350,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc74_combine_height_mismatch_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc74_combine_root_mismatch_rejected",
+              "scope": "validation",
+              "statement_sha256": "0ef060e9e102c9a335a62b177f14f5ae5bf9c16b74a69f68a1e8d0e719ee6826",
+              "statement_bytes": 369,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc74_combine_root_mismatch_rejected"
+            },
+            {
+              "type": "law",
+              "id": "bsv_brc74_combine_mark_upgrade",
+              "scope": "wire",
+              "statement_sha256": "e6654761f42ce3a0f0f84e7885d77bba1f20fe8019b7dac63940076c35f6792f",
+              "statement_bytes": 424,
+              "proof_ref": "PROOF.bend:Laws.bsv_brc74_combine_mark_upgrade"
+            }
+          ],
+          "assumptions": [
+            "Standalone BUMP validation computes the Merkle root and validates compound structure; callers must bind the computed root and blockHeight to an authenticated block header (e.g. via CLI op=bump PoW verification or SPV).",
+            "Standalone OP 70 C/JS consumer exports enforce the local 65,536-byte input cap (BENDBSV_MAX_RAW_BYTES); general multi-leaf merge idempotence and general U64 decimal roundtrip induction remain documented open proof obligations."
           ],
           "status": "delivered-bounded"
         }
