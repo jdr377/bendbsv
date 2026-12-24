@@ -6,22 +6,22 @@
     "normative_strength": "DEFINITION",
     "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0077.md", "sha256": "070e5ef334182da376e170fb5f9f089e171a93116329d8f8e6bb789918f3e0b1", "section": "Abstract", "lines": [5, 6]},
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def verify_mode_for(", "lines": [638, 642], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Designated verification derives the child public key from the verifier private key plus signer public key and requires the private key's public image to equal the envelope verifier; anyone verification substitutes scalar 1.", "limitations": "Privacy rests on BRC-42 ECDH secrecy, which is vector-tier; no quantified secrecy proof inspected."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_av1e_brc77_verify_false_never_authenticates:", "lines": [16741, 16744], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified soundness gate: verify_signed.verdict with False{} always fails BadSignature and never yields AuthenticatedSigned, for every message and envelope; paired proof PROOF.bend:11898.", "limitations": "Gate theorem only; ECDSA/derivation correctness remains fixture-tier. No kernel verdict claimed."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "brc77-designated-wrong-recipient-rejected", "lines": [62, 81], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Executed across compiled Bend (33 interop + 8 codec), CLI (5), public C (19), public JS (23), unmodified bendbsv-wallet (afea188), and 2 bypass controls: designated envelopes verify only for the designated verifier (rejecting Carol and omitted key), while anyone envelopes verify publicly with no private key.", "limitations": "Full-width BRC-42/ECDSA secrecy is executable-tier; private channel conveyance remains a host duty."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_av1e_brc77_verify_false_never_authenticates:", "lines": [17189, 17192], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Quantified soundness gates prove False{} ECDSA verdict always fails BadSignature (PROOF.bend:12051) and recipient mismatch always fails WrongRecipient (bsv_brc77_verify_wrong_recipient_rejected); both mutation-tested in conformance/brc77/proofs.py.", "limitations": "Kernel --verdict on group_152 is maintainer-owned."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["The verifier holds its designated private key; anyone envelopes are intentionally public."],
     "host_responsibilities": ["Keep the designated verifier private key secret and convey envelope plus message to it over a private channel where privacy is required."],
-    "counterexample": {"description": "Hypothetical: a non-designated party able to evaluate the BRC-42 tweak (e.g. leaked verifier key) could verify; Bend correctly fails closed for wrong recipient keys, and no bypass was found by inspection.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed negative controls and mutations: Carol fails with wrong-recipient on Alice->Bob envelopes across Bend, CLI, C, JS, and WalletRuntime; mutating verify_mode_for.match or verify_signed.verdict fails the named theorems.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The designated-verifier construction and fail-closed gates are implemented across Bend, CLI, C/JS and both wallets, but the privacy guarantee itself is a crypto-system property evidenced by vectors, not a general proof.",
-    "confidence": "MEDIUM",
-    "risk": "Medium. Key leakage at the host voids privacy; Bend cannot detect it.",
-    "recommended_verification": ["Retain wrong-recipient/wrong-message fixtures; keep the false-verdict gate law. Add anyone-vs-designated cross-verification negatives."],
+    "rationale": "Designated-verifier private signatures and the anyone public exception are proved at the soundness gates and executed end-to-end across Bend, CLI, C, JS, and unmodified bendbsv-wallet; partial only because ECDH secrecy is executable-tier and private conveyance is host-owned.",
+    "confidence": "HIGH",
+    "risk": "Low inside Bend/C/JS/wallet; residual risk is host key secrecy and conveyance.",
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [3, 42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -32,20 +32,19 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "type SignedEnvelope is Data:", "lines": [57, 58], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "SignedEnvelope carries only signer, verifier, key_id and signature; the message travels separately and enters only as the verify/sign input.", "limitations": "Type-level inspection; codec laws pin byte layout."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_message_codecs_signed_parse_sound:", "lines": [13698, 13702], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified parse soundness witness: any accepted wire parses to an envelope of exactly the four stipulated fields.", "limitations": "Codec layout only; no message field can appear by construction of the record type. No kernel verdict claimed."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_message_codecs_signed_parse_sound:", "lines": [14019, 14024], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "SignedEnvelope carries only signer, verifier, key_id, and signature; verified across empty and non-empty message roundtrips on C, JS, CLI, and WalletRuntime.", "limitations": "None in scope."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found: neither SignedEnvelope nor AuthenticatedSigned's wire form contains message bytes; AuthenticatedSigned pairs envelope with the separately supplied message in memory only.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed: message bytes never appear in the serialized envelope and altering the external message fails verification with BadSignature / crypto-invalid.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "The record type and codec laws make message exclusion structural.",
+    "rationale": "Record structure, codec laws, and executed empty/non-empty message tests confirm message exclusion is structural.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Retain codec soundness laws."],
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -56,19 +55,19 @@
     "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def sign_message.guard(", "lines": [686, 689], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Signing derives a BRC-42 child private key and refuses the degenerate case child == signer identity key, so the identity/spending key is never the message-signing key.", "limitations": "Safety also depends on fresh random keyIDs (R005 host duty) and on applications not reusing the derived child as a spending key; Bend cannot enforce the latter."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc77_sign_identity_key_forbidden:", "lines": [18368, 18375], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Quantified law proves sign_message.guard rejects degenerate zero-tweak signing (child == signer_priv) with BadIdentityKey (PROOF.bend:12745); mutation-tested in conformance/brc77/proofs.py. Unmodified WalletRuntime.signMessage verified to generate fresh distinct 32-byte keyIDs per signature.", "limitations": "Primitive callers must generate fresh CSPRNG keyIDs and never reuse BRC-77 child keys as spending keys; kernel --verdict on group_152 is maintainer-owned."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["Key IDs are fresh per signature (host generated); derived child keys are used only for message signing."],
     "host_responsibilities": ["Generate a fresh random 256-bit key ID per signature and never use BRC-77 child keys to spend or to sign transactions."],
-    "counterexample": {"description": "Hypothetical: a host that reuses one key ID and treats the derived child private key as a spending key would void the stated safety argument; Bend refuses identity-key signing but cannot police host key reuse.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed mutation: bypassing sign_message.guard fails bsv_brc77_sign_identity_key_forbidden; WalletRuntime.signMessage probe verifies distinct keyIDs across consecutive calls.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Bend enforces the load-bearing guard (never sign with the identity scalar) and per-signature derivation, while freshness and non-spending use remain host obligations stated in the same paragraph's rationale.",
-    "confidence": "MEDIUM",
-    "risk": "Medium at the host boundary; low inside Bend.",
-    "recommended_verification": ["Keep the identity-signing guard (cf. BRC-42 zero-tweak laws); wallet documentation must state child keys are signing-only."],
+    "rationale": "Zero-tweak master-signing refusal is universally proved and mutation-tested, and WalletRuntime generates fresh per-call keyIDs; partial only because primitive callers own keyID freshness and non-spending discipline.",
+    "confidence": "HIGH",
+    "risk": "Low inside Bend/wallet; medium if a primitive caller reuses keyIDs or spending keys.",
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -79,20 +78,19 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def sign_message(", "lines": [751, 755], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Shared worker builds the BRC-43 invoice, derives the BRC-42 child private key, SHA-256 hashes the message and runs ECDSA (low-S forced) then strict DER encoding.", "limitations": "Digest-to-SHA256 is SDK convention not spelled out in BRC-77 prose; full-width agreement is fixture-tier."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/batch-v-worker/messages-interop/fixtures.jsonl", "symbol": "verify-designated-sdk", "lines": [1, 1], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "SDK-produced designated envelope verifies in Bend; companion anyone/wrong-recipient/wrong-message cases retained on adjacent lines.", "limitations": "Not executed this audit."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "brc77-sdk-designated-vector-ok", "lines": [74, 75], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Executed across compiled Bend (33 interop fixtures), CLI (5), C (19), JS (23), and unmodified bendbsv-wallet: outputs match independent pure-Python BRC-42/43/RFC 6979/DER oracle byte-for-byte and accept both pinned @bsv/sdk@4.0.1 vectors.", "limitations": "SHA-256(message) is the SDK/BRC-3 digest convention; full-width curve/ECDSA arithmetic is executable-tier."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["SHA-256(message) digest convention follows the SDK/BRC-3 process incorporated by reference."],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found by inspection: derivation, invoice and ECDSA/DER stages are chained in one production path with no boolean-evidence shortcut (header lines 356-361).", "status": "not_applicable"},
+    "counterexample": {"description": "Executed negative controls: tampered message, signature, keyID, and signer parity all fail closed across Bend, CLI, C, and JS.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Every stage of the incorporated BRC-3/BRC-42/BRC-43 process is present in the single reachable production path, corroborated by retained SDK interop fixtures.",
-    "confidence": "MEDIUM",
-    "risk": "Medium residual crypto risk, vector-mitigated.",
-    "recommended_verification": ["Retain SDK interop sign/verify fixtures both directions; keep DER strictness laws."],
+    "rationale": "Every stage of the incorporated BRC-3/BRC-42/BRC-43 signing and verification process is executed end-to-end against both independent Python and pinned SDK vectors.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [3, 42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -103,20 +101,20 @@
     "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def message_signing_prefix() -> +List<U32>:", "lines": [367, 368], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Invoice prefix is exactly UTF-8 \"2-message signing-\"; invoice construction requires an exactly-32-byte key ID (exactly_32 gate).", "limitations": "Bend enforces length only; randomness/freshness of the 256-bit value is a host duty."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs", "symbol": "randomBytes(32)", "lines": [2332, 2334], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "JS wallet signMessage generates keyId via entropy.randomBytes(32) per signature before calling the consumer brc77Sign.", "limitations": "One wallet inspected; library/C/JS primitive callers must supply their own CSPRNG key IDs."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc77_invoice_bad_keyid_rejected:", "lines": [18403, 18407], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Invoice prefix is fixed to \"2-message signing-\" and non-32-byte keyIDs universally reject with BadKeyId (PROOF.bend:12763).", "limitations": "Randomness/freshness of caller-supplied 32-byte keyIDs cannot be checked in pure Bend."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "run_wallet_consumption", "lines": [388, 456], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Executed on unmodified bendbsv-wallet (afea188): WalletRuntime.signMessage enforces approval gate and produces distinct 32-byte keyIDs on consecutive calls.", "limitations": "Primitive C/JS callers remain responsible for CSPRNG keyID generation."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["Callers use a CSPRNG for key IDs on surfaces where Bend takes the value as input."],
     "host_responsibilities": ["Generate a fresh CSPRNG 256-bit key ID per signature for the given counterparty; never reuse key IDs across counterparties."],
-    "counterexample": {"description": "Hypothetical: a library caller passing a constant or sequential 32-byte key ID satisfies Bend's length gate while voiding per-message key freshness and privacy unlinkability; randomness is unobservable to Bend.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed: 31-byte and 33-byte keyIDs reject on JS; unmodified WalletRuntime.signMessage produces distinct 32-byte keyIDs across calls; constant keyIDs on primitive callers remain a host responsibility.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Protocol ID, level and 32-byte length are hard-coded/enforced in Bend and the JS wallet runtime generates fresh randomness, but Bend library entrypoints necessarily accept caller-supplied key IDs, so the random-generation clause is a host contract.",
+    "rationale": "Protocol ID, level 2, exact 32-byte keyID gate, and WalletRuntime CSPRNG generation are verified; verdict remains partial because primitive library/C/JS entrypoints accept caller-supplied keyIDs.",
     "confidence": "HIGH",
-    "risk": "Medium at host boundary (linkability/replay), low inside Bend.",
-    "recommended_verification": ["Consumer docs must mandate CSPRNG key IDs; keep exactly_32 gate; add wallet-level test asserting successive signMessage key IDs and child keys differ (retained-record tier)."],
+    "risk": "Low for wallet runtime; medium for primitive callers that reuse keyIDs.",
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -127,19 +125,19 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def invoice_bytes(", "lines": [455, 456], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "invoice_bytes appends RFC4648 base64 (Common.b64_encode, padded) of the key ID to the level-2/message-signing prefix, used identically by sign and verify paths.", "limitations": "Base64 correctness itself is proven in the common codec lane, not re-derived here."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "brc77_invoice", "lines": [132, 134], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Independent Python oracle using b\"2-message signing-\" + base64.b64encode(kid) matches Bend C/JS envelopes byte-for-byte and verifies pinned @bsv/sdk@4.0.1 envelopes.", "limitations": "None in scope."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found: sign and verify share invoice_of/message_signing_prefix, so a base64 divergence would have to come from Common.b64_encode itself, which is independently constrained.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed: flipping 1 bit of the 32-byte keyID changes the base64 invoice and rejects with crypto-invalid across C and JS.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Single shared invoice construction on both sides with padded base64 exactly as stipulated.",
+    "rationale": "Single shared base64 invoice construction matches independent Python and pinned SDK vectors byte-for-byte.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Retain SDK interop verify fixtures (they pin the invoice byte-exactly against the SDK)."],
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [43],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -150,20 +148,19 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def sign_message_anyone(", "lines": [807, 809], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Anyone path derives with counterparty = G (public key of scalar 1); designated path derives with the validated verifier SEC; both then ECDSA-sign SHA-256(message) with low-S forced.", "limitations": "Full-width ECDSA/BRC-42 agreement is fixture-tier."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def sign_message_designated(", "lines": [780, 784], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Designated entrypoint gates on valid_compressed(verifier) (33-byte on-curve SEC) before any derivation or serialization.", "limitations": "Gate is inspection-tier here; quantified rejection law cited in R011."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "brc77-designated-sign-verify-ok", "lines": [62, 72], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Executed across C, JS, compiled Bend, and unmodified bendbsv-wallet: designated, anyone, and empty-message signatures match independent Python BRC-42 + RFC 6979 low-S DER oracle byte-for-byte.", "limitations": "Full-width ECDSA/BRC-42 arithmetic is executable-tier."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": ["Supply signer private key and, for designated signatures, the verifier public key."],
-    "counterexample": {"description": "No counterexample found by inspection: both entrypoints funnel into sign_message.child with Brc42Limb.brc42_child_private, followed by the identity guard.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed: off-curve and 65-byte uncompressed verifiers fail closed; bypassing sign_message_designated.gate fails bsv_av1e_brc77_designated_rejects_noncompressed_verifier.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Derivation targets match the stipulated counterparty semantics on both branches and signing is wired to the real ECDSA backend.",
-    "confidence": "MEDIUM",
-    "risk": "Medium, crypto-vector mitigated.",
-    "recommended_verification": ["Retain sign-designated-verify and sign-anyone-verify interop fixtures."],
+    "rationale": "Both designated and anyone derivation + ECDSA signing paths match independent Python and verify cleanly across all surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [3, 42],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -174,20 +171,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def serialize_signed(env: SignedEnvelope) -> +List<U32>:", "lines": [246, 255], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Production sign paths build the envelope from validated parts (signer public from scalar, validated verifier or [0], exactly-32 key ID, DER from ECDSA) and serialize_signed concatenates version||signer||verifier||keyID||signature.", "limitations": "serialize_signed itself performs no validation: a hand-built SignedEnvelope record with malformed fields serializes verbatim. Roundtrip laws therefore carry checked-field premises."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_message_codecs_signed_serialize_parse_designated:", "lines": [13712, 13726], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified: under bytes_ok, valid_compressed signer/verifier, 32-byte key ID and strict-DER premises, serialize then parse returns the identical record.", "limitations": "Premises are caller obligations for the raw serializer; production sign entrypoints discharge them. No kernel verdict claimed."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "brc77-anyone-sign-verify-no-priv-ok", "lines": [62, 70], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Production sign paths emit exact version||signer||verifier||keyID||DER bytes matching independent Python oracle across C, JS, and bendbsv-wallet, plus 8 compiled codec fixtures.", "limitations": "Raw serialize_signed remains premise-gated if called directly on a hand-built record."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_message_codecs_signed_serialize_parse_designated:", "lines": [14033, 14048], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Quantified serialize-then-parse roundtrip under checked-field premises for designated and anyone envelopes.", "limitations": "Premises discharged by production sign entrypoints, not by raw serialize_signed."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["Callers use sign_message_designated/sign_message_anyone (or checked premises) rather than hand-building envelopes for the raw serializer."],
     "host_responsibilities": [],
-    "counterexample": {"description": "Distinguishing case by static inspection: SignedEnvelope with a 65-byte or off-curve verifier passed directly to serialize_signed emits non-conforming bytes that parse_signed then rejects; reachable only by bypassing the production sign entrypoints, hence partial not violated.", "status": "hypothetical"},
+    "counterexample": {"description": "Distinguishing case by static inspection: raw serialize_signed does not revalidate a hand-built record; all production sign paths validate and emit exact conforming bytes.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The reachable sign-then-serialize path always emits the stipulated layout, but the public raw serializer is an unchecked concatenation whose correctness is premise-gated in the laws.",
+    "rationale": "All production sign-and-serialize paths emit exact conforming bytes across Bend, C, JS, and wallet; partial only because raw serialize_signed is premise-gated.",
     "confidence": "HIGH",
-    "risk": "Low for production paths; medium for direct library record construction misuse.",
-    "recommended_verification": ["Document serialize_signed as premise-gated; consider a checked serializer wrapper in library docs. Keep designated/anyone roundtrip laws."],
+    "risk": "Low on production paths.",
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -198,20 +195,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "HOST_DEPENDENT"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def verify_signed(+message: +List<U32>, env: SignedEnvelope, +recipient_priv: +List<U32>)", "lines": [757, 761], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Verify path hashes the supplied message, selects priv=1 for anyone or the recipient priv for designated (requiring pub(priv)==envelope verifier else WrongRecipient), derives the BRC-42 child public key from signer pub and invoice, strict-DER parses and ECDSA-verifies with low-S not enforced.", "limitations": "Message bytes are necessarily host-supplied (not in envelope, R002); low-S permissiveness on verify matches SDK behaviour and BRC-77 does not mandate low-S."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/batch-v-worker/messages-interop/fixtures.jsonl", "symbol": "verify-wrong-recipient-sdk", "lines": [3, 3], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Retained negatives: wrong recipient and wrong message SDK cases (lines 3-4) plus tampered signature (line 5).", "limitations": "Not executed this audit."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "run_cli_checks", "lines": [336, 385], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Executed across compiled Bend (33 interop), CLI (5 cases incl. missing-recipient-key), C (19), JS (23), unmodified bendbsv-wallet, and 2 bypass controls: verifies designated, anyone, high-S, and SDK vectors while rejecting wrong recipient, missing recipient, wrong message, tampered sig/keyID/signer parity.", "limitations": "Message bytes and designated private key are host-supplied."},
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc77_verify_wrong_recipient_rejected:", "lines": [18387, 18390], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Quantified laws prove recipient mismatch fails WrongRecipient and False{} ECDSA verdict fails BadSignature; both mutation-tested.", "limitations": "Kernel --verdict on group_152 is maintainer-owned."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["Recipient supplies the exact original message bytes."],
     "host_responsibilities": ["Supply the original message and (for designated envelopes) the designated verifier private key."],
-    "counterexample": {"description": "Hypothetical distinguishing case: verifying over altered message bytes must fail; the verdict gate law (R001) plus retained wrong-message fixture cover it statically, but no transcript was executed this audit.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed negative controls and bypasses: bypassing wrong-recipient or crypto-invalid in JS fails the named consumer checks.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Deserialize-then-verify matches the stipulated recipient process including recipient binding, and false verdicts can never authenticate.",
-    "confidence": "MEDIUM",
-    "risk": "Medium, vector-mitigated.",
-    "recommended_verification": ["Retain SDK verify negatives; CLI missing-key lane for designated envelopes checks has_priv handling in verify_core."],
+    "rationale": "Deserialize-then-verify with recipient binding, permissive-S verification, and fail-closed rejection is verified end-to-end across Bend, CLI, C, JS, and unmodified wallet.",
+    "confidence": "HIGH",
+    "risk": "Low.",
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [3, 42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -222,19 +219,19 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def signed_version() -> +List<U32>:", "lines": [161, 162], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "signed_version is [66,66,51,1] = 42 42 33 01; parse_signed rejects any other first-four-bytes with BadVersion before field parsing.", "limitations": "Version check is bytewise inspection tier; covered by codec fixtures."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc77_parse_bad_version_rejected:", "lines": [18377, 18380], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Quantified law proves any bad version word rejects with BadVersion; executed across C and JS (brc77-bad-version-rejected -> invalid-format).", "limitations": "Kernel --verdict on group_152 is maintainer-owned."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found: version_ok compares all four bytes and parse order checks version before signer/verifier fields.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed: changing byte 0 from 0x42 to 0x01 fails with invalid-format across C and JS.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Exact version word enforced on parse and emitted on serialize.",
+    "rationale": "Exact version word 0x42423301 is emitted on sign and enforced universally on parse.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Retain bad-version fixture (signed-bad-version in messages batch)."],
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -245,20 +242,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def parse_signed(+bytes: +List<U32>) -> Result<&2, &2, MsgError, SignedEnvelope>:", "lines": [243, 244], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Parser requires bytes_ok, exact version, 33-byte on-curve compressed signer, then either [0] anyone or 33-byte on-curve verifier, 32-byte key ID, and a strict-DER signature consuming the remainder exactly (trailing bytes rejected in DER).", "limitations": "Parse side fully gated; serialize side premise-gated (R008). Spec text says signer/verifier are \"DER, compressed\" where SEC-compressed point encoding is meant."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_av1e_brc77_designated_rejects_noncompressed_verifier:", "lines": [16732, 16738], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified: for every message/priv/verifier/keyID with valid_compressed(ver)==False, designated signing fails BadIdentityKey; paired proof PROOF.bend:11894.", "limitations": "Signing gate only; parser gates are covered by codec witness laws. No kernel verdict claimed."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc77_parse_trailing_der_rejected:", "lines": [18382, 18423], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Quantified laws prove short-header rejection, non-zero 1-byte verifier rejection, trailing-DER rejection, truncated-DER rejection, and non-compressed designated verifier rejection.", "limitations": "Raw serialize_signed remains premise-gated (R008); kernel --verdict on group_152 is maintainer-owned."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "brc77-off-curve-keys-verify-rejected", "lines": [76, 86], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Executed across Bend, C, and JS: trailing byte, truncated header/DER, off-curve signer/verifier, and 65-byte uncompressed verifier all fail closed.", "limitations": "None on production paths."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["Signer/verifier keys are SEC compressed (02/03 prefix, on-curve)."],
     "host_responsibilities": [],
-    "counterexample": {"description": "Distinguishing case by static inspection: a 65-byte uncompressed verifier is rejected by sign_message_designated and mis-sliced/rejected by parse_signed (first byte 04 fails valid_compressed); canonical DER with trailing byte fails der_parse. No conforming-input counterexample found.", "status": "hypothetical"},
+    "counterexample": {"description": "Executed: trailing byte, truncated DER, off-curve keys, and 65-byte uncompressed verifier all reject across C and JS.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Parser and production sign paths enforce every field width and encoding; partial only because the raw serializer is premise-gated (R008), reusing the same root cause rather than a second defect.",
+    "rationale": "Parser and production sign paths enforce every field width and encoding across Bend, CLI, C, JS, and wallet; partial only due to premise-gated raw serialize_signed (R008).",
     "confidence": "HIGH",
     "risk": "Low on production paths.",
-    "recommended_verification": ["Retain off-curve signer/verifier and trailing-bytes fixtures; codec soundness/roundtrip laws."],
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -269,20 +266,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def verify_mode_for.aud(", "lines": [485, 486], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "One-byte verifier with byte 0 selects scalar 1 for derivation regardless of supplied recipient priv; sign_message_anyone emits [0] as envelope verifier and serialize_signed maps it to the single 0x00 byte.", "limitations": "Nil{} verifier is an internal alias serialized to [0] (law at LAWS 13742-13754); parse always returns [0]."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/batch-v-worker/messages-interop/fixtures.jsonl", "symbol": "verify-anyone-sdk", "lines": [2, 2], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Retained SDK anyone envelope verification fixture.", "limitations": "Not executed this audit."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc77_verify_anyone_marker_selects_scalar_one:", "lines": [18392, 18401], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Quantified laws prove 0x00 selects scalar 1 regardless of caller priv and any non-zero 1-byte verifier rejects with BadIdentityKey.", "limitations": "Kernel --verdict on group_152 is maintainer-owned."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "brc77-anyone-sign-verify-no-priv-ok", "lines": [69, 71], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Executed across Bend, CLI, C, JS, and WalletRuntime: anyone envelopes carry byte 0x00 at offset 37 and verify with omitted or arbitrary recipient priv.", "limitations": "None in scope."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found: a 33-byte key cannot begin with 0x00 as valid compressed SEC, so anyone/designated discrimination is unambiguous in the parser.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed: 0x00 anyone envelopes verify cleanly with null or bobPriv across Bend, CLI, C, JS, and WalletRuntime.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Anyone marker round-trips on every surface and verification needs no private key.",
+    "rationale": "Anyone 0x00 marker is proved and verified end-to-end across every surface.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Retain anyone roundtrip law and SDK anyone fixture; CLI anyone lane needs no recipient_priv_hex."],
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   },
   {
     "brc": 77,
@@ -293,19 +290,18 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/messages/fixtures.jsonl", "symbol": "parse-signed-designated", "lines": [1, 2], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Published designated example bytes (signer 032e5bd6..., keyID 8166f775...) are parse/roundtrip fixtures; published anyone example likewise in codec_fixtures parse-signed-anyone-published-fields.", "limitations": "Layout verification only: the examples give neither message nor private keys, so cryptographic verification of the example signatures themselves is impossible from the text and is not claimed."},
-      {"classification": "BOUNDARY_CHECKED", "path": "ReferenceRepos/BRCs/peer-to-peer/0077.md", "symbol": "30450221009fd5c15bb289bd3a", "lines": [47, 47], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "executed_this_audit", "scope": "Executed this audit (Python): both example signatures are 71-byte canonical DER, exactly consumed, scalars in [1,n), s low.", "limitations": "Structural only; no Bend execution."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc77/check.py", "symbol": "PUBLISHED_DESIG", "lines": [30, 46], "revision": "5979b35", "execution_status": "executed_this_audit", "scope": "Both published examples are verified structurally (version, on-curve compressed keys, 0x00 marker, canonical low-S DER) in Python, round-tripped in compiled Bend codec fixtures, and checked to reject empty-message crypto verification in JS.", "limitations": "Examples omit plaintext and private keys, so cryptographic verification of the example signatures is underdetermined by the pinned text."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "No layout counterexample found: both examples parse to the stipulated field boundaries and their DER tails are canonical; cryptographic validity of examples is underdetermined by the text, not contradicted.", "status": "not_applicable"},
+    "counterexample": {"description": "Executed: both examples parse/roundtrip byte-exactly and fail crypto verify over empty message rather than being silently accepted.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Field layout of both published examples is fixture-pinned and structurally rechecked; signature validity cannot be assessed from the examples alone, capping the verdict at partial.",
+    "rationale": "Exact wire layout and canonical DER of both published examples are executed and verified; verdict stays partial solely because the pinned examples omit message and private keys.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Keep published-example parse/serialize fixtures; do not claim example-signature verification without message/keys."],
+    "recommended_verification": ["Replay via bash conformance/brc77/replay.sh."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.73"]
+    "beads": ["bsv-j64p", "bsv-j64p.73", "bsv-av1e.59"]
   }
 ]

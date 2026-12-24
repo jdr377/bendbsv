@@ -18364,3 +18364,60 @@ law bsv_brc2_brc56_minimal_strips_leading_zeros:
 law bsv_brc2_brc56_minimal_all_zeros_single_zero:
   # BRC-2 R011 / BRC-56 minimal-length unsigned BE HMAC key encoding. An all-zero sequence encodes as a single zero octet [0].
   {Interface100.brc56_minimal([0, 0, 0]) == [0] : +List<U32>}
+
+law bsv_brc77_sign_identity_key_forbidden:
+  # BRC-77 R003 / BRC-42 containment (0077.md:14). Degenerate zero-tweak signing (child == signer_priv) always fails with BadIdentityKey.
+  for +msg: +List<U32>
+  for +spriv: +List<U32>
+  for +venv: +List<U32>
+  for +kid: +List<U32>
+  for +cpriv: +List<U32>
+  {MessagesReal.sign_message.guard(True{}, msg, spriv, venv, kid, cpriv) == Fail{MessagesReal.BadIdentityKey{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+law bsv_brc77_parse_bad_version_rejected:
+  # BRC-77 R010 (0077.md:30-34). Any wire bytes whose first 4 bytes fail version_ok against 0x42423301 reject with BadVersion.
+  for +bs: +List<U32>
+  {MessagesReal.parse_signed.version(False{}, bs) == Fail{MessagesReal.BadVersion{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+law bsv_brc77_parse_short_fields_rejected:
+  # BRC-77 R011 (0077.md:32-38). Truncated BRC-77 frames lacking the minimum signer+verifier+keyID header reject with ShortInput.
+  for +body: +List<U32>
+  {MessagesReal.parse_signed.fields(False{}, body) == Fail{MessagesReal.ShortInput{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+law bsv_brc77_verify_wrong_recipient_rejected:
+  # BRC-77 R009 (0077.md:26-27). Any designated-verifier recipient public key mismatch fails closed with WrongRecipient.
+  for +rpriv: +List<U32>
+  {MessagesReal.verify_mode_for.match(False{}, rpriv) == Fail{MessagesReal.WrongRecipient{}} : Result<&2, &2, MessagesReal.MsgError, +List<U32>>}
+
+law bsv_brc77_verify_anyone_marker_selects_scalar_one:
+  # BRC-77 R012 (0077.md:36). Verifying a 0x00 anyone envelope unconditionally selects public scalar 1 regardless of caller recipient_priv.
+  for +rpriv: +List<U32>
+  {MessagesReal.verify_mode_for.aud.gate(0, rpriv, True{}) == Done{MessagesReal.one_priv_bytes()} : Result<&2, &2, MessagesReal.MsgError, +List<U32>>}
+
+law bsv_brc77_verify_nonzero_1byte_verifier_rejected:
+  # BRC-77 R011/R012 (0077.md:36). Any 1-byte verifier other than 0x00 fails closed with BadIdentityKey.
+  for +b: U32
+  for +rpriv: +List<U32>
+  {MessagesReal.verify_mode_for.aud.gate(b, rpriv, False{}) == Fail{MessagesReal.BadIdentityKey{}} : Result<&2, &2, MessagesReal.MsgError, +List<U32>>}
+
+law bsv_brc77_invoice_bad_keyid_rejected:
+  # BRC-77 R005/R006 (0077.md:19-22). Any keyID failing the exact-32-byte gate fails closed with BadKeyId.
+  for +prefix: +List<U32>
+  for +kid: +List<U32>
+  {MessagesReal.invoice_of.gate(prefix, kid, False{}) == Fail{MessagesReal.BadKeyId{}} : Result<&2, &2, MessagesReal.MsgError, +List<U32>>}
+
+law bsv_brc77_parse_trailing_der_rejected:
+  # BRC-77 R011 (0077.md:38). Trailing bytes after the DER signature always fail parse_signed with BadSignature.
+  for +sig: +List<U32>
+  for +ver: +List<U32>
+  for +kid: +List<U32>
+  for +signer: +List<U32>
+  {MessagesReal.parse_signed.signature(Fail{Der.Trailing{}}, sig, ver, kid, signer) == Fail{MessagesReal.BadSignature{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+law bsv_brc77_parse_truncated_der_rejected:
+  # BRC-77 R011 (0077.md:38). A truncated DER signature tail always fails parse_signed with ShortInput.
+  for +sig: +List<U32>
+  for +ver: +List<U32>
+  for +kid: +List<U32>
+  for +signer: +List<U32>
+  {MessagesReal.parse_signed.signature(Fail{Der.Truncated{}}, sig, ver, kid, signer) == Fail{MessagesReal.ShortInput{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}

@@ -12741,3 +12741,30 @@ def Laws.bsv_brc2_brc56_minimal_strips_leading_zeros(rest):
 
 def Laws.bsv_brc2_brc56_minimal_all_zeros_single_zero():
   {==}
+
+def Laws.bsv_brc77_sign_identity_key_forbidden(msg, spriv, venv, kid, cpriv):
+  {==}
+
+def Laws.bsv_brc77_parse_bad_version_rejected(bs):
+  {==}
+
+def Laws.bsv_brc77_parse_short_fields_rejected(body):
+  {==}
+
+def Laws.bsv_brc77_verify_wrong_recipient_rejected(rpriv):
+  {==}
+
+def Laws.bsv_brc77_verify_anyone_marker_selects_scalar_one(rpriv):
+  {==}
+
+def Laws.bsv_brc77_verify_nonzero_1byte_verifier_rejected(b, rpriv):
+  {==}
+
+def Laws.bsv_brc77_invoice_bad_keyid_rejected(prefix, kid):
+  {==}
+
+def Laws.bsv_brc77_parse_trailing_der_rejected(sig, ver, kid, signer):
+  {==}
+
+def Laws.bsv_brc77_parse_truncated_der_rejected(sig, ver, kid, signer):
+  {==}
