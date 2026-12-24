@@ -12768,3 +12768,30 @@ def Laws.bsv_brc77_parse_trailing_der_rejected(sig, ver, kid, signer):
 
 def Laws.bsv_brc77_parse_truncated_der_rejected(sig, ver, kid, signer):
   {==}
+
+def Laws.bsv_brc78_parse_bad_version_rejected(bs):
+  {==}
+
+def Laws.bsv_brc78_parse_short_header_rejected(body, rest, ver):
+  {==}
+
+def Laws.bsv_brc78_parse_short_ciphertext_rejected(rest, ver):
+  {==}
+
+def Laws.bsv_brc78_encrypt_bad_keyid_rejected(pt, spriv, rpub, kid, iv):
+  {==}
+
+def Laws.bsv_brc78_encrypt_bad_iv_rejected(pt, spriv, rpub, kid, iv):
+  {==}
+
+def Laws.bsv_brc78_decrypt_short_ct_rejected(ct, sym, env):
+  {==}
+
+def Laws.bsv_brc78_decrypt_gcm_fail_no_plaintext(env, e):
+  {==}
+
+def Laws.bsv_brc78_decrypt_gcm_ok_emits_plaintext(env, pt):
+  {==}
+
+def Laws.bsv_brc78_encrypt_emits_sdk_version_and_iv_ct_tag(rpub, kid, iv, ct, tag, spub):
+  {==}

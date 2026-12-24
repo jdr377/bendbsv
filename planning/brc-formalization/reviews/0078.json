@@ -8,19 +8,20 @@
     "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def message_encryption_prefix() -> +List<U32>:", "lines": [370, 371], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Fixed \"2-message encryption-\" invoice prefix with base64 key ID removes any per-application protocol negotiation; self-contained envelope carries sender, recipient and key ID.", "limitations": "Portability in practice depends on both parties implementing the same BRC-2 ECDH-X convention and IV length, which BRC-78 incorporates by reference rather than spelling out."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def message_encryption_prefix() -> +List<U32>:", "lines": [370, 371], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Fixed \"2-message encryption-\" invoice prefix with base64 key ID removes any per-application protocol negotiation; self-contained envelope carries sender, recipient and key ID.", "limitations": "Portability in practice depends on both parties implementing the same BRC-2 ECDH-X convention and 32-byte IV length, which BRC-78 incorporates by reference rather than spelling out."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def generate_vectors(", "lines": [162, 240], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "End-to-end replay across compiled Bend (33+8), CLI (5), C (19), JS (23), unmodified bendbsv-wallet (afea188), and independent Python BRC-42/ECDH + Node OpenSSL AES-256-GCM oracle.", "limitations": "Interop depends on peers adopting the BRC-2/SDK ECDH-X + 32-byte IV convention."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": ["Transport the envelope and supply fresh key ID/IV material (see R003/R006)."],
     "counterexample": {"description": "Hypothetical: two implementations choosing different ECDH shared-secret encodings (compressed point vs hashed) would not interoperate despite following BRC-78 prose alone; Bend follows the BRC-2/SDK X-coordinate convention.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The fixed-protocol design is implemented end-to-end, but cross-implementation portability leans on the incorporated BRC-2/SDK conventions for shared-secret encoding and IV length that BRC-78 does not itself pin down.",
-    "confidence": "MEDIUM",
-    "risk": "Medium interoperability risk if a peer implements BRC-78 prose without BRC-2.",
-    "recommended_verification": ["Retain SDK encrypt/decrypt interop fixtures both directions as the portability anchor."],
+    "rationale": "The fixed-protocol design is verified end-to-end across all surfaces, while cross-implementation portability still leans on the incorporated BRC-2/SDK conventions for shared-secret encoding and IV length that BRC-78 does not itself pin down.",
+    "confidence": "HIGH",
+    "risk": "Medium interoperability risk only if a peer implements BRC-78 prose without BRC-2.",
+    "recommended_verification": ["Retain conformance/brc78/replay.sh with SDK encrypt/decrypt interop vectors."],
     "related_brcs": [2, 42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -31,20 +32,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def encrypt_encrypted(+plaintext: +List<U32>, +sender_priv: +List<U32>, +recipient_pub_sec: +List<U32>, +key_id: +List<U32>, +iv: +List<U32>)", "lines": [853, 855], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Production path: invoice -> BRC-42 child private/public -> ECDH X -> AES-256-GCM (BRC-2 process) -> envelope; decrypt mirrors it.", "limitations": "Full-width ECDH/AES agreement is fixture-tier."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/batch-v-worker/messages-interop/fixtures.jsonl", "symbol": "decrypt-sdk-vector", "lines": [8, 8], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "SDK-produced BRC-78 envelope decrypts to exact plaintext in Bend; tamper lanes retained on lines 10-12.", "limitations": "Not executed this audit."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def encrypt_encrypted(+plaintext: +List<U32>, +sender_priv: +List<U32>, +recipient_pub_sec: +List<U32>, +key_id: +List<U32>, +iv: +List<U32>)", "lines": [853, 855], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Production path: invoice -> BRC-42 child private/public -> ECDH X -> AES-256-GCM (BRC-2 process) -> envelope; decrypt mirrors it.", "limitations": "Full-width ECDH/AES agreement is executable-tier."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def main(", "lines": [432, 535], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Compiled messages-interop (33) + codec (8), CLI (5), C (19), JS (23), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls match independent Python+OpenSSL oracle and pinned @bsv/sdk@4.0.1 vector.", "limitations": "Executable-tier for full-width crypto."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample found by inspection: every incorporated stage is present in the single production path with authenticate-before-release GCM.", "status": "not_applicable"},
+    "counterexample": {"description": "No counterexample found: every incorporated stage is exercised end-to-end in the single production path with authenticate-before-release GCM and 2 bypass controls.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "All incorporated processes are wired in the reachable path and pinned by SDK interop fixtures.",
-    "confidence": "MEDIUM",
-    "risk": "Medium residual crypto risk, vector-mitigated.",
-    "recommended_verification": ["Retain SDK decrypt/encrypt interop fixtures and tamper negatives."],
+    "rationale": "All incorporated BRC-2/42/43 processes are wired in the single reachable Bend path and verified byte-for-byte across Bend, CLI, C, JS, and wallet against an independent oracle and SDK vector.",
+    "confidence": "HIGH",
+    "risk": "Low residual crypto risk, vector-mitigated.",
+    "recommended_verification": ["Retain conformance/brc78/replay.sh."],
     "related_brcs": [2, 42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -55,20 +56,20 @@
     "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def encrypt_encrypted.key_gate(", "lines": [818, 823], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Prefix is exactly \"2-message encryption-\" plus padded base64 key ID; exactly-32-byte key ID enforced before derivation.", "limitations": "Randomness/freshness cannot be observed by Bend; caller-supplied constant key IDs pass the length gate."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs", "symbol": "randomBytes(32)", "lines": [2341, 2348], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "JS wallet encryptMessage generates fresh keyId and iv via entropy.randomBytes(32) per message.", "limitations": "Other surfaces take caller-supplied key IDs/IVs."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc78_encrypt_bad_keyid_rejected:", "lines": [18443, 18450], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Quantified proof (PROOF.bend:12781) that any keyID failing the exact-32-byte gate fails encrypt_encrypted with BadKeyId.", "limitations": "Randomness/freshness cannot be observed by pure Bend; caller-supplied constant key IDs pass the length gate. No kernel verdict claimed."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def run_wallet_consumption(", "lines": [307, 396], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Unmodified bendbsv-wallet (afea188) WalletRuntime.encryptMessage verified to enforce approval gate and generate distinct fresh 32-byte keyIDs per call via entropy.randomBytes(32); primitive C/JS surfaces reject non-32-byte keyIDs.", "limitations": "Primitive C/JS callers remain responsible for CSPRNG keyID generation."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["Callers use CSPRNG key IDs."],
     "host_responsibilities": ["Generate a fresh CSPRNG 256-bit key ID per encrypted message."],
     "counterexample": {"description": "Hypothetical: reusing one key ID for many recipients/messages links derivations and, with IV reuse under the same key, breaks GCM; Bend enforces length only.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Level, protocol ID, base64 embedding and length are exact in Bend; the random-generation clause is discharged by the JS wallet runtime and remains a host contract elsewhere.",
+    "rationale": "Level, protocol ID, base64 embedding and 32-byte length gate are proved and verified; random generation is discharged and tested in bendbsv-wallet and remains a host contract on primitive surfaces.",
     "confidence": "HIGH",
     "risk": "Medium at hosts that reuse key IDs.",
-    "recommended_verification": ["Consumer docs mandate CSPRNG key ID + IV per message; keep exactly_32 gates."],
+    "recommended_verification": ["Retain bsv_brc78_encrypt_bad_keyid_rejected and wallet freshness test in conformance/brc78/check.py."],
     "related_brcs": [43],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -79,19 +80,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def encrypt_encrypted.child_priv(+plaintext: +List<U32>, +sender_priv: +List<U32>, +recipient_pub_sec: +List<U32>, +key_id: +List<U32>, +iv: +List<U32>, +invoice: +List<U32>)", "lines": [748, 749], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Sender child private via brc42_child_private(sender_priv, recipient_pub, invoice); recipient child public via brc42_child_public(sender_priv, recipient_pub, invoice) in the same path.", "limitations": "Bilateral ECDH agreement with recipient side is fixture-tier."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def encrypt_encrypted.child_priv(+plaintext: +List<U32>, +sender_priv: +List<U32>, +recipient_pub_sec: +List<U32>, +key_id: +List<U32>, +iv: +List<U32>, +invoice: +List<U32>)", "lines": [748, 749], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Sender child private via brc42_child_private and recipient child public via brc42_child_public under the single computed invoice.", "limitations": "Bilateral ECDH agreement with recipient side is executable-tier."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def brc78_sym_key(", "lines": [129, 135], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Bilateral, self-encrypt, and SDK vectors agree byte-for-byte with independent Python BRC-42 derivation across Bend, C, JS, and wallet.", "limitations": "Executable-tier for full-width curve multiplication."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": ["Supply sender private key and recipient public key."],
-    "counterexample": {"description": "No counterexample found by inspection: both derivations use the identical invoice byte string constructed once in encrypt_encrypted.invoice.", "status": "not_applicable"},
+    "counterexample": {"description": "No counterexample found: both derivations execute in one production path under one invoice and match the independent oracle byte-for-byte.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Both stipulated derivations occur in one production path under one invoice.",
-    "confidence": "MEDIUM",
-    "risk": "Medium, vector-mitigated.",
-    "recommended_verification": ["Retain SDK decrypt interop fixture pinning both derivations."],
+    "rationale": "Both stipulated BRC-42 derivations occur in one production path and are verified across C, JS, Bend, and wallet against an independent oracle.",
+    "confidence": "HIGH",
+    "risk": "Low, vector-mitigated.",
+    "recommended_verification": ["Retain conformance/brc78/check.py bilateral, self, and SDK vectors."],
     "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -102,19 +104,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "AMBIGUOUS_SPECIFICATION"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def ecdh_x(+priv_bytes: +List<U32>, +pub_sec: +List<U32>)", "lines": [541, 544], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Shared secret is the 32-byte big-endian X-coordinate of the ECDH point (no hashing), used directly as the AES-256-GCM key with empty AAD.", "limitations": "BRC-78 prose does not specify the shared-secret encoding; Bend adopts the BRC-2/SDK convention incorporated at line 12 and pinned by interop fixtures."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def ecdh_x(+priv_bytes: +List<U32>, +pub_sec: +List<U32>)", "lines": [541, 544], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Shared secret is the 32-byte big-endian X-coordinate of the ECDH point (no hashing), used directly as the AES-256-GCM key with empty AAD.", "limitations": "BRC-78 prose does not specify the shared-secret encoding; Bend adopts the BRC-2/SDK convention incorporated at line 12."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def openssl_gcm_batch(", "lines": [138, 159], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Independent Python ECDH-X + OpenSSL AES-256-GCM matches Bend, C, and JS byte-for-byte on bilateral, empty, self, distinct-IV, and SDK vectors.", "limitations": "Executable-tier for full-width ECDH/AES."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["BRC-2 ECDH-X encoding is the intended shared-secret format."],
     "host_responsibilities": [],
     "counterexample": {"description": "Hypothetical: a peer hashing the ECDH point (ECIES-style) would interoperate with no Bend implementation while arguably following BRC-78 prose; the BRC-2 reference and SDK fixtures resolve the ambiguity against that reading.", "status": "hypothetical"},
     "verdict": "SATISFIED",
-    "rationale": "ECDH between the child keys feeds AES-256-GCM exactly as stipulated, with the encoding ambiguity resolved by the incorporated BRC-2 process and SDK vectors.",
-    "confidence": "MEDIUM",
-    "risk": "Medium interoperability risk only for prose-only implementations.",
-    "recommended_verification": ["Keep SDK encrypt/decrypt vectors; document the X-coordinate convention at consumer boundaries."],
+    "rationale": "ECDH between child keys feeds AES-256-GCM exactly as stipulated, verified byte-for-byte against OpenSSL and SDK vectors.",
+    "confidence": "HIGH",
+    "risk": "Low inside Bend/BRC-2 ecosystem.",
+    "recommended_verification": ["Retain OpenSSL cross-check and SDK vector in conformance/brc78/check.py."],
     "related_brcs": [2, 42],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -125,20 +128,20 @@
     "nature": ["HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def encrypt_encrypted.iv_gate(", "lines": [800, 805], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "IV must be exactly 32 bytes; envelope ciphertext is IV || AES-GCM ciphertext || 16-byte tag, so the vector is prepended as stipulated.", "limitations": "BRC-78 does not state IV length; 32 bytes is the BRC-2/SDK convention. Freshness/uniqueness is a host CSPRNG duty Bend cannot observe."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs", "symbol": "iv: this.entropy.randomBytes(32)", "lines": [2343, 2347], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "JS wallet runtime supplies a fresh random 32-byte IV (and key ID) per encryptMessage call.", "limitations": "Primitive consumer callers supply their own IVs."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc78_encrypt_bad_iv_rejected:", "lines": [18452, 18459], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Quantified proofs (bsv_brc78_encrypt_bad_iv_rejected PROOF.bend:12784 and bsv_brc78_encrypt_emits_sdk_version_and_iv_ct_tag LAWS.bend:18480 / PROOF.bend:12796) enforce exact 32-byte IV gating and IV || CT || tag prepending; challenged by IV-gate mutation in conformance/brc78/proofs.py.", "limitations": "BRC-78 does not state IV length; 32 bytes is the BRC-2/SDK convention. Freshness/uniqueness is a host CSPRNG duty Bend cannot observe. No kernel verdict claimed."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def run_wallet_consumption(", "lines": [307, 396], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Unmodified bendbsv-wallet (afea188) WalletRuntime.encryptMessage verified to emit distinct 32-byte IVs across calls; C/JS verified on distinct IVs under same keyID and non-32-byte IV rejection.", "limitations": "Primitive consumer callers supply their own IVs."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "NOT_APPLICABLE", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
     "assumptions": ["32-byte IV per BRC-2/SDK."],
     "host_responsibilities": ["Generate a fresh CSPRNG IV per message and never reuse key+IV pairs."],
     "counterexample": {"description": "Hypothetical: IV reuse under the same derived key catastrophically weakens GCM; Bend accepts any exact-32 IV and cannot detect reuse across calls.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Prepending and length enforcement are exact, SDK interop pins the 32-byte convention, but randomness and uniqueness are host contracts discharged only by wallet runtimes that generate them.",
+    "rationale": "Prepending and exact-32-byte IV enforcement are proved, mutation-tested, and verified end-to-end, while randomness/uniqueness is discharged in bendbsv-wallet and remains a host contract on primitive surfaces.",
     "confidence": "HIGH",
-    "risk": "High if a host reuses IVs; mitigated in the JS wallet runtime.",
-    "recommended_verification": ["Docs mandate fresh CSPRNG IV per message; keep exactly_32 IV gate and minimum-frame laws."],
+    "risk": "High if a host reuses IVs; mitigated in bendbsv-wallet.",
+    "recommended_verification": ["Retain bsv_brc78_encrypt_bad_iv_rejected, IV mutation, and wallet freshness test."],
     "related_brcs": [2],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -149,20 +152,20 @@
     "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def decrypt_encrypted(+env: EncryptedEnvelope, +recipient_priv: +List<U32>)", "lines": [834, 837], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Decrypt rejects scalar-1 recipient keys and anyone sender/recipient, binds pub(recipient_priv) to the envelope recipient, derives mirrored BRC-42 child keys, splits IV/body/tag and AES-GCM-decrypts with tag verification before release.", "limitations": "Record-level decrypt_encrypted does not re-check the envelope version word; wire entrypoints parse_encrypted first (CLI/consumer paths do)."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_av1e_brc78_wrong_recipient_rejected:", "lines": [16747, 16754], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified recipient binding: mismatched recipient public key always yields WrongRecipient before ECDH/GCM; paired proof PROOF.bend:11901.", "limitations": "Binding gate only; full decrypt agreement is fixture-tier. No kernel verdict claimed."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_av1e_brc78_wrong_recipient_rejected:", "lines": [17195, 17202], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Quantified proofs: bsv_av1e_brc78_wrong_recipient_rejected (PROOF.bend:12054), bsv_brc78_decrypt_short_ct_rejected (LAWS.bend:18461), bsv_brc78_decrypt_gcm_fail_no_plaintext (LAWS.bend:18468), and bsv_brc78_decrypt_gcm_ok_emits_plaintext (LAWS.bend:18474), challenged by recipient-gate and GCM-fail mutations in conformance/brc78/proofs.py.", "limitations": "Full ECDH + AES-GCM agreement is executable-tier. No kernel verdict claimed."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def run_bypass_controls(", "lines": [399, 429], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Wrong recipient and tampered IV/ciphertext/tag/keyID/sender-parity all reject across Bend, CLI (5), C (19), JS (23), unmodified wallet (afea188), and 2 Bend-bypass controls.", "limitations": "Executable-tier for full-width crypto."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["Envelope arrived via parse_encrypted on wire paths."],
     "host_responsibilities": ["Supply the recipient private key; keep it secret."],
-    "counterexample": {"description": "Hypothetical distinguishing case: tampered IV, ciphertext or tag must fail authentication and release no plaintext; retained tamper fixtures cover each field but were not executed this audit.", "status": "hypothetical"},
+    "counterexample": {"description": "Distinguishing tamper cases (wrong recipient, tampered IV/CT/tag/keyID/sender-parity) and 2 proof/bypass mutations all fail closed as expected.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Mirrored derivation, recipient binding and authenticate-before-release decrypt match the stipulated process on all surfaces.",
-    "confidence": "MEDIUM",
-    "risk": "Medium, vector-mitigated.",
-    "recommended_verification": ["Retain tamper IV/CT/tag fixtures and wrong-recipient law; CLI missing-key lane retained."],
+    "rationale": "Mirrored derivation, recipient binding, and authenticate-before-release decryption are proved on control gates and verified end-to-end on all 5 surfaces.",
+    "confidence": "HIGH",
+    "risk": "Low, proof- and vector-mitigated.",
+    "recommended_verification": ["Retain conformance/brc78/replay.sh."],
     "related_brcs": [2, 42],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -173,20 +176,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def valid_encryption_recipient(+key: +List<U32>) -> Bool:", "lines": [144, 145], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "valid_encryption_recipient rejects the anyone generator SEC and any non-33-byte/off-curve key; applied to sender and recipient at parse, to recipient pub and sender priv (!=1) at encrypt, and to both envelope keys plus recipient priv at decrypt.", "limitations": "Sender-side encrypt check is scalar-based (priv != 1 bytes); equivalent to pub == G for canonical scalars accepted by secret_from_bytes."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_message_codecs_parse_encrypted_anyone_sender_rejected:", "lines": [13809, 13815], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified anyone-sender rejection at parse for every version/tail; companions prove decrypt-record and fresh-encrypt sender rejection (LAWS 13818-13832), paired proofs PROOF.bend:10274-10280.", "limitations": "Sender-side laws sampled; recipient-side rejection is inspection+fixture tier (encrypted-anyone-recipient). No kernel verdict claimed."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_message_codecs_parse_encrypted_anyone_sender_rejected:", "lines": [14130, 14136], "revision": "8dc308c", "execution_status": "retained_record", "scope": "Quantified anyone rejection across parse (sender & recipient), decrypt, and encrypt (LAWS.bend:11803, 14130-14154; PROOF.bend:9032, 10392-10398).", "limitations": "No kernel verdict claimed."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "SHARED_IDS", "lines": [58, 78], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Compiled messages-interop (6 anyone fixtures), C, JS, and unmodified bendbsv-wallet all reject anyone scalar-1 / generator G on sender, recipient, and decryptor.", "limitations": "None."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "No counterexample found: anyone identity is rejected on parse (either side), fresh encrypt (recipient pub G or sender priv 1) and decrypt (envelope keys and recipient priv 1), each fail-closed before cryptography.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "The prohibition is enforced at every entrypoint with quantified sender-side laws and retained recipient fixtures.",
+    "rationale": "The prohibition is proved universally and verified across Bend, CLI, C, JS, and bendbsv-wallet.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Retain anyone sender/recipient/secret fixtures across parse/encrypt/decrypt."],
+    "recommended_verification": ["Retain anyone sender/recipient/secret fixtures in conformance/brc78/replay.sh."],
     "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -197,19 +200,20 @@
     "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def encrypted_version_sdk() -> +List<U32>:", "lines": [172, 174], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Fresh encryptions emit the table/SDK word 42 42 10 33; parser accepts both that word and the example word 10 33 42 42 (R012), retains the parsed word for byte-exact re-serialization, and rejects all other words.", "limitations": "The pinned text contradicts itself (table 0x42421033 vs example 10334242); Bend never claims a single canonical emission beyond the SDK/table word."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc78_parse_bad_version_rejected:", "lines": [18425, 18428], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Quantified proofs bsv_brc78_parse_bad_version_rejected (PROOF.bend:12772) and bsv_brc78_encrypt_emits_sdk_version_and_iv_ct_tag (LAWS.bend:18480 / PROOF.bend:12796) plus version-pick mutation in conformance/brc78/proofs.py.", "limitations": "The pinned text contradicts itself (table 0x42421033 vs example 10334242); Bend emits 0x42421033, parses both, and rejects all others. No kernel verdict claimed."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "def run_cli_checks(", "lines": [259, 304], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "CLI, C, and JS all decrypt both 42421033 and 10334242, emit 42421033 on encrypt, and reject 33104242 as invalid-format.", "limitations": "None."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["SDK/table word is the operative emission choice (module header lines 33-42)."],
     "host_responsibilities": [],
-    "counterexample": {"description": "Distinguishing case by static inspection: the third word 33 10 42 42 seen in a related release example is rejected as BadVersion; within BRC-78 itself both printed words are recognized, so this is an ambiguity resolution, not a violation.", "status": "hypothetical"},
+    "counterexample": {"description": "Distinguishing case verified: 33104242 is rejected as BadVersion/invalid-format across Bend, C, and JS while both 42421033 and 10334242 decrypt cleanly.", "status": "not_applicable"},
     "verdict": "SATISFIED",
-    "rationale": "Table word is emitted on fresh encryption and recognized on parse; the example word is also recognized and preserved, covering both printed orders as allocated.",
+    "rationale": "Table word is proved and emitted on fresh encryption, both printed words parse and decrypt cleanly, and all other version words are proved and verified rejected.",
     "confidence": "HIGH",
-    "risk": "Low inside Bend; peers emitting only the reversed example word still interoperate via parser acceptance.",
-    "recommended_verification": ["Keep dual-word parse fixtures for both orders plus rejection of the third word."],
+    "risk": "Low inside Bend; peers emitting either printed word interoperate.",
+    "recommended_verification": ["Retain dual-word and bad-version tests in conformance/brc78/replay.sh."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -220,20 +224,20 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def parse_encrypted.payload(+rest: +List<U32>, version: +List<U32>)", "lines": [294, 296], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Parser requires >=146 bytes after version (98 header + 32 IV + 16 tag minimum; 150-byte complete frame), 33-byte on-curve non-anyone sender and recipient, then 32-byte key ID and the remaining ciphertext; short header yields ShortInput, short tail BadCiphertext.", "limitations": "serialize_encrypted is premise-gated concatenation (retained version word preserved); record-level decrypt does not revalidate version (R007)."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_plan_proof_message_codecs_encrypted_serialize_parse_roundtrip:", "lines": [13771, 13787], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Quantified roundtrip for either accepted version under checked-field premises (valid non-anyone keys, 32-byte key ID, >=48-byte ciphertext).", "limitations": "Premise-gated serializer as in BRC-77 R008. No kernel verdict claimed."}
+      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc78_parse_short_header_rejected:", "lines": [18430, 18441], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Quantified proofs bsv_brc78_parse_short_header_rejected (PROOF.bend:12775), bsv_brc78_parse_short_ciphertext_rejected (PROOF.bend:12778), and retained bsv_plan_proof_message_codecs_encrypted_serialize_parse_roundtrip (LAWS.bend:14092) enforce the >=150-byte layout.", "limitations": "Premise-gated raw serialize_encrypted and record-level decrypt_encrypted as in BRC-77 R008. No kernel verdict claimed."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "SHARED_IDS", "lines": [58, 78], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "150-byte empty-plaintext roundtrip, 149-byte BadCiphertext/auth-failed truncation, 90-byte ShortInput/invalid-format header truncation, and off-curve/65B uncompressed key rejections verified across Bend, C, and JS.", "limitations": "None."}
     ],
     "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {"description": "Distinguishing case by static inspection: a hand-built EncryptedEnvelope with arbitrary version/fields serializes verbatim and record-level decrypt ignores version; wire paths through parse_encrypted are gated, hence partial not violated.", "status": "hypothetical"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Parser and production encrypt/decrypt paths enforce the layout exactly; residual partiality is the premise-gated raw serializer/record decrypt shared with the BRC-77 pattern.",
+    "rationale": "Parser and production encrypt/decrypt paths enforce the layout with quantified proofs and full consumer tests; residual partiality is the premise-gated raw serializer/record decrypt.",
     "confidence": "HIGH",
     "risk": "Low on production paths.",
-    "recommended_verification": ["Retain minimum-frame and short-body/ciphertext laws; document serializer premises."],
+    "recommended_verification": ["Retain conformance/brc78/replay.sh."],
     "related_brcs": [2],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -244,19 +248,20 @@
     "nature": ["AMBIGUOUS_SPECIFICATION", "FORMALIZABLE"],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def parse_encrypted.recipient_gate(", "lines": [261, 269], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Parser extracts the 32-byte key ID between recipient and ciphertext (kid = take_n(32n, rest2)) and decryption derives the invoice from it; omitting the field would misalign every subsequent byte.", "limitations": "Resolution follows the table and SDK; the prose omission is a spec defect recorded here, not silently harmonised."}
+      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/messages_real.bend", "symbol": "def parse_encrypted.recipient_gate(", "lines": [261, 269], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Parser extracts the 32-byte key ID between recipient and ciphertext (kid = take_n(32n, rest2)) and decryption derives the invoice from it.", "limitations": "Resolution follows the table, example, and SDK; the prose omission is a spec defect recorded here."},
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "SHARED_IDS", "lines": [58, 78], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "brc78-tampered-keyid-rejected proves across C and JS that flipping byte 70 (first keyID byte) alters BRC-42 derivation and fails GCM authentication.", "limitations": "None."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": ["Table governs over prose for the key ID field."],
     "host_responsibilities": [],
     "counterexample": {"description": "No implementation counterexample: following the prose literally (no key ID) would contradict the table, the example layout and SDK interop fixtures simultaneously.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Implementation matches the table/example/SDK reading; the verdict is capped at partial because the pinned text itself is inconsistent and a prose-only peer remains theoretically divergent.",
+    "rationale": "Implementation matches the table/example/SDK reading and is verified end-to-end; verdict remains partial only because the pinned prose text itself omits key ID.",
     "confidence": "HIGH",
     "risk": "Low.",
     "recommended_verification": ["Flag the prose omission upstream; keep table-layout fixtures authoritative."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   },
   {
     "brc": 78,
@@ -267,19 +272,18 @@
     "nature": ["FORMALIZABLE"],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/batch-v-worker/messages-interop/codec_fixtures.jsonl", "symbol": "parse-encrypted-brc-word-published-fields", "lines": [7, 8], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Published 10334242 example is a parse/serialize field-layout fixture pair (lines 7-8), byte-exact including the retained example version word.", "limitations": "Layout only: no private keys or plaintext are given, so cryptographic decryption of the example is underdetermined by the text."},
-      {"classification": "BOUNDARY_CHECKED", "path": "ReferenceRepos/BRCs/peer-to-peer/0078.md", "symbol": "7511245c12f83e8e5ad5bd2e53", "lines": [44, 44], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "executed_this_audit", "scope": "Executed this audit (Python): example ciphertext field is 256 bytes (208-byte plaintext under IV32+tag16 framing), consistent with the minimum-frame parser.", "limitations": "Structural only; no Bend execution."}
+      {"classification": "EXECUTABLE", "path": "conformance/brc78/check.py", "symbol": "PUBLISHED_0078", "lines": [31, 44], "revision": "8dc308c", "execution_status": "executed_this_audit", "scope": "Published 10334242 358-byte example checked structurally in Python (on-curve sender/recipient, 32B keyID, 256B ciphertext), in compiled codec_fixtures.jsonl (lines 7-8 byte-exact parse/serialize roundtrip), and in JS consumer (js-published-example-layout-checked parses cleanly and fails wrong-recipient rather than invalid-format).", "limitations": "Layout only: no private keys or plaintext are published in 0078.md, so cryptographic decryption of the example is underdetermined by the text."}
     ],
     "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "AVAILABLE", "js_wallet": "AVAILABLE"},
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "No layout counterexample found: example splits at the stipulated boundaries under both version-word readings; cryptographic validity is underdetermined, not contradicted.", "status": "not_applicable"},
+    "counterexample": {"description": "No layout counterexample found: example parses at the stipulated boundaries under Bend codec and JS consumer; cryptographic validity is underdetermined without keys.", "status": "not_applicable"},
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Example layout is fixture-pinned and structurally consistent; full cryptographic verification of the example is impossible from the text alone.",
+    "rationale": "Example layout is verified in compiled Bend codec fixtures, Python, and JS consumer; full cryptographic verification of the example is impossible from the text alone.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Keep published-example codec fixtures for both version words."],
+    "recommended_verification": ["Keep published-example codec and JS layout checks in conformance/brc78/check.py."],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.74"]
+    "beads": ["bsv-j64p", "bsv-j64p.74", "bsv-av1e.60"]
   }
 ]

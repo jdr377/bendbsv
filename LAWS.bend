@@ -18421,3 +18421,68 @@ law bsv_brc77_parse_truncated_der_rejected:
   for +kid: +List<U32>
   for +signer: +List<U32>
   {MessagesReal.parse_signed.signature(Fail{Der.Truncated{}}, sig, ver, kid, signer) == Fail{MessagesReal.ShortInput{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.SignedEnvelope>}
+
+law bsv_brc78_parse_bad_version_rejected:
+  # BRC-78 R009 (0078.md:27-29). Any wire bytes failing both 0x42421033 (SDK/table) and 0x10334242 (BRC example) version checks reject with BadVersion.
+  for +bs: +List<U32>
+  {MessagesReal.parse_encrypted.version_pick(False{}, False{}, bs) == Fail{MessagesReal.BadVersion{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.EncryptedEnvelope>}
+
+law bsv_brc78_parse_short_header_rejected:
+  # BRC-78 R010 (0078.md:27-33). Any BRC-78 frame lacking the 98-byte sender+recipient+keyID header after version rejects with ShortInput.
+  for body: Bool
+  for +rest: +List<U32>
+  for +ver: +List<U32>
+  {MessagesReal.parse_encrypted.len_gate(False{}, body, rest, ver) == Fail{MessagesReal.ShortInput{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.EncryptedEnvelope>}
+
+law bsv_brc78_parse_short_ciphertext_rejected:
+  # BRC-78 R010 (0078.md:27-33). Any BRC-78 frame with complete header but < 48 bytes of IV+CT+tag (< 150B total) rejects with BadCiphertext.
+  for +rest: +List<U32>
+  for +ver: +List<U32>
+  {MessagesReal.parse_encrypted.len_gate(True{}, False{}, rest, ver) == Fail{MessagesReal.BadCiphertext{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.EncryptedEnvelope>}
+
+law bsv_brc78_encrypt_bad_keyid_rejected:
+  # BRC-78 R003 (0078.md:14-15). Any keyID failing the exact-32-byte gate fails encrypt_encrypted with BadKeyId.
+  for +pt: +List<U32>
+  for +spriv: +List<U32>
+  for +rpub: +List<U32>
+  for +kid: +List<U32>
+  for +iv: +List<U32>
+  {MessagesReal.encrypt_encrypted.key_gate(pt, spriv, rpub, kid, iv, False{}) == Fail{MessagesReal.BadKeyId{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.EncryptedEnvelope>}
+
+law bsv_brc78_encrypt_bad_iv_rejected:
+  # BRC-78 R006 (0078.md:18). Any IV failing the exact-32-byte gate fails encrypt_encrypted with BadCiphertext.
+  for +pt: +List<U32>
+  for +spriv: +List<U32>
+  for +rpub: +List<U32>
+  for +kid: +List<U32>
+  for +iv: +List<U32>
+  {MessagesReal.encrypt_encrypted.iv_gate(pt, spriv, rpub, kid, iv, False{}) == Fail{MessagesReal.BadCiphertext{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.EncryptedEnvelope>}
+
+law bsv_brc78_decrypt_short_ct_rejected:
+  # BRC-78 R007/R010 (0078.md:20-33). Record decryption rejects any ciphertext shorter than 48 bytes (32B IV + 16B tag) with BadCiphertext.
+  for +ct: +List<U32>
+  for +sym: +List<U32>
+  for env: MessagesReal.EncryptedEnvelope
+  {MessagesReal.decrypt_encrypted.len_gate(False{}, ct, sym, env) == Fail{MessagesReal.BadCiphertext{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.DecryptedEnvelope>}
+
+law bsv_brc78_decrypt_gcm_fail_no_plaintext:
+  # BRC-78 R007 (0078.md:20-22). Any AES-256-GCM authentication or framing error fails decrypt_encrypted closed with BadCiphertext and emits no plaintext.
+  for env: MessagesReal.EncryptedEnvelope
+  for e: Aes.GcmError
+  {MessagesReal.decrypt_encrypted.gcm2(env, Fail{e}) == Fail{MessagesReal.BadCiphertext{}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.DecryptedEnvelope>}
+
+law bsv_brc78_decrypt_gcm_ok_emits_plaintext:
+  # BRC-78 R007 (0078.md:20-22). An authenticated AES-256-GCM decryption emits DecryptedEnvelope carrying the exact authenticated plaintext.
+  for env: MessagesReal.EncryptedEnvelope
+  for +pt: +List<U32>
+  {MessagesReal.decrypt_encrypted.gcm2(env, Done{pt}) == Done{MessagesReal.DecryptedEnvelope{env, pt}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.DecryptedEnvelope>}
+
+law bsv_brc78_encrypt_emits_sdk_version_and_iv_ct_tag:
+  # BRC-78 R006/R009/R010 (0078.md:18,27-33). Fresh encrypt_encrypted emits the 0x42421033 version word and frames ciphertext as IV || CT || tag.
+  for +rpub: +List<U32>
+  for +kid: +List<U32>
+  for +iv: +List<U32>
+  for +ct: +List<U32>
+  for +tag: +List<U32>
+  for +spub: +List<U32>
+  {MessagesReal.encrypt_encrypted.sender_pub2(rpub, kid, iv, ct, tag, Done{spub}) == Done{MessagesReal.EncryptedEnvelope{MessagesReal.encrypted_version_sdk(), spub, rpub, kid, List.append(&2, U32, iv, List.append(&2, U32, ct, tag))}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.EncryptedEnvelope>}
