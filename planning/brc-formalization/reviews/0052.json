@@ -122,6 +122,32 @@
     "execution_status": "source_inspection_only",
     "scope": "Closed laws pin U+00E9 (2-byte) vs e+U+0301 (3-byte) field-name framing from the spec's conformance checks.",
     "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_verify_bad_der_sig_invalid:",
+    "lines": [
+     18503,
+     18507
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proof (PROOF.bend:12802) that any malformed DER signature yields SigInvalid.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -152,7 +178,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -291,6 +318,19 @@
     "execution_status": "source_inspection_only",
     "scope": "Verification der_parse's the stored signature separately and verifies over certificate_preimage.build(cert), never over bytes including keyrings/decrypted data.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_preimage_excludes_signature:",
+    "lines": [
+     18490,
+     18501
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proof (PROOF.bend:12799) that signature bytes are excluded from certificate_preimage.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
    }
   ],
   "surfaces": {
@@ -320,7 +360,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -393,6 +434,19 @@
     "execution_status": "unknown",
     "scope": "Mixed-case/Unicode signed binary fixture (line 42; present, not executed).",
     "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -420,7 +474,8 @@
   "related_brcs": [],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -480,6 +535,19 @@
     "execution_status": "unknown",
     "scope": "Fixtures pin the composed-form entry bytes 02 c3 a9 04 41 51 3d 3d and decomposed form (present, not executed).",
     "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -507,7 +575,8 @@
   "related_brcs": [],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -687,6 +756,32 @@
     "execution_status": "unknown",
     "scope": "Fixtures pin malformed-UTF8 rejection and trailing-byte-after-DER rejection (present, not executed).",
     "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_verify_invalid_preimage_sig_invalid:",
+    "lines": [
+     18509,
+     18516
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proof (PROOF.bend:12805) that invalid preimages fail signature verification with SigInvalid.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -716,7 +811,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -828,6 +924,32 @@
     "execution_status": "unknown",
     "scope": "Retained SDK vector: Bend verifier accepts the SDK-produced certificate, cross-checking the same invoice derivation (present, not executed).",
     "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_sign_certifier_mismatch_rejected:",
+    "lines": [
+     18518,
+     18524
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proof (PROOF.bend:12808) + mutation check that mismatched certifier keys fail signing with InvalidCertificate.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -859,7 +981,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -920,6 +1043,19 @@
     "execution_status": "unknown",
     "scope": "Tamper fixtures (signature/subject/certifier/serial/txid/vout/field byte flips) all expect SigInvalid (present, not executed).",
     "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -953,7 +1089,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1014,6 +1151,32 @@
     "execution_status": "source_inspection_only",
     "scope": "JS issuance preparation draws key/iv/wrapIv from wallet entropy (32 bytes each) per field before calling Bend prepare.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_encrypt_wrapped_bad_iv_rejected:",
+    "lines": [
+     18538,
+     18543
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proofs (bsv_brc52_encrypt_wrapped_bad_iv_rejected, bsv_brc52_decrypt_wrapped_short_fails, bsv_brc52_decrypt_wrapped_gcm_fail_no_plaintext) + GCM-fail mutation.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1045,7 +1208,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1106,6 +1270,32 @@
     "execution_status": "source_inspection_only",
     "scope": "Selective revelation decrypts master entries (master invoice, revealer counterparty) and re-wraps each Kf for the verifier (verifier invoice, subject_priv -> verifier_sec).",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_decrypt_wrapped_gcm_fail_no_plaintext:",
+    "lines": [
+     18533,
+     18536
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proof (PROOF.bend:12814) + GCM-fail mutation that keyring/field AES-GCM failure never releases plaintext.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1139,7 +1329,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1212,6 +1403,19 @@
     "execution_status": "source_inspection_only",
     "scope": "JS wallet passes the BRC-100 keyringForSubject map into Bend direct acquisition unchanged in meaning (alias handling at the API layer).",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1242,7 +1446,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1289,6 +1494,19 @@
     "execution_status": "source_inspection_only",
     "scope": "Lifecycle accept_direct additionally requires the authenticated-revealer match and a Trusted trust status before producing the stored envelope.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1321,7 +1539,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1382,6 +1601,19 @@
     "execution_status": "source_inspection_only",
     "scope": "Lifecycle disclose checks the disclosure grant (origin/core/verifier/fields), core-byte equality, Trusted status, then creates only the granted verifier wraps; zero-field requests return an empty keyring.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1415,7 +1647,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1462,6 +1695,32 @@
     "execution_status": "source_inspection_only",
     "scope": "Consumer bridge exposes inspect/serialize/direct/prepare/complete/prove ops (selectors 0-5) over these encodings; envelope interpretation (master vs verifier) is caller context as specified.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_decode_envelope_trailing_rejected:",
+    "lines": [
+     18550,
+     18563
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proof (PROOF.bend:12825) that any trailing byte on CertificateWithKeyringBinary fails with InvalidCertificate.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1491,7 +1750,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1617,6 +1877,19 @@
     "execution_status": "source_inspection_only",
     "scope": "JS direct(): asserts certificate subject == wallet identityPub and metadata matches the signed core, authenticates the revealer via policy for the exact signed bytes, runs Bend custody 'direct' (which re-verifies), and only then stores the row.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1649,7 +1922,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1710,6 +1984,19 @@
     "execution_status": "source_inspection_only",
     "scope": "JS issue() requires a policy.issue transport returning {certificate, authenticatedIssuer, serverNonce} for the exact prepared request, then Bend 'complete' custody before storage.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1742,7 +2029,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1789,6 +2077,19 @@
     "execution_status": "source_inspection_only",
     "scope": "Lifecycle disclose binds origin/core/verifier/field grant, stored-core equality and Trusted status before creating the verifier keyring; wrong-origin/verifier/grant cases are law-pinned (LAWS.bend:16994-17010).",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1822,7 +2123,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -1896,6 +2198,32 @@
     "execution_status": "source_inspection_only",
     "scope": "JS wallet obtains revocation evidence only from an authenticated policy.revocation callback; absent policy fails 'missing-dependency' before custody calls.",
     "limitations": "Source inspection only this audit; no execution, proof sweep or kernel run performed, so no EXECUTABLE/PROVED/KERNEL claim is made from this entry."
+   },
+   {
+    "classification": "PROVED",
+    "path": "LAWS.bend",
+    "symbol": "law bsv_brc52_trust_revoked_overrides_certifier:",
+    "lines": [
+     18545,
+     18548
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Quantified proof (PROOF.bend:12820) + revoked-override and disabled-sentinel mutations in conformance/brc52/proofs.py.",
+    "limitations": "Kernel --verdict on group_152 and group_153 is maintainer-owned."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -1928,7 +2256,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -2105,6 +2434,19 @@
     "execution_status": "unknown",
     "scope": "Fixture: swapping two signed field entries invalidates verification under the unchanged signature (present, not executed).",
     "limitations": "Fixture present in repo; not executed in this audit (allocation forbids verify/proof runs), so its expected outcome is not claimed as executed from this entry."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -2134,7 +2476,8 @@
   ],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {
@@ -2194,6 +2537,19 @@
     "execution_status": "source_inspection_only",
     "scope": "Quantified law binds accepted wire -> parsed cert -> revealed field span in one statement.",
     "limitations": "Law statement inspected in LAWS.bend and paired PROOF.bend definition presence spot-checked; proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+   },
+   {
+    "classification": "EXECUTABLE",
+    "path": "conformance/brc52/check.py",
+    "symbol": "def main(",
+    "lines": [
+     262,
+     344
+    ],
+    "revision": "f353aff",
+    "execution_status": "executed_this_audit",
+    "scope": "Executed end-to-end across compiled Bend (51 interop + 41 contract), CLI (11 incl. NFC/NFD order & disabled sentinel), C/JS parity (certificate_parity.mjs), unmodified bendbsv-wallet (afea188, test_certificates.mjs), and 2 Bend-bypass controls.",
+    "limitations": "Full-width ECDSA/ECDH/AES-GCM is executable-tier; host supplies CSPRNG keys/IVs and authenticated chain revocation views."
    }
   ],
   "surfaces": {
@@ -2222,7 +2578,8 @@
   "related_brcs": [],
   "beads": [
    "bsv-j64p",
-   "bsv-j64p.50"
+   "bsv-j64p.50",
+   "bsv-av1e.61"
   ]
  },
  {

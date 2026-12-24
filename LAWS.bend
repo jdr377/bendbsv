@@ -18486,3 +18486,78 @@ law bsv_brc78_encrypt_emits_sdk_version_and_iv_ct_tag:
   for +tag: +List<U32>
   for +spub: +List<U32>
   {MessagesReal.encrypt_encrypted.sender_pub2(rpub, kid, iv, ct, tag, Done{spub}) == Done{MessagesReal.EncryptedEnvelope{MessagesReal.encrypted_version_sdk(), spub, rpub, kid, List.append(&2, U32, iv, List.append(&2, U32, ct, tag))}} : Result<&2, &2, MessagesReal.MsgError, MessagesReal.EncryptedEnvelope>}
+
+law bsv_brc52_preimage_excludes_signature:
+  # BRC-52 R004/R010 (0052.md:75,107). Changing the certificate signature member never alters certificate_preimage.
+  for +t: +List<U32>
+  for +s: +List<U32>
+  for +sub: +List<U32>
+  for +cert: +List<U32>
+  for +txid: +List<U32>
+  for +vout: U32
+  for +fs: +List<CertificatesReal.CertField>
+  for +sig1: +List<U32>
+  for +sig2: +List<U32>
+  {CertificatesReal.certificate_preimage(CertificatesReal.Certificate{t, s, sub, cert, txid, vout, fs, sig1}) == CertificatesReal.certificate_preimage(CertificatesReal.Certificate{t, s, sub, cert, txid, vout, fs, sig2}) : +List<U32>}
+
+law bsv_brc52_verify_bad_der_sig_invalid:
+  # BRC-52 R002/R011 (0052.md:39,124). Any malformed DER signature fails verify_certificate_signature with SigInvalid.
+  for e: Der.DerError
+  for +cert: CertificatesReal.Certificate
+  {CertificatesReal.verify_certificate_signature.checked(Fail{e}, cert) == CertificatesReal.SigInvalid{} : CertificatesReal.SigValidity}
+
+law bsv_brc52_verify_invalid_preimage_sig_invalid:
+  # BRC-52 R008/R011 (0052.md:101,124). Any structurally invalid certificate preimage fails verify_certificate_signature with SigInvalid.
+  for e: CertificatesReal.RevealError
+  for der: Der.DerSignature
+  for +t: +List<U32>
+  for +s: +List<U32>
+  for +c: +List<U32>
+  {CertificatesReal.verify_certificate_signature.preimage(Fail{e}, der, t, s, c) == CertificatesReal.SigInvalid{} : CertificatesReal.SigValidity}
+
+law bsv_brc52_sign_certifier_mismatch_rejected:
+  # BRC-52 R010 (0052.md:107-118). Signing fails with InvalidCertificate whenever the signer key does not match certifier.
+  for +t: +List<U32>
+  for +s: +List<U32>
+  for +spriv: +List<U32>
+  for +wire: +List<U32>
+  {CertificatesReal.sign_certificate.identity(False{}, t, s, spriv, wire) == Fail{CertificatesReal.InvalidCertificate{}} : Result<&2, &2, CertificatesReal.RevealError, +List<U32>>}
+
+law bsv_brc52_decrypt_wrapped_short_fails:
+  # BRC-52 R012/R013 (0052.md:134-150). Any field or keyring ciphertext failing the >=48B (IV32+tag16) gate fails closed with DecryptionFailed.
+  for +w: +List<U32>
+  for +k: +List<U32>
+  for +n: Nat
+  {CertificatesReal.decrypt_wrapped.go(w, k, n, False{}) == Fail{CertificatesReal.DecryptionFailed{}} : Result<&2, &2, CertificatesReal.RevealError, +List<U32>>}
+
+law bsv_brc52_decrypt_wrapped_gcm_fail_no_plaintext:
+  # BRC-52 R012/R013 (0052.md:134-150). Any AES-256-GCM failure when opening a field or keyring fails closed with DecryptionFailed.
+  for e: Aes.GcmError
+  {CertificatesReal.decrypt_wrapped.done(Fail{e}) == Fail{CertificatesReal.DecryptionFailed{}} : Result<&2, &2, CertificatesReal.RevealError, +List<U32>>}
+
+law bsv_brc52_encrypt_wrapped_bad_iv_rejected:
+  # BRC-52 R012/R013 (0052.md:141). Any field or keyring IV failing the exact-32-byte gate fails closed with InvalidField.
+  for +pt: +List<U32>
+  for +k: +List<U32>
+  for +iv: +List<U32>
+  {CertificatesReal.encrypt_wrapped.checked(False{}, pt, k, iv) == Fail{CertificatesReal.InvalidField{}} : Result<&2, &2, CertificatesReal.RevealError, +List<U32>>}
+
+law bsv_brc52_trust_revoked_overrides_certifier:
+  # BRC-52 R022 (0052.md:265). A spent revocation outpoint always yields Revoked regardless of certifier trust allowlist.
+  for authorized: Bool
+  {CertificatesReal.trust_status.issuer(CertificatesReal.Revoked{}, authorized) == CertificatesReal.Revoked{} : CertificatesReal.TrustStatus}
+
+law bsv_brc52_decode_envelope_trailing_rejected:
+  # BRC-52 R017 (0052.md:214-239). Any trailing byte after KeyringMapBinary in CertificateWithKeyringBinary fails with InvalidCertificate.
+  for +t: +List<U32>
+  for +s: +List<U32>
+  for +sub: +List<U32>
+  for +c: +List<U32>
+  for +txid: +List<U32>
+  for vout: U32
+  for +fs: +List<CertificatesReal.CertField>
+  for +sig: +List<U32>
+  for +raw: +List<CertificatesReal.CertField>
+  for +b: U32
+  for +tail: +List<U32>
+  {CertificatesReal.decode_certificate_with_keyring.entries(CertificatesReal.Certificate{t, s, sub, c, txid, vout, fs, sig}, CertificatesReal.WireFields{raw, Cursor.Cursor{b <> tail}}) == Fail{CertificatesReal.InvalidCertificate{}} : Result<&2, &2, CertificatesReal.RevealError, CertificatesReal.CertificateWithKeyring>}

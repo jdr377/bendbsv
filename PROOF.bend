@@ -12795,3 +12795,32 @@ def Laws.bsv_brc78_decrypt_gcm_ok_emits_plaintext(env, pt):
 
 def Laws.bsv_brc78_encrypt_emits_sdk_version_and_iv_ct_tag(rpub, kid, iv, ct, tag, spub):
   {==}
+
+def Laws.bsv_brc52_preimage_excludes_signature(t, s, sub, cert, txid, vout, fs, sig1, sig2):
+  {==}
+
+def Laws.bsv_brc52_verify_bad_der_sig_invalid(e, cert):
+  {==}
+
+def Laws.bsv_brc52_verify_invalid_preimage_sig_invalid(e, der, t, s, c):
+  {==}
+
+def Laws.bsv_brc52_sign_certifier_mismatch_rejected(t, s, spriv, wire):
+  {==}
+
+def Laws.bsv_brc52_decrypt_wrapped_short_fails(w, k, n):
+  {==}
+
+def Laws.bsv_brc52_decrypt_wrapped_gcm_fail_no_plaintext(e):
+  {==}
+
+def Laws.bsv_brc52_encrypt_wrapped_bad_iv_rejected(pt, k, iv):
+  {==}
+
+def Laws.bsv_brc52_trust_revoked_overrides_certifier(authorized):
+  match authorized:
+    case True{}: {==}
+    case False{}: {==}
+
+def Laws.bsv_brc52_decode_envelope_trailing_rejected(t, s, sub, c, txid, vout, fs, sig, raw, b, tail):
+  {==}
