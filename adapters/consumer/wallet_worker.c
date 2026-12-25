@@ -31,6 +31,7 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_BRC2: return count == 6 || count == 7;
         case OP_BRC103: return count == 4 || count == 7 || count == 10;
         case OP_BRC104: return count == 11 || count == 14 || count == 15 || count == 17;
+        case OP_BRC116: return count == 8;
         case OP_BRC77_SIGN: return count == 5;
         case OP_BRC77_VERIFY: return count == 3;
         case OP_BRC78_ENC: return count == 5;
@@ -144,6 +145,12 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (fields[0].len != 1) return false;
         uint8_t sub = fields[0].bytes[0];
         if (sub >= sizeof(expected) / sizeof(expected[0]) || count != expected[sub]) return false;
+        for (size_t i = 1; i < count; ++i)
+            if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
+        return true;
+    }
+    if (op == OP_BRC116) {
+        if (fields[0].len != 1 || fields[0].bytes[0] != 0 || count != 8) return false;
         for (size_t i = 1; i < count; ++i)
             if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
         return true;

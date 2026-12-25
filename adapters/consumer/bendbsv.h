@@ -1016,6 +1016,13 @@ bendbsv_status bendbsv_brc104(const char *wallet_worker,
                               size_t field_count,
                               uint8_t *out, size_t out_cap, size_t *out_len);
 
+/* BRC-116 / BRC-73 wallet permissions, PACT, DSAP & manifest routing (OP 75). */
+bendbsv_status bendbsv_brc116(const char *wallet_worker,
+                              uint8_t operation,
+                              const bendbsv_auth_field *fields,
+                              size_t field_count,
+                              uint8_t *out, size_t out_cap, size_t *out_len);
+
 bendbsv_status bendbsv_wallet_wire100_response(const char *wallet_worker,
                                                uint8_t call_code, uint8_t flags,
                                                const uint8_t *frame, size_t frame_len,
@@ -1609,6 +1616,11 @@ bendbsv_status bendbsv_session_brc103(bendbsv_session *session,
                                       size_t field_count,
                                       uint8_t *out, size_t out_cap, size_t *out_len);
 bendbsv_status bendbsv_session_brc104(bendbsv_session *session,
+                                      uint8_t operation,
+                                      const bendbsv_auth_field *fields,
+                                      size_t field_count,
+                                      uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_brc116(bendbsv_session *session,
                                       uint8_t operation,
                                       const bendbsv_auth_field *fields,
                                       size_t field_count,

@@ -1,6 +1,7 @@
 import Base
 import ./certificate_bridge.bend as CertificateBridge
 import ./auth_bridge.bend as AuthBridge
+import ./permissions_bridge.bend as PermsBridge
 import ../../pkgs/wallet/interface100.bend as Interface100
 import ../../pkgs/wallet/action_package100.bend as ActionPackage100
 import ../../pkgs/transactions/atomic_beef.bend as Atomic
@@ -4661,6 +4662,7 @@ def op_brc2(args: +List<+List<U32>>) -> +List<U32>:
 
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 75] <> args: PermsBridge.call_brc116(args)
     case [66, 83, 86, 74] <> args: AuthBridge.call_brc104(args)
     case [66, 83, 86, 73] <> args: AuthBridge.call_brc103(args)
     case [66, 83, 86, 72] <> args: op_brc2(args)

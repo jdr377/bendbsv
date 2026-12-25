@@ -763,3 +763,31 @@ export declare function walletWire100Response(request: {
   errorCode: number;
   canonical: Uint8Array;
 }>;
+
+/** BRC-116 / BRC-73 pure-Bend permission evaluator, manifest parser & security scan (OP 75). */
+export declare const brc116: {
+  evaluate(request: Record<string, unknown>): WalletResult<{
+    decision: 'authorized' | 'denied' | 'prompt-required' | 'unknown-extension';
+    route: 'none' | 'renewal' | 'pact' | 'peer-grouped' | 'grouped' | 'individual';
+    reason: string;
+    missingProtocols: string[];
+    spentLedger: Array<{ originator: string; satoshis: bigint }>;
+    rawReply: Uint8Array;
+  }>;
+  parseManifest(input: string | Record<string, unknown>): {
+    namespace: 'metanet' | 'babbage' | null;
+    deprecatedNamespace: boolean;
+    warnings: string[];
+    manifest: Record<string, unknown> | null;
+  };
+  scanManifestDescriptions(rawManifest: Record<string, unknown>): string[];
+  validateManifestUrl(originator: string, urlString: string): { ok: boolean; reason?: string; normalizedOriginator?: string };
+  encodeEvaluateFields(request: Record<string, unknown>): Uint8Array[];
+  decodeEvaluateReply(bytes: Uint8Array): {
+    decision: string;
+    route: string;
+    reason: string;
+    missingProtocols: string[];
+    spentLedger: Array<{ originator: string; satoshis: bigint }>;
+  };
+};

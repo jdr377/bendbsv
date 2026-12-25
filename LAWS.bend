@@ -180,7 +180,7 @@ import ./pkgs/wallet/wire100.bend as Wire100
 import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 import ./pkgs/crypto/brc42_contract.bend as Bkds
 import ./pkgs/protocols/brc29_encoding.bend as Brc29Enc
-# bend-bsv: Canonical Protocol Laws & Invariants
+import ./pkgs/wallet/permissions116.bend as WP116
 # ==============================================================================
 # These laws define the formal mathematical specifications that the bend-bsv
 # implementation must uphold. Laws represent open claims specified according to
@@ -18805,3 +18805,100 @@ law bsv_brc46_list_outputs_nonspendable_excluded:
   for +ts: U64.U64
   for +flt: WQ.OutputFilter
   {WQ.output_filter_match(WQ.OutputRow{txid, idx, b, tags, sats, False{}, ts}, flt) == False{} : Bool}
+
+# ==============================================================================
+# BRC-116 / BRC-73 Wallet Permissions, PACT, DSAP & Manifest Routing (bsv-av1e.65)
+# Pinned ReferenceRepos/BRCs/wallet/0116.md
+# SHA-256 bd5a71d5977e1a452431340552114230319db6367c1cbde4ce115d4618dfac79
+# Pinned ReferenceRepos/BRCs/wallet/0073.md
+# SHA-256 133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1
+# ==============================================================================
+
+law bsv_brc116_u64_zero_expiry_projects_to_never:
+  # BRC-116 §7.3 (0116.md:882-890). A zero 64-bit UNIX epoch expiry projects to 0n (never expires) for every 64-bit wall-clock timestamp.
+  for +now: U64.U64
+  {WP116.project_expiry_u64(U64.U64{0, 0}, now) == 0n : Nat}
+
+law bsv_brc116_u64_lt_now_is_expired:
+  # BRC-116 §7.3 (0116.md:882-890). Any non-zero expiry strictly less than now projects to 1n and evaluates as expired against projected now=2n.
+  for +orig: +List<U32>
+  for +sc: Perms.TokenScope
+  {Perms.token_expired(Perms.Token{orig, WP116.project_expiry_u64.cmp(LT{}), sc}, 2n) == True{} : Bool}
+
+law bsv_brc116_u64_ge_now_is_unexpired:
+  # BRC-116 §7.3 (0116.md:882-890). Any non-zero expiry equal to or greater than now projects to 2n and evaluates as unexpired against projected now=2n.
+  for +orig: +List<U32>
+  for +sc: Perms.TokenScope
+  {Perms.token_expired(Perms.Token{orig, WP116.project_expiry_u64.cmp(EQ{}), sc}, 2n) == False{} : Bool}
+
+law bsv_brc116_privileged_strips_standing_grants:
+  # BRC-73 line 57 / BRC-116 §6.3 (0116.md:782-784). Privileged requests strip standing grants so grouped/persistent tokens never authorize privileged key usage.
+  for +grants: +List<WP.WalletGrant>
+  {WP116.evaluate_brc116.eff_grants(True{}, grants) == Nil{} : +List<WP.WalletGrant>}
+
+law bsv_brc116_privileged_forces_individual_route:
+  # BRC-73 line 57 / BRC-116 §§5.6, 6.3. Privileged requests never route to PACT, peer-grouped, or grouped prompts; they always use an individual prompt.
+  for grouped: Bool
+  for pact: Bool
+  for +origin: +List<U32>
+  for +op: WP.OperationScope
+  for +grants: +List<WP.WalletGrant>
+  for +now: Nat
+  for +prior: Result<&2, &2, U64.AmountError, U64.U64>
+  for +man: Maybe<&2, WP116.ManifestPermissions>
+  {WP116.compute_prompt_route(True{}, grouped, pact, origin, op, grants, now, prior, man) == WP116.RouteIndividual{} : WP116.PromptRoute}
+
+law bsv_brc116_expired_token_triggers_renewal:
+  # BRC-116 §§7.3, 7.7 (0116.md:884, 986-993). Finding an unrevoked expired matching token always triggers RouteRenewal rather than a fresh permission prompt.
+  for grouped: Bool
+  for pact: Bool
+  for +origin: +List<U32>
+  for +op: WP.OperationScope
+  for +grants: +List<WP.WalletGrant>
+  for +now: Nat
+  for +man: Maybe<&2, WP116.ManifestPermissions>
+  {WP116.compute_prompt_route.exp(True{}, grouped, pact, origin, op, grants, now, man) == WP116.RouteRenewal{} : WP116.PromptRoute}
+
+law bsv_brc116_explicit_denial_overrides_seeking_disabled:
+  # BRC-116 §§6.5, 7.5 (0116.md:825-828, 960-965). An explicit user denial event always returns PermitDenied with ledger unchanged even when seeking_disabled is true.
+  for +origin: +List<U32>
+  for +op: WP.OperationScope
+  for +priv: Bool
+  for +seek: Maybe<&2, Bool>
+  for +sdis: Bool
+  for +grp: Bool
+  for +pact: Bool
+  for +grants: +List<WP.WalletGrant>
+  for +eff: +List<WP.WalletGrant>
+  for +now: Nat
+  for +ledger: +List<WP.OriginatorSpend>
+  for +prior: Result<&2, &2, U64.AmountError, U64.U64>
+  for +wl: +List<Perms.WhitelistEntry>
+  for +man: Maybe<&2, WP116.ManifestPermissions>
+  {WP116.evaluate_brc116.s6(Some{False{}}, origin, op, priv, seek, sdis, grp, pact, grants, eff, now, ledger, prior, wl, man) == WP116.Brc116Outcome{WP.PermitDenied{"approval-denied"}, WP116.RouteNone{}, ledger} : WP116.Brc116Outcome}
+
+law bsv_brc116_cert_manifest_exact_set_rejects_strict_subset:
+  # BRC-116 §§4.4, 6.3 (0116.md:595, 784). Grouped manifest certificate inclusion uses exact set equality (order-independent), rejecting a strict subset that DCAP token lookup would accept.
+  {WP.andb(WP.notb(WP116.fields_exact_set_eq([[110, 97, 109, 101], [101, 109, 97, 105, 108]], [[110, 97, 109, 101]])), WP116.fields_exact_set_eq([[110, 97, 109, 101], [101, 109, 97, 105, 108]], [[101, 109, 97, 105, 108], [110, 97, 109, 101]])) == True{} : Bool}
+
+law bsv_brc116_empty_origin_denied_ledger_unchanged:
+  # BRC-116 §§3.1, 6.2 (0116.md:62-71, 755). Requests with an empty originator are unconditionally denied with RouteNone and the spend ledger untouched.
+  for kind_ok: Bool
+  for lvl_ok: Bool
+  for cp_ok: Bool
+  for +m: MethodTypes.Method
+  for +op: WP.OperationScope
+  for +priv: Bool
+  for +seek: Maybe<&2, Bool>
+  for +adm: Bool
+  for +sdis: Bool
+  for +grp: Bool
+  for +pact: Bool
+  for +grants: +List<WP.WalletGrant>
+  for +events: +List<WP.ApprovalEvent>
+  for +now: Nat
+  for +reg: +List<Modulos.RegistryEntry>
+  for +ledger: +List<WP.OriginatorSpend>
+  for +wl: +List<Perms.WhitelistEntry>
+  for +man: Maybe<&2, WP116.ManifestPermissions>
+  {WP116.evaluate_brc116.s1(True{}, kind_ok, lvl_ok, cp_ok, WP116.Brc116Request{Nil{}, m, op, priv, seek, adm, sdis, grp, pact, grants, events, now, reg, ledger, wl, man}) == WP116.Brc116Outcome{WP.PermitDenied{"missing origin"}, WP116.RouteNone{}, ledger} : WP116.Brc116Outcome}

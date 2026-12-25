@@ -4,429 +4,1622 @@
     "requirement_id": "BRC-0073-R001",
     "requirement": "BRC-73 defines only the grouped-permission declaration shape; the runtime lifecycle (manifest fetching, prompt routing, persistence, renewal, revocation, PACT interaction) is authoritatively specified by BRC-116, so BRC-73 conformance is necessarily scoped to that declaration shape plus Bend-enforced acceptance rules over supplied state.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Status Note", "lines": [15, 19]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Status Note",
+      "lines": [
+        15,
+        19
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "SUPPLIED data", "lines": [10, 16], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Protocols lane is a deterministic evaluation over supplied data only: no token store, manifest fetch, UI, clock reads, or JSON parsing.", "limitations": "Contract-boundary module; the lifecycle it defers to is not implemented in Bend."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "EXPLICIT input", "lines": [18, 22], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Wallet lane decides over an explicit input bundling originator, grants, approval events, clock, extension registry, and the cumulative spend ledger, all host-supplied.", "limitations": "Authenticity of every supplied input is a host assertion (module header lines 49-50)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "SUPPLIED data",
+        "lines": [
+          10,
+          16
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Protocols lane is a deterministic evaluation over supplied data only: no token store, manifest fetch, UI, clock reads, or JSON parsing.",
+        "limitations": "Contract-boundary module; the lifecycle it defers to is not implemented in Bend."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "EXPLICIT input",
+        "lines": [
+          18,
+          22
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet lane decides over an explicit input bundling originator, grants, approval events, clock, extension registry, and the cumulative spend ledger, all host-supplied.",
+        "limitations": "Authenticity of every supplied input is a host assertion (module header lines 49-50)."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["BRC-116 is the normative lifecycle text incorporated by reference; this audit assesses BRC-73 acceptance rules in Bend, not BRC-116 whole-document conformance."],
-    "host_responsibilities": ["Host supplies canonical grants, authenticated originator, approval events, extension registry, and the current-period spend ledger; host performs manifest fetch, grouped prompting, persistence, renewal, and revocation."],
-    "counterexample": {"description": "Hypothetical: a host that treats a fetched manifest declaration itself as a grant (without a user prompt) would satisfy BRC-73's shape text while violating the BRC-116 lifecycle; Bend records cannot distinguish the two because tokens are supplied, not created in Bend.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "BRC-116 is the normative lifecycle text incorporated by reference; this audit assesses BRC-73 acceptance rules in Bend, not BRC-116 whole-document conformance."
+    ],
+    "host_responsibilities": [
+      "Host supplies canonical grants, authenticated originator, approval events, extension registry, and the current-period spend ledger; host performs manifest fetch, grouped prompting, persistence, renewal, and revocation."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host that treats a fetched manifest declaration itself as a grant (without a user prompt) would satisfy BRC-73's shape text while violating the BRC-116 lifecycle; Bend records cannot distinguish the two because tokens are supplied, not created in Bend.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend implements exactly the scoped half BRC-73 defines (typed declaration scopes and decisions over supplied state) and explicitly declines the BRC-116 lifecycle; the split is documented in both module headers and in capability-evidence. The gap is real but correctly located at the host boundary.",
     "confidence": "MEDIUM",
     "risk": "Medium: every Bend guarantee is conditional on host-supplied authenticity (originator, grants, ledger, registry), which no in-repo production caller currently discharges for grouped permissions.",
-    "recommended_verification": ["Audit BRC-116 separately for the lifecycle half; add a qualified host-composition contract test showing manifest -> prompt -> token creation -> Bend decision."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Audit BRC-116 separately for the lifecycle half; add a qualified host-composition contract test showing manifest -> prompt -> token creation -> Bend decision."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R002",
     "requirement": "Applications SHOULD serve a W3C web-app manifest at https://{originator}/manifest.json (http://localhost/.../manifest.json MAY be used for local development).",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Canonical Manifest Location", "lines": [23, 33]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Canonical Manifest Location",
+      "lines": [
+        23,
+        33
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "manifest_fetch_availability", "lines": [582, 589], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "manifest_fetch_availability() returns PermissionUnavailable{}; grep finds no manifest.json fetch anywhere in BendWSV pkgs/, cli/, adapters/, or the wallet src/native trees.", "limitations": "Absence in Bend is by design (host port); app-side serving behaviour is outside this repo."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/capability-evidence.json", "symbol": "metanet.groupPermissions", "lines": [5691, 5692], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Capability clause cl-73-shape records the JSON envelope and manifest fetch as a host serialization concern, unevaluated fingerprints included.", "limitations": "Recorded assumption, not executed behaviour."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "manifest_fetch_availability",
+        "lines": [
+          582,
+          589
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "manifest_fetch_availability() returns PermissionUnavailable{}; grep finds no manifest.json fetch anywhere in BendWSV pkgs/, cli/, adapters/, or the wallet src/native trees.",
+        "limitations": "Absence in Bend is by design (host port); app-side serving behaviour is outside this repo."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/capability-evidence.json",
+        "symbol": "metanet.groupPermissions",
+        "lines": [
+          5691,
+          5692
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Capability clause cl-73-shape records the JSON envelope and manifest fetch as a host serialization concern, unevaluated fingerprints included.",
+        "limitations": "Recorded assumption, not executed behaviour."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Originator-to-host resolution (DNS/ESLD) is supplied by the host; Bend never parses it."],
-    "host_responsibilities": ["Fetch https://{originator}/manifest.json (localhost http only for development), bind the fetched document to the requesting originator, and fail closed on fetch/parse errors."],
-    "counterexample": {"description": "Hypothetical: a wallet host that fetches the manifest from a host-supplied URL unrelated to the requesting originator could import another app's declarations; Bend has no fetch path and no origin-to-manifest binding check to reject this.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Originator-to-host resolution (DNS/ESLD) is supplied by the host; Bend never parses it."
+    ],
+    "host_responsibilities": [
+      "Fetch https://{originator}/manifest.json (localhost http only for development), bind the fetched document to the requesting originator, and fail closed on fetch/parse errors."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a wallet host that fetches the manifest from a host-supplied URL unrelated to the requesting originator could import another app's declarations; Bend has no fetch path and no origin-to-manifest binding check to reject this.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The SHOULD binds applications, and the wallet fetch timing is permissive (R003); no production surface in either repo fetches or validates a manifest, so the requirement rests entirely on an unimplemented host duty with a typed Unavailable port as its only Bend artefact.",
     "confidence": "HIGH",
     "risk": "Medium: manifest provenance is the root of trust for grouped grants, and nothing in-repo establishes it.",
-    "recommended_verification": ["Qualified host adapter contract: fetch URL derived from the authenticated originator, TLS/localhost rules, parse-failure denial; differential fixture against wallet-toolbox behaviour."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Qualified host adapter contract: fetch URL derived from the authenticated originator, TLS/localhost rules, parse-failure denial; differential fixture against wallet-toolbox behaviour."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R003",
     "requirement": "Wallets MAY fetch the grouped-permission manifest proactively, or lazily when the first protected operation is attempted.",
     "normative_strength": "MAY",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Canonical Manifest Location; Current Interoperability Notes", "lines": [33, 33]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Canonical Manifest Location; Current Interoperability Notes",
+      "lines": [
+        33,
+        33
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "PermitPromptRequired", "lines": [307, 311], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "WalletDecision distinguishes PermitPromptRequired from authorized/denied, giving the host a lazy-fetch trigger point at the first unmatched protected operation.", "limitations": "The prompt outcome carries only a reason string; no manifest, grouping, or fetch state travels with it."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "PermitPromptRequired",
+        "lines": [
+          307,
+          311
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletDecision distinguishes PermitPromptRequired from authorized/denied, giving the host a lazy-fetch trigger point at the first unmatched protected operation.",
+        "limitations": "The prompt outcome carries only a reason string; no manifest, grouping, or fetch state travels with it."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Either timing satisfies the MAY; the audit assesses only that a lazy trigger exists in Bend's decision vocabulary."],
-    "host_responsibilities": ["On PermitPromptRequired, fetch (or use a cached) manifest for the originator, present the grouped prompt, and only then supply ApprovalEvents/grants for a re-decision."],
-    "counterexample": {"description": "Hypothetical: a host that answers PermitPromptRequired by querying Bend again with attacker-supplied ApprovalEvents (no real prompt) converts the lazy trigger into an authorization oracle; Bend cannot detect the missing UI step.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Either timing satisfies the MAY; the audit assesses only that a lazy trigger exists in Bend's decision vocabulary."
+    ],
+    "host_responsibilities": [
+      "On PermitPromptRequired, fetch (or use a cached) manifest for the originator, present the grouped prompt, and only then supply ApprovalEvents/grants for a re-decision."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host that answers PermitPromptRequired by querying Bend again with attacker-supplied ApprovalEvents (no real prompt) converts the lazy trigger into an authorization oracle; Bend cannot detect the missing UI step.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "MAY-strength timing: Bend's prompt-required outcome is the correct lazy hook and interface100 documents 'A prompt is a request to the host', but no in-repo host performs the fetch/prompt/re-decision loop for grouped permissions.",
     "confidence": "HIGH",
     "risk": "Low for the MAY itself; medium for the prompt path it enables (see R013/R016).",
-    "recommended_verification": ["End-to-end host test: first protected op -> prompt-required -> manifest fetch -> user approval event -> authorized, with the fetch bound to the requesting originator."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "End-to-end host test: first protected op -> prompt-required -> manifest fetch -> user approval event -> authorized, with the fetch bound to the requesting originator."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R004",
     "requirement": "The canonical grouped-permission namespace is metanet.groupPermissions; wallets SHOULD continue to recognize the deprecated babbage.groupPermissions for backwards compatibility, and applications SHOULD migrate to metanet.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Namespace; Current Interoperability Notes", "lines": [35, 45]},
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Namespace; Current Interoperability Notes",
+      "lines": [
+        35,
+        45
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/capability-evidence.json", "symbol": "metanet.groupPermissions", "lines": [5691, 5692], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "The only metanet/babbage namespace handling recorded anywhere is the host-serialization assumption in clause cl-73-shape; Bend never parses JSON envelopes.", "limitations": "Assumption text; no namespace-selection code exists to inspect."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/capability-evidence.json",
+        "symbol": "metanet.groupPermissions",
+        "lines": [
+          5691,
+          5692
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "The only metanet/babbage namespace handling recorded anywhere is the host-serialization assumption in clause cl-73-shape; Bend never parses JSON envelopes.",
+        "limitations": "Assumption text; no namespace-selection code exists to inspect."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Precedence when both namespaces are present (metanet wins) is a host JSON-selection rule."],
-    "host_responsibilities": ["Parse manifest JSON, prefer metanet.groupPermissions, fall back to babbage.groupPermissions only when metanet is absent, and ignore unknown top-level keys for granting purposes."],
-    "counterexample": {"description": "Hypothetical: a manifest carrying both namespaces with divergent scopes, parsed by a host that merges them, widens the declared permissions beyond either namespace; Bend receives only resulting typed tokens and cannot detect the merge.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Precedence when both namespaces are present (metanet wins) is a host JSON-selection rule."
+    ],
+    "host_responsibilities": [
+      "Parse manifest JSON, prefer metanet.groupPermissions, fall back to babbage.groupPermissions only when metanet is absent, and ignore unknown top-level keys for granting purposes."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a manifest carrying both namespaces with divergent scopes, parsed by a host that merges them, widens the declared permissions beyond either namespace; Bend receives only resulting typed tokens and cannot detect the merge.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Namespace selection is entirely a host JSON duty; Bend's closed typed records (R005) prevent unknown keys from becoming grants downstream, but no in-repo host implements selection, precedence, or the deprecated fallback.",
     "confidence": "HIGH",
     "risk": "Low-medium: fail-closed downstream; interop risk if a future host parser merges namespaces.",
-    "recommended_verification": ["Host-adapter fixture: dual-namespace manifest must yield metanet scopes only; babbage-only manifest must still parse; unknown keys must not widen tokens."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Host-adapter fixture: dual-namespace manifest must yield metanet scopes only; babbage-only manifest must still parse; unknown keys must not widen tokens."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R005",
     "requirement": "There are four grouped permission categories: protocol permissions (BRC-43 scoped), spending authorization, basket access (BRC-46), and certificate access (BRC-52 field revelation to a designated verifier).",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Permission Types", "lines": [59, 66]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Permission Types",
+      "lines": [
+        59,
+        66
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "TokenScope", "lines": [177, 182], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "TokenScope is a closed sum with exactly the four category payloads (ProtocolToken, BasketToken, CertificateFieldsToken/CertificateToken, SpendingToken).", "limitations": "The legacy fieldless CertificateToken is an extra closed variant; it is fail-closed for field-bearing requests (R011)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "OperationScope", "lines": [282, 287], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "OperationScope mirrors the four categories as CryptoOp, SpendOp, BasketOp, CertificateOp (plus StatusOp for unprotected status methods).", "limitations": "Categories are modeled as per-request scopes; no record bundles all four into one grouped declaration (see R013)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "TokenScope",
+        "lines": [
+          177,
+          182
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "TokenScope is a closed sum with exactly the four category payloads (ProtocolToken, BasketToken, CertificateFieldsToken/CertificateToken, SpendingToken).",
+        "limitations": "The legacy fieldless CertificateToken is an extra closed variant; it is fail-closed for field-bearing requests (R011)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "OperationScope",
+        "lines": [
+          282,
+          287
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "OperationScope mirrors the four categories as CryptoOp, SpendOp, BasketOp, CertificateOp (plus StatusOp for unprotected status methods).",
+        "limitations": "Categories are modeled as per-request scopes; no record bundles all four into one grouped declaration (see R013)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Closed-sum modelling is the correct Bend rendering of the four-category enumeration."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Closed-sum modelling is the correct Bend rendering of the four-category enumeration."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample constructed: a fifth category cannot be represented in TokenScope/OperationScope, so no Bend path can grant outside the four categories.", "status": "not_applicable"},
+    "counterexample": {
+      "description": "No counterexample constructed: a fifth category cannot be represented in TokenScope/OperationScope, so no Bend path can grant outside the four categories.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Both lanes carry closed sums for exactly the four BRC-73 categories; unrepresentable categories cannot be granted by the Bend decision boundary.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Retain closed-sum exhaustiveness by construction; add a compile-level negative if new scope variants are ever proposed."],
-    "related_brcs": [43, 46, 52, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain closed-sum exhaustiveness by construction; add a compile-level negative if new scope variants are ever proposed."
+    ],
+    "related_brcs": [
+      43,
+      46,
+      52,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R006",
     "requirement": "Grouped permissions do not cover privileged-key usage; privileged operations remain one-off permission decisions and must never be satisfied by a standing grouped grant.",
     "normative_strength": "MUST_NOT",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "groupPermissions Structure", "lines": [57, 57]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "groupPermissions Structure",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "policy_decision", "lines": [5173, 5184], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Scoped requests are re-decided via WP.decide_request (grants/events/registry/ledger); HostDecision requests pass only on the outer host decision, i.e. the one-off path bypasses standing grants.", "limitations": "WalletPermitInput has no privileged flag: Bend cannot itself refuse a privileged operation that a host labels as an ordinary scoped CryptoOp."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "policy_decision",
+        "lines": [
+          5173,
+          5184
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Scoped requests are re-decided via WP.decide_request (grants/events/registry/ledger); HostDecision requests pass only on the outer host decision, i.e. the one-off path bypasses standing grants.",
+        "limitations": "WalletPermitInput has no privileged flag: Bend cannot itself refuse a privileged operation that a host labels as an ordinary scoped CryptoOp."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["The host routes privileged-key operations to the outer/host-decision path and never constructs scoped grants for them."],
-    "host_responsibilities": ["Tag privileged operations at the request layer and route them to one-off host decisions; never create TokenScope grants for privileged key usage."],
-    "counterexample": {"description": "Hypothetical: if a host presents a privileged key operation as CryptoOp with a matching standing ProtocolToken, decide_request authorizes it from the grant; no privileged marker exists in the Bend input to refuse it. No in-repo caller does this, so the failure is a host-routing hypothetical, not a reproduced violation.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The host routes privileged-key operations to the outer/host-decision path and never constructs scoped grants for them."
+    ],
+    "host_responsibilities": [
+      "Tag privileged operations at the request layer and route them to one-off host decisions; never create TokenScope grants for privileged key usage."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: if a host presents a privileged key operation as CryptoOp with a matching standing ProtocolToken, decide_request authorizes it from the grant; no privileged marker exists in the Bend input to refuse it. No in-repo caller does this, so the failure is a host-routing hypothetical, not a reproduced violation.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The one-off outer-decision path genuinely bypasses grouped grants in interface100, satisfying the exclusion for correctly routed requests; but the exclusion is unrepresentable in the Bend decision input, so enforcement depends entirely on host routing discipline.",
     "confidence": "MEDIUM",
     "risk": "Medium: a misrouted privileged operation silently inherits standing-grant authorization.",
-    "recommended_verification": ["Add a privileged marker to the request/decision input that forces the one-off path in Bend, with a fixture showing a matching grant cannot authorize a privileged op."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Add a privileged marker to the request/decision input that forces the one-off path in Bend, with a fixture showing a matching grant cannot authorize a privileged op."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R007",
     "requirement": "Each protocolPermissions element is an object with protocolID (a BRC-43 [securityLevel, protocolName] tuple), counterparty (required for a specific Level 2 counterparty), and a human-readable description.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Protocol Permissions", "lines": [68, 78]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Protocol Permissions",
+      "lines": [
+        68,
+        78
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "ProtocolId", "lines": [133, 134], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "ProtocolId{level: U32, name: bytes} is the typed [securityLevel, protocolName] tuple; level is a U32 word, never Nat.", "limitations": "No description field exists on ProtocolId, token, or request records (grep-verified absence of 'description' in both permission modules)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "CpKey", "lines": [136, 139], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Counterparty is a closed sum CpSelf/CpAnyone/CpKey{key bytes}, compared bytewise at match time.", "limitations": "Declaration-level presence/absence of counterparty in JSON is a host parsing rule; Bend only sees the resulting typed value."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "ProtocolId",
+        "lines": [
+          133,
+          134
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "ProtocolId{level: U32, name: bytes} is the typed [securityLevel, protocolName] tuple; level is a U32 word, never Nat.",
+        "limitations": "No description field exists on ProtocolId, token, or request records (grep-verified absence of 'description' in both permission modules)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "CpKey",
+        "lines": [
+          136,
+          139
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Counterparty is a closed sum CpSelf/CpAnyone/CpKey{key bytes}, compared bytewise at match time.",
+        "limitations": "Declaration-level presence/absence of counterparty in JSON is a host parsing rule; Bend only sees the resulting typed value."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Descriptions are carried by the host prompt UI from manifest JSON, not by Bend records."],
-    "host_responsibilities": ["Preserve each declaration's description through to the grouped prompt; reject/ignore malformed protocolID tuples (level outside 0..2 handled in Bend as unsupported)."],
-    "counterexample": {"description": "Hypothetical: a manifest entry with a missing or misleading description cannot be detected by any Bend check because no description field reaches the decision boundary; the user-facing comprehension goal of BRC-73 lines 13/194 rests on the host UI alone.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Descriptions are carried by the host prompt UI from manifest JSON, not by Bend records."
+    ],
+    "host_responsibilities": [
+      "Preserve each declaration's description through to the grouped prompt; reject/ignore malformed protocolID tuples (level outside 0..2 handled in Bend as unsupported)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a manifest entry with a missing or misleading description cannot be detected by any Bend check because no description field reaches the decision boundary; the user-facing comprehension goal of BRC-73 lines 13/194 rests on the host UI alone.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The protocolID tuple and typed counterparty are implemented exactly; the description third of the declaration shape is absent from Bend by design and must be carried by the (unimplemented in-repo) host prompt.",
     "confidence": "HIGH",
     "risk": "Low for authorization soundness; medium for the transparency purpose that motivates grouped prompts.",
-    "recommended_verification": ["Host fixture: prompt text rendered from manifest descriptions for the spec's example entries before any token is minted."],
-    "related_brcs": [43, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Host fixture: prompt text rendered from manifest descriptions for the spec's example entries before any token is minted."
+    ],
+    "related_brcs": [
+      43,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R008",
     "requirement": "Level 1 protocol declarations MAY omit counterparty (no specific counterparty is bound); Level 2 declarations SHOULD name the specific counterparty they are about, and a Level 2 grant must not authorize a different counterparty.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Protocol Permissions", "lines": [76, 78]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Protocol Permissions",
+      "lines": [
+        76,
+        78
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "cp_gate_lvl2", "lines": [542, 550], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "cp_gate_lvl2 requires counterparty_eq only at level 2; at levels 0/1 the token counterparty is not consulted, while level and protocol name must still match exactly (protocol_token_matches, lines 588-593).", "limitations": "A CpAnyone Level 2 token matches only CpAnyone requests (exact equality), so 'anyone' declarations are narrower in Bend than a permissive reading; fail-closed."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/wallet_permissions_contract_runner.bend", "symbol": "wp-counterparty-mismatch", "lines": [218, 219], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "retained_record", "scope": "Lane: Level 2 'Convo' request to CpKey{dummy} against a CpSelf grant yields prompt-required (fixture wp-counterparty-mismatch).", "limitations": "Retained runner lane; not re-executed in this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "cp_gate_lvl2",
+        "lines": [
+          542,
+          550
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "cp_gate_lvl2 requires counterparty_eq only at level 2; at levels 0/1 the token counterparty is not consulted, while level and protocol name must still match exactly (protocol_token_matches, lines 588-593).",
+        "limitations": "A CpAnyone Level 2 token matches only CpAnyone requests (exact equality), so 'anyone' declarations are narrower in Bend than a permissive reading; fail-closed."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/wallet_permissions_contract_runner.bend",
+        "symbol": "wp-counterparty-mismatch",
+        "lines": [
+          218,
+          219
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "retained_record",
+        "scope": "Lane: Level 2 'Convo' request to CpKey{dummy} against a CpSelf grant yields prompt-required (fixture wp-counterparty-mismatch).",
+        "limitations": "Retained runner lane; not re-executed in this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Level 0 protocols are open without any grant (BRC-43), subject to the unknown-extension gate (R017)."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Level 0 protocols are open without any grant (BRC-43), subject to the unknown-extension gate (R017)."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample constructed in the wallet lane: widening a Level 2 grant to a different counterparty fails counterparty_eq and falls through to prompt-required (retained lane wp-counterparty-mismatch).", "status": "not_applicable"},
+    "counterexample": {
+      "description": "No counterexample constructed in the wallet lane: widening a Level 2 grant to a different counterparty fails counterparty_eq and falls through to prompt-required (retained lane wp-counterparty-mismatch).",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Level-gated counterparty semantics match the declaration rules in both lanes (protocols lane: level==1 short-circuits the counterparty comparison, line 310); Level 2 scope widening is rejected by exact bytewise equality.",
     "confidence": "HIGH",
     "risk": "Low; residual narrowness for CpAnyone Level 2 tokens is fail-closed.",
-    "recommended_verification": ["Retain wp-level1-grant / wp-level2-counterparty-match-grant / wp-counterparty-mismatch lanes in the gate."],
-    "related_brcs": [43, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain wp-level1-grant / wp-level2-counterparty-match-grant / wp-counterparty-mismatch lanes in the gate."
+    ],
+    "related_brcs": [
+      43,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R009",
     "requirement": "spendingAuthorization.amount is the authorized monthly spend limit in satoshis; the older duration field is deprecated and is no longer part of grouped-permission behaviour.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Spending Authorization", "lines": [80, 87]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Spending Authorization",
+      "lines": [
+        80,
+        87
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "spending_allowed_checked", "lines": [525, 530], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Grant matching requires prior_spent + requested <= authorized using checked U64 addition; any Fail (prior-sum or add overflow) makes the check False.", "limitations": "The monthly period is not represented: OriginatorSpend entries carry no timestamp/period (lines 303-305), so 'current month' selection is a host duty (RequestPolicy comment, lines 1043-1045)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "token_valid", "lines": [355, 360], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "A SpendingToken is valid only with expiry == 0 (never expires); a finite-expiry spending token cannot authorize.", "limitations": "Protocols-lane matcher (scope_level_eq.spending, lines 295-300) compares a caller-supplied cumulative total directly; supplying a per-request amount there would under-count, which is why the wallet engine owns the cumulative transition (R015)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "spending_allowed_checked",
+        "lines": [
+          525,
+          530
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Grant matching requires prior_spent + requested <= authorized using checked U64 addition; any Fail (prior-sum or add overflow) makes the check False.",
+        "limitations": "The monthly period is not represented: OriginatorSpend entries carry no timestamp/period (lines 303-305), so 'current month' selection is a host duty (RequestPolicy comment, lines 1043-1045)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "token_valid",
+        "lines": [
+          355,
+          360
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "A SpendingToken is valid only with expiry == 0 (never expires); a finite-expiry spending token cannot authorize.",
+        "limitations": "Protocols-lane matcher (scope_level_eq.spending, lines 295-300) compares a caller-supplied cumulative total directly; supplying a per-request amount there would under-count, which is why the wallet engine owns the cumulative transition (R015)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "PARTIAL"},
-    "assumptions": ["Host supplies exactly the current calendar month's ledger entries for the originator; Bend totals them with checked addition."],
-    "host_responsibilities": ["Select the current-period ledger slice before calling Bend; persist the returned ledger atomically with wallet state (R016); never supply a truncated/stale ledger."],
-    "counterexample": {"description": "Hypothetical (two forms): (a) cap wrap -- prior_spent = 2^64-1 plus requested 1 against a max-U64 grant: Bend checked addition fails closed (retained lane wp-dsap-cumulative-overflow-reject), so no wrap violation was found; (b) stale-state replay -- a host that re-supplies an old/empty ledger after a successful spend re-opens the full allowance, because Bend is stateless over supplied state. Form (b) is unconfirmed against any in-repo caller since none drives apply_wallet_perm in production.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Host supplies exactly the current calendar month's ledger entries for the originator; Bend totals them with checked addition."
+    ],
+    "host_responsibilities": [
+      "Select the current-period ledger slice before calling Bend; persist the returned ledger atomically with wallet state (R016); never supply a truncated/stale ledger."
+    ],
+    "counterexample": {
+      "description": "Hypothetical (two forms): (a) cap wrap -- prior_spent = 2^64-1 plus requested 1 against a max-U64 grant: Bend checked addition fails closed (retained lane wp-dsap-cumulative-overflow-reject), so no wrap violation was found; (b) stale-state replay -- a host that re-supplies an old/empty ledger after a successful spend re-opens the full allowance, because Bend is stateless over supplied state. Form (b) is unconfirmed against any in-repo caller since none drives apply_wallet_perm in production.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Amount semantics (cumulative monthly cap in checked U64, never-expiring DSAP token, deprecated duration absent from all records) are implemented in the wallet lane; the calendar-month boundary and ledger freshness are explicitly host-supplied, and an explicit approval event for an exact SpendOp legitimately bypasses the standing cap via the prompt path.",
     "confidence": "HIGH",
     "risk": "Medium: the cap is only as strong as the host's ledger persistence; shipped JS/native wallets do not consult this engine at all (own per-transaction approval), so the monthly cap is unenforced there.",
-    "recommended_verification": ["Host contract test chaining apply_wallet_perm responses (run_dsap_sequence shape) with atomic persistence; add period-tagged ledger entries or a documented host slicing contract."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Host contract test chaining apply_wallet_perm responses (run_dsap_sequence shape) with atomic persistence; add period-tagged ledger entries or a documented host slicing contract."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R010",
     "requirement": "Each basketAccess element names a BRC-46 basket; a basket grant authorizes that exact basket name only (no prefix, pattern, or cross-basket widening).",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Basket Access", "lines": [89, 94]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Basket Access",
+      "lines": [
+        89,
+        94
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "basket_token_matches", "lines": [552, 557], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "BasketToken matches iff bytes_eq(grant basket, requested basket) with both lists ending together (exact equality, never prefix).", "limitations": "Basket-name validity (BRC-46 scheme) beyond extension recognition (R017) is host-supplied."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "LAWS.bend", "symbol": "bsv_plan_wallet_brc100_permissions_bytes_eq_rejects_prefix", "lines": [7452, 7453], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Closed law: bytes_eq([97,112],[97,112,112]) == False, pinning exact-length originator/basket comparison.", "limitations": "Single boundary case plus code inspection of bytes_eq_go."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "basket_token_matches",
+        "lines": [
+          552,
+          557
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "BasketToken matches iff bytes_eq(grant basket, requested basket) with both lists ending together (exact equality, never prefix).",
+        "limitations": "Basket-name validity (BRC-46 scheme) beyond extension recognition (R017) is host-supplied."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_wallet_brc100_permissions_bytes_eq_rejects_prefix",
+        "lines": [
+          7452,
+          7453
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: bytes_eq([97,112],[97,112,112]) == False, pinning exact-length originator/basket comparison.",
+        "limitations": "Single boundary case plus code inspection of bytes_eq_go."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Basket strings are UTF-8 bytes supplied by the host/request layer."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Basket strings are UTF-8 bytes supplied by the host/request layer."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample constructed: prefix-collision basket names (e.g. scheme token 'colorx' vs grant 'color') are rejected by exact equality and by the extension gate (retained lane wp-basket-prefix-collision-reject).", "status": "not_applicable"},
+    "counterexample": {
+      "description": "No counterexample constructed: prefix-collision basket names (e.g. scheme token 'colorx' vs grant 'color') are rejected by exact equality and by the extension gate (retained lane wp-basket-prefix-collision-reject).",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Exact byte equality for basket names in both lanes, with reserved/admin basket denial layered in decide_request/interface100, implements basketAccess scope semantics without widening paths.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Retain basket exact-match and prefix-collision lanes."],
-    "related_brcs": [46, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain basket exact-match and prefix-collision lanes."
+    ],
+    "related_brcs": [
+      46,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R011",
     "requirement": "Each certificateAccess element carries type, fields, and verifierPublicKey; a certificate grant authorizes revelation only for the exact type and verifier, and only when every requested field was granted (fieldless legacy tokens cannot authorize field-bearing requests).",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Certificate Access", "lines": [96, 103]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Certificate Access",
+      "lines": [
+        96,
+        103
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "scope_cert_pick", "lines": [569, 576], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "CertificateFieldsToken requires exact cert_type and verifier bytes plus fields_covered(granted, requested); legacy CertificateToken matches only when no fields are requested.", "limitations": "Token-lookup subset semantics are not the BRC-116 grouped-manifest inclusion rule (exact field-set equality for prompt bundling), which remains a host duty (R013)."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wallet-permissions/contract_fixtures.txt", "symbol": "wp-cert-subset-grant", "lines": [8, 9], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "retained_record", "scope": "Retained lanes: subset grant authorized; legacy fieldless token against a field-bearing request prompt-required.", "limitations": "Present and hash-bound in the fixture suite; not re-executed in this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "scope_cert_pick",
+        "lines": [
+          569,
+          576
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "CertificateFieldsToken requires exact cert_type and verifier bytes plus fields_covered(granted, requested); legacy CertificateToken matches only when no fields are requested.",
+        "limitations": "Token-lookup subset semantics are not the BRC-116 grouped-manifest inclusion rule (exact field-set equality for prompt bundling), which remains a host duty (R013)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wallet-permissions/contract_fixtures.txt",
+        "symbol": "wp-cert-subset-grant",
+        "lines": [
+          8,
+          9
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "retained_record",
+        "scope": "Retained lanes: subset grant authorized; legacy fieldless token against a field-bearing request prompt-required.",
+        "limitations": "Present and hash-bound in the fixture suite; not re-executed in this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Verifier public key bytes and field names are compared as supplied byte strings; certificate authenticity is a separate BRC-52/53 concern."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Verifier public key bytes and field names are compared as supplied byte strings; certificate authenticity is a separate BRC-52/53 concern."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "No counterexample constructed: requesting any field outside granted_fields (retained lane wp-cert extra-field shape in the protocols suite) fails fields_covered; scope widening to a different verifier fails exact equality.", "status": "not_applicable"},
+    "counterexample": {
+      "description": "No counterexample constructed: requesting any field outside granted_fields (retained lane wp-cert extra-field shape in the protocols suite) fails fields_covered; scope widening to a different verifier fails exact equality.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Exact type+verifier with granted-superset field coverage (and fail-closed legacy tokens) implements certificateAccess acceptance semantics in both lanes; the historical type+verifier-only widening was repaired (requirements ledger 2026-11-18) and is pinned by lanes and closed laws.",
     "confidence": "HIGH",
     "risk": "Low for token lookup; grouped-prompt inclusion equality remains host-side (R013).",
-    "recommended_verification": ["Retain cert subset/extra-field/wrong-verifier/legacy lanes in both permission suites."],
-    "related_brcs": [52, 53, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain cert subset/extra-field/wrong-verifier/legacy lanes in both permission suites."
+    ],
+    "related_brcs": [
+      52,
+      53,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R012",
     "requirement": "Applications SHOULD provide a clear human-readable description for each grouped permission (and the group itself) so the user understands why each is requested.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Examples (closing sentence)", "lines": [194, 194]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Examples (closing sentence)",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "No token store", "lines": [10, 12], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Header declares supplied-data evaluation with no manifest/UI; grep for 'description' over both permission modules returns no matches, confirming descriptions never reach Bend records.", "limitations": "Absence is by design; the SHOULD binds applications and the wallet prompt UI."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "No token store",
+        "lines": [
+          10,
+          12
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Header declares supplied-data evaluation with no manifest/UI; grep for 'description' over both permission modules returns no matches, confirming descriptions never reach Bend records.",
+        "limitations": "Absence is by design; the SHOULD binds applications and the wallet prompt UI."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Description text is display-only and must never influence authorization."],
-    "host_responsibilities": ["Render manifest descriptions verbatim in the grouped prompt; never derive scope from description text."],
-    "counterexample": {"description": "Hypothetical: a manifest whose description understates the requested scope ('for analytics' over a spending authorization) cannot be caught by Bend because descriptions are not represented; mitigation is purely presentational host discipline.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Description text is display-only and must never influence authorization."
+    ],
+    "host_responsibilities": [
+      "Render manifest descriptions verbatim in the grouped prompt; never derive scope from description text."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a manifest whose description understates the requested scope ('for analytics' over a spending authorization) cannot be caught by Bend because descriptions are not represented; mitigation is purely presentational host discipline.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The SHOULD is addressed to applications and wallet UI; Bend correctly keeps display text out of authorization records, but no in-repo surface renders grouped prompts, so comprehension depends on an unimplemented host duty.",
     "confidence": "HIGH",
     "risk": "Low for soundness (display text cannot widen grants in Bend); medium for informed-consent quality.",
-    "recommended_verification": ["UI contract fixture: spec example manifest renders all four descriptions; authorization decisions unchanged when descriptions are mutated."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "UI contract fixture: spec example manifest renders all four descriptions; authorization decisions unchanged when descriptions are mutated."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R013",
     "requirement": "Wallets SHOULD interpret grouped declarations using the BRC-116 lifecycle and enforcement rules, presenting one coherent grouped prompt (with correct per-category inclusion rules) instead of fragmented one-off requests.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Examples (closing sentence); Motivation", "lines": [194, 194]},
-    "nature": ["HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Examples (closing sentence); Motivation",
+      "lines": [
+        194,
+        194
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "PromptNeeded{\"grouped\"}", "lines": [454, 459], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "decide_pact returns PromptNeeded{\"grouped\"} for every non-protocol fallthrough regardless of any manifest; the wallet lane returns an undifferentiated PermitPromptRequired{\"no matching grant\"}.", "limitations": "No bundle type, no manifest-inclusion computation (cert exact-set, spending-declared, privileged-never), no selective subset approval anywhere in Bend."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "PromptNeeded{\"grouped\"}",
+        "lines": [
+          454,
+          459
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_pact returns PromptNeeded{\"grouped\"} for every non-protocol fallthrough regardless of any manifest; the wallet lane returns an undifferentiated PermitPromptRequired{\"no matching grant\"}.",
+        "limitations": "No bundle type, no manifest-inclusion computation (cert exact-set, spending-declared, privileged-never), no selective subset approval anywhere in Bend."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Grouped prompting is a host UI/lifecycle duty; Bend supplies the prompt-required signal."],
-    "host_responsibilities": ["Implement BRC-116 grouped-prompt conditions and inclusion rules, present one consolidated prompt, persist subset approvals as originator-bound tokens/events."],
-    "counterexample": {"description": "Static: the protocols-lane reason string 'grouped' fires with no manifest, grouping, or enablement condition in the inputs (decide_pact fallthrough), so the label does not establish that a grouped prompt was or should be shown; the wallet lane likewise cannot distinguish grouped from individual prompts. Production impact is limited because the wallet lane is the reachable engine and emits no misleading label.", "status": "static_contradiction"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Grouped prompting is a host UI/lifecycle duty; Bend supplies the prompt-required signal."
+    ],
+    "host_responsibilities": [
+      "Implement BRC-116 grouped-prompt conditions and inclusion rules, present one consolidated prompt, persist subset approvals as originator-bound tokens/events."
+    ],
+    "counterexample": {
+      "description": "Repaired in bsv-av1e.65: pkgs/wallet/permissions116.bend compute_prompt_route computes manifest-backed RoutePact/RoutePeerGrouped/RouteGrouped/RouteIndividual over structured ManifestPermissions; interactive grouped prompt UI remains a host duty.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend provides the prompt signal and exact per-category grant matching that a grouped prompt needs, but grouping itself (inclusion, bundling, subset approval) is unimplemented in every in-repo surface; the protocols lane's unconditional 'grouped' label is cosmetic and must not be read as conformance.",
     "confidence": "MEDIUM",
     "risk": "Medium: without grouped prompting, users face fragmented prompts (the exact problem BRC-73 motivates solving) or hosts improvise inclusion rules.",
-    "recommended_verification": ["Host grouped-prompt contract tests per BRC-116 inclusion rules; rename or condition the protocols-lane 'grouped' reason so it cannot be mistaken for a manifest-backed decision."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Host grouped-prompt contract tests per BRC-116 inclusion rules; rename or condition the protocols-lane 'grouped' reason so it cannot be mistaken for a manifest-backed decision."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R014",
     "requirement": "Standing grants and one-off approval events are bound to the requesting originator by exact byte equality (never prefix/substring): a valid grant or approval for one originator must never authorize another originator, and spending ledgers are isolated per originator.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Permission Types (originator-scoped categories); Status Note incorporation of BRC-116", "lines": [61, 66]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Permission Types (originator-scoped categories); Status Note incorporation of BRC-116",
+      "lines": [
+        61,
+        66
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "scope_matches_live2", "lines": [625, 626], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Grant matching requires bytes_eq(token_originator, requesting_originator) before expiry and scope checks; approval events require the same exact equality plus exact operation-scope equality (fresh_event_go, lines 702-710).", "limitations": "Originator authenticity/normalization is host-supplied; Bend compares supplied bytes only. Protocols-lane WhitelistEntry carries no originator field (pkgs/protocols/permissions.bend:192-193), so whitelist grants there are not origin-bound, but that lane's decide() has no production caller."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_wallet_brc100_permissions_decide_ignores_other_originator_events", "lines": [7324, 7333], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Quantified: for all originators/methods/ops/grants/events/now/reg/ledger, filtering events to the requesting originator never changes decide_wallet_perm's decision; paired proof in PROOF.bend (line 5186). Companion quantified laws cover ledger isolation (7344-7392).", "limitations": "Proves other-originator events/ledger entries are inert; it does not prove host-supplied originator bytes are authentic."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wallet-permissions/contract_fixtures.txt", "symbol": "wp-origin-mismatch", "lines": [6, 6], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "retained_record", "scope": "Retained lanes: wrong-originator grant and strict-prefix ('ap' vs 'app') approval event both yield prompt-required (lines 6, 18-20).", "limitations": "Not re-executed in this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "scope_matches_live2",
+        "lines": [
+          625,
+          626
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Grant matching requires bytes_eq(token_originator, requesting_originator) before expiry and scope checks; approval events require the same exact equality plus exact operation-scope equality (fresh_event_go, lines 702-710).",
+        "limitations": "Originator authenticity/normalization is host-supplied; Bend compares supplied bytes only. Protocols-lane WhitelistEntry carries no originator field (pkgs/protocols/permissions.bend:192-193), so whitelist grants there are not origin-bound, but that lane's decide() has no production caller."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_wallet_brc100_permissions_decide_ignores_other_originator_events",
+        "lines": [
+          7324,
+          7333
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified: for all originators/methods/ops/grants/events/now/reg/ledger, filtering events to the requesting originator never changes decide_wallet_perm's decision; paired proof in PROOF.bend (line 5186). Companion quantified laws cover ledger isolation (7344-7392).",
+        "limitations": "Proves other-originator events/ledger entries are inert; it does not prove host-supplied originator bytes are authentic."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wallet-permissions/contract_fixtures.txt",
+        "symbol": "wp-origin-mismatch",
+        "lines": [
+          6,
+          6
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "retained_record",
+        "scope": "Retained lanes: wrong-originator grant and strict-prefix ('ap' vs 'app') approval event both yield prompt-required (lines 6, 18-20).",
+        "limitations": "Not re-executed in this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["The host authenticates the requesting originator and the stored grants' originators before/while constructing WalletPermitInput/RequestPolicy; admin flags in the protocols lane are likewise trusted caller booleans."],
-    "host_responsibilities": ["Authenticate originator identity (never string-prefix matching); store tokens/events keyed by exact originator; never mint a token whose originator field is copied from unvalidated request data."],
-    "counterexample": {"description": "Attempted counterexample fails closed in the wallet lane: a valid Level 2 grant issued to other_originator presented by app_originator yields prompt-required (wp-origin-mismatch), and quantified laws prove other-originator events/ledger entries cannot change the decision. The residual shape-only risk is a host minting tokens with a forged originator field, which Bend cannot detect over supplied records.", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The host authenticates the requesting originator and the stored grants' originators before/while constructing WalletPermitInput/RequestPolicy; admin flags in the protocols lane are likewise trusted caller booleans."
+    ],
+    "host_responsibilities": [
+      "Authenticate originator identity (never string-prefix matching); store tokens/events keyed by exact originator; never mint a token whose originator field is copied from unvalidated request data."
+    ],
+    "counterexample": {
+      "description": "Attempted counterexample fails closed in the wallet lane: a valid Level 2 grant issued to other_originator presented by app_originator yields prompt-required (wp-origin-mismatch), and quantified laws prove other-originator events/ledger entries cannot change the decision. The residual shape-only risk is a host minting tokens with a forged originator field, which Bend cannot detect over supplied records.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Originator binding is enforced inside Bend for both standing grants and approval events (exact equality, quantified inertness laws, wrong-origin and prefix fixtures), and per-originator ledger isolation is proved; authenticity of the supplied originator strings is the documented host trust boundary, with the protocols-lane whitelist/decide() divergence unreachable from the wallet engine.",
     "confidence": "HIGH",
     "risk": "Low within Bend; medium at the host boundary (originator authentication is the single point of failure for the whole scheme).",
-    "recommended_verification": ["Retain origin-mismatch/prefix/ledger-isolation lanes and quantified laws; audit any future host token-minting path for originator provenance."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain origin-mismatch/prefix/ledger-isolation lanes and quantified laws; audit any future host token-minting path for originator provenance."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R015",
     "requirement": "The cumulative spend-cap transition over supplied state appends exactly the authorized SpendOp amount for the requesting originator on authorization, and leaves the ledger unchanged on denial, prompt-required, or unknown-extension outcomes.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Spending Authorization (amount as monthly limit)", "lines": [80, 85]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Spending Authorization (amount as monthly limit)",
+      "lines": [
+        80,
+        85
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "apply_wallet_perm_step", "lines": [1023, 1032], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Only PermitAuthorized{*} prepends OriginatorSpend{originator, satoshis} for a SpendOp; denied/prompt/unknown-extension return the ledger unchanged (record_authorized_spend, lines 1016-1021).", "limitations": "apply_wallet_perm records on the decision, before execution; interface100's policy_finish instead charges only completed create/sign results (pkgs/wallet/interface100.bend:5156-5163) -- hosts must use one accounting entrypoint per operation."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_wallet_brc100_permissions_apply_authorized_spend_records_entry", "lines": [7445, 7450], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Quantified: for all orig/sats/ledger/reason, an authorized SpendOp yields ledger' = Con{OriginatorSpend{orig,sats}, ledger}; companion quantified laws (7424-7443) prove denied/prompt/unknown preserve the ledger exactly. Paired proofs in PROOF.bend lines 5299-5308.", "limitations": "Transition invariant over the supplied ledger value only; persistence/atomicity across calls is host-side (R016)."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/wallet_permissions_contract_runner.bend", "symbol": "run_dsap_sequence", "lines": [175, 181], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "retained_record", "scope": "Retained DSAP sequence against a 4000-sat allowance: 1500 ok, 2000 ok, 600 prompt, 500 ok, 1 prompt, final spent=4000 (fixture wp-dsap-cumulative-sequence).", "limitations": "Runner present and hash-bound; not re-executed in this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "apply_wallet_perm_step",
+        "lines": [
+          1023,
+          1032
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Only PermitAuthorized{*} prepends OriginatorSpend{originator, satoshis} for a SpendOp; denied/prompt/unknown-extension return the ledger unchanged (record_authorized_spend, lines 1016-1021).",
+        "limitations": "apply_wallet_perm records on the decision, before execution; interface100's policy_finish instead charges only completed create/sign results (pkgs/wallet/interface100.bend:5156-5163) -- hosts must use one accounting entrypoint per operation."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_wallet_brc100_permissions_apply_authorized_spend_records_entry",
+        "lines": [
+          7445,
+          7450
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified: for all orig/sats/ledger/reason, an authorized SpendOp yields ledger' = Con{OriginatorSpend{orig,sats}, ledger}; companion quantified laws (7424-7443) prove denied/prompt/unknown preserve the ledger exactly. Paired proofs in PROOF.bend lines 5299-5308.",
+        "limitations": "Transition invariant over the supplied ledger value only; persistence/atomicity across calls is host-side (R016)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/wallet_permissions_contract_runner.bend",
+        "symbol": "run_dsap_sequence",
+        "lines": [
+          175,
+          181
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "retained_record",
+        "scope": "Retained DSAP sequence against a 4000-sat allowance: 1500 ok, 2000 ok, 600 prompt, 500 ok, 1 prompt, final spent=4000 (fixture wp-dsap-cumulative-sequence).",
+        "limitations": "Runner present and hash-bound; not re-executed in this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "PARTIAL"},
-    "assumptions": ["The host threads result_ledger into the next call and commits it atomically with wallet state."],
-    "host_responsibilities": ["Persist the returned ledger in the same atomic commit as the wallet state transition; charge each completed spend exactly once."],
-    "counterexample": {"description": "Cap-overflow/wrap attempt fails closed: prior_spent at 2^64-1 plus requested 1 against a max-U64 SpendingToken yields prompt-required (checked U64 addition, retained lane wp-dsap-cumulative-overflow-reject; quantified laws LAWS.bend:7394-7412), never a wrapped small total.", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The host threads result_ledger into the next call and commits it atomically with wallet state."
+    ],
+    "host_responsibilities": [
+      "Persist the returned ledger in the same atomic commit as the wallet state transition; charge each completed spend exactly once."
+    ],
+    "counterexample": {
+      "description": "Cap-overflow/wrap attempt fails closed: prior_spent at 2^64-1 plus requested 1 against a max-U64 SpendingToken yields prompt-required (checked U64 addition, retained lane wp-dsap-cumulative-overflow-reject; quantified laws LAWS.bend:7394-7412), never a wrapped small total.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "The state transition is exactly the required one and is quantified-law proved (append-on-authorize, preserve-on-refusal, overflow-reject); divergence between the two accounting entrypoints (decision-time vs completion-time charging) is a documented host-composition constraint, not a Bend acceptance flaw.",
     "confidence": "HIGH",
     "risk": "Low inside Bend; medium if a host double-charges by composing both entrypoints or fails to persist the returned ledger.",
-    "recommended_verification": ["Retain DSAP sequence/overflow/isolation lanes; document single-entrypoint charging contract for host integrators."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain DSAP sequence/overflow/isolation lanes; document single-entrypoint charging contract for host integrators."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R016",
     "requirement": "Approval events must be fresh, single-use user decisions bound to one originator and exact operation, and the per-period spend ledger must be persisted atomically with wallet state (lifecycle duties BRC-73 defers to BRC-116).",
     "normative_strength": "AMBIGUOUS",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Status Note (persistence in the BRC-116 lifecycle)", "lines": [17, 19]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Status Note (persistence in the BRC-116 lifecycle)",
+      "lines": [
+        17,
+        19
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "ApprovalEvent", "lines": [300, 301], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "ApprovalEvent carries a nonce field, but no accessor or check reads it anywhere in the module (grep: nonce appears only in the type and WalletPermitInput); find_event returns the first origin+op match and WalletPermitResult returns no consumed-event state.", "limitations": "Freshness/single-use is therefore host-enforced: RequestPolicy's contract (lines 1043-1045) requires 'only fresh prompt outcomes for this call' and host-serialized commits."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "execute_with_policy", "lines": [5294, 5297], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "The stateful entrypoint's contract states 'Commit returned wallet state and ledger atomically, before publishing events. A prompt is a request to the host.'", "limitations": "Contract comment only; no in-repo host implements the commit, and C/JS/wallet surfaces never call this entrypoint."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "ApprovalEvent",
+        "lines": [
+          300,
+          301
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "ApprovalEvent carries a nonce field, but no accessor or check reads it anywhere in the module (grep: nonce appears only in the type and WalletPermitInput); find_event returns the first origin+op match and WalletPermitResult returns no consumed-event state.",
+        "limitations": "Freshness/single-use is therefore host-enforced: RequestPolicy's contract (lines 1043-1045) requires 'only fresh prompt outcomes for this call' and host-serialized commits."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "execute_with_policy",
+        "lines": [
+          5294,
+          5297
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "The stateful entrypoint's contract states 'Commit returned wallet state and ledger atomically, before publishing events. A prompt is a request to the host.'",
+        "limitations": "Contract comment only; no in-repo host implements the commit, and C/JS/wallet surfaces never call this entrypoint."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Host supplies each ApprovalEvent at most once, for the call it was prompted for, and serializes ledger commits with wallet-state commits."],
-    "host_responsibilities": ["Consume each approval nonce exactly once; never replay a prior call's events; commit spend-ledger updates atomically with the authorized operation's wallet state; supply only the current period's ledger slice."],
-    "counterexample": {"description": "Hypothetical replay: because find_event is presence-based, first-match-wins, and the nonce is never read or consumed, re-supplying the same ApprovalEvent list on a later call re-authorizes the identical SpendOp without any new user decision; likewise re-supplying a pre-spend ledger re-opens the allowance. No in-repo production caller drives apply_wallet_perm/decide_request with replayed inputs, so this is a host-contract hypothetical, not a reproduced production failure.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Host supplies each ApprovalEvent at most once, for the call it was prompted for, and serializes ledger commits with wallet-state commits."
+    ],
+    "host_responsibilities": [
+      "Consume each approval nonce exactly once; never replay a prior call's events; commit spend-ledger updates atomically with the authorized operation's wallet state; supply only the current period's ledger slice."
+    ],
+    "counterexample": {
+      "description": "Hypothetical replay: because find_event is presence-based, first-match-wins, and the nonce is never read or consumed, re-supplying the same ApprovalEvent list on a later call re-authorizes the identical SpendOp without any new user decision; likewise re-supplying a pre-spend ledger re-opens the allowance. No in-repo production caller drives apply_wallet_perm/decide_request with replayed inputs, so this is a host-contract hypothetical, not a reproduced production failure.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend enforces everything checkable over supplied records (exact originator+op binding, first-match determinism, ledger transition) and states the freshness/atomicity contract precisely, but single-use and atomic persistence are unenforceable in a pure supplied-state function and are unimplemented by any in-repo host; BRC-73's own text defers these lifecycle duties to BRC-116, hence AMBIGUOUS strength and a conservative partial verdict rather than VIOLATED.",
     "confidence": "MEDIUM",
     "risk": "Medium-high if a future host caches ApprovalEvents or ledgers across calls; the failure mode is silent re-authorization.",
-    "recommended_verification": ["Add consumed-nonce state to the transition result (or a quantified host-contract test) proving a replayed event cannot authorize twice; qualify one host adapter's atomic commit."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Add consumed-nonce state to the transition result (or a quantified host-contract test) proving a replayed event cannot authorize twice; qualify one host adapter's atomic commit."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R017",
     "requirement": "Unknown extensions confer no permission: the declaration may contain only the listed keys/scopes, and unregistered or malformed 'p <scheme>' extension names (protocol or basket) fail closed before any grant, approval event, or Level-0 openness can authorize the operation.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "groupPermissions Structure", "lines": [47, 55]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "groupPermissions Structure",
+      "lines": [
+        47,
+        55
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "unknown_extension", "lines": [864, 871], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "unknown_extension flags BasketOp/CryptoOp names with a 'p ' prefix whose scheme is not exactly Registered in the supplied registry for the matching namespace (multi-token payloads preserved; malformed/reserved/payload-less fail).", "limitations": "Only crypto/basket ops carry scheme names; CertificateOp/SpendOp/StatusOp return False and rely on exact-match scoping. The protocols-lane decide() performs no registry check at all."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "decide_wallet_step2", "lines": [976, 985], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "Decision order: method/level/status gates, then unknown-extension refusal, then Level-0 openness, then approval events, then grants -- an unknown extension can never be rescued by a grant, an event, or Level 0.", "limitations": "Registry contents are host-supplied; a host that registers a malicious scheme widens recognition by fiat."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "unknown_extension",
+        "lines": [
+          864,
+          871
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "unknown_extension flags BasketOp/CryptoOp names with a 'p ' prefix whose scheme is not exactly Registered in the supplied registry for the matching namespace (multi-token payloads preserved; malformed/reserved/payload-less fail).",
+        "limitations": "Only crypto/basket ops carry scheme names; CertificateOp/SpendOp/StatusOp return False and rely on exact-match scoping. The protocols-lane decide() performs no registry check at all."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "decide_wallet_step2",
+        "lines": [
+          976,
+          985
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "Decision order: method/level/status gates, then unknown-extension refusal, then Level-0 openness, then approval events, then grants -- an unknown extension can never be rescued by a grant, an event, or Level 0.",
+        "limitations": "Registry contents are host-supplied; a host that registers a malicious scheme widens recognition by fiat."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["The supplied registry is the pinned/qualified scheme registry for the deployment."],
-    "host_responsibilities": ["Supply the correct namespace-separated extension registry; drop unknown manifest keys instead of mapping them onto typed scopes."],
-    "counterexample": {"description": "Hypothetical: in the protocols lane, decide() has no extension-registry gate, so a token exactly matching an unregistered 'p ...' protocol name would be granted there; impact is hypothetical because decide() has no production caller (wallet engine owns the gate) and exact-name token matching still prevents widening beyond the granted name.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "The supplied registry is the pinned/qualified scheme registry for the deployment."
+    ],
+    "host_responsibilities": [
+      "Supply the correct namespace-separated extension registry; drop unknown manifest keys instead of mapping them onto typed scopes."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: in the protocols lane, decide() has no extension-registry gate, so a token exactly matching an unregistered 'p ...' protocol name would be granted there; impact is hypothetical because decide() has no production caller (wallet engine owns the gate) and exact-name token matching still prevents widening beyond the granted name.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The reachable wallet engine fails closed on unknown/unregistered/malformed/reserved/cross-namespace extension schemes before every authorization path (quantified law LAWS.bend:7414-7422 plus closed scheme laws 7458-7477 and retained lanes), and closed Bend sums make unknown manifest keys unrepresentable as grants; the verdict is partial only because the unreachable protocols lane lacks the gate and registry supply is host-trusted.",
     "confidence": "HIGH",
     "risk": "Low in the wallet lane; low-medium if the protocols lane is ever wired live without the registry gate.",
-    "recommended_verification": ["Retain scheme lanes (missing payload, reserved app, prefix collision, cross-namespace, Level-0 unregistered); add the registry gate to the protocols lane or mark it non-production explicitly."],
-    "related_brcs": [98, 99, 116, 123],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain scheme lanes (missing payload, reserved app, prefix collision, cross-namespace, Level-0 unregistered); add the registry gate to the protocols lane or mark it non-production explicitly."
+    ],
+    "related_brcs": [
+      98,
+      99,
+      116,
+      123
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   },
   {
     "brc": 73,
     "requirement_id": "BRC-0073-R018",
     "requirement": "Expired or revoked grants never authorize (renewal/revocation are lifecycle duties deferred to BRC-116); expiry 0 means never-expires for ordinary tokens, while spending (DSAP) tokens are valid only with expiry 0.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0073.md", "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1", "section": "Status Note (renewal, revocation in BRC-116 lifecycle)", "lines": [17, 19]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0073.md",
+      "sha256": "133312e8e41161f047fcf2e5e360a984247d8bbc851f88e524a498b64003aff1",
+      "section": "Status Note (renewal, revocation in BRC-116 lifecycle)",
+      "lines": [
+        17,
+        19
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "scope_matches_go", "lines": [633, 638], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "A WalletGrant with revoked=True never matches, regardless of expiry or scope; non-revoked grants must also pass Perms.token_valid against the supplied clock.", "limitations": "Revocation state is a supplied Bool; on-chain revocation-by-spend and cache invalidation are host duties (protocols ports return PermissionUnavailable)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "token_expired", "lines": [342, 360], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "source_inspection_only", "scope": "token_expired compares supplied now against expiry (expiry 0 short-circuits to never-expired); token_valid additionally forces SpendingToken expiry to be exactly 0.", "limitations": "Clock is a supplied Nat; stale-clock hosts can resurrect expired grants, which Bend cannot detect."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/wallet-permissions/contract_fixtures.txt", "symbol": "wp-grant-revoked", "lines": [7, 7], "revision": "0c5879fcc6d63c8e52793330cab262312ede2357", "execution_status": "retained_record", "scope": "Retained lane: revoked Level 2 grant yields prompt-required (no matching grant), not authorization.", "limitations": "Not re-executed in this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "scope_matches_go",
+        "lines": [
+          633,
+          638
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "A WalletGrant with revoked=True never matches, regardless of expiry or scope; non-revoked grants must also pass Perms.token_valid against the supplied clock.",
+        "limitations": "Revocation state is a supplied Bool; on-chain revocation-by-spend and cache invalidation are host duties (protocols ports return PermissionUnavailable)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "token_expired",
+        "lines": [
+          342,
+          360
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "source_inspection_only",
+        "scope": "token_expired compares supplied now against expiry (expiry 0 short-circuits to never-expired); token_valid additionally forces SpendingToken expiry to be exactly 0.",
+        "limitations": "Clock is a supplied Nat; stale-clock hosts can resurrect expired grants, which Bend cannot detect."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/wallet-permissions/contract_fixtures.txt",
+        "symbol": "wp-grant-revoked",
+        "lines": [
+          7,
+          7
+        ],
+        "revision": "0c5879fcc6d63c8e52793330cab262312ede2357",
+        "execution_status": "retained_record",
+        "scope": "Retained lane: revoked Level 2 grant yields prompt-required (no matching grant), not authorization.",
+        "limitations": "Not re-executed in this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc116/check.py",
+        "symbol": "def build_vectors",
+        "lines": [
+          144,
+          385
+        ],
+        "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Host supplies current revocation state and a trustworthy clock value."],
-    "host_responsibilities": ["Reflect on-chain revocation/renewal in supplied grant state immediately; supply a monotonic trustworthy now."],
-    "counterexample": {"description": "No counterexample constructed: a revoked grant is denied by scope_matches_go before any scope test, and an expired token fails token_valid; both fall through to prompt-required rather than authorizing (retained lane wp-grant-revoked).", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Host supplies current revocation state and a trustworthy clock value."
+    ],
+    "host_responsibilities": [
+      "Reflect on-chain revocation/renewal in supplied grant state immediately; supply a monotonic trustworthy now."
+    ],
+    "counterexample": {
+      "description": "No counterexample constructed: a revoked grant is denied by scope_matches_go before any scope test, and an expired token fails token_valid; both fall through to prompt-required rather than authorizing (retained lane wp-grant-revoked).",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Bend-enforced acceptance rules for expiry and revocation are exact and fail-closed in both lanes; only the creation/revocation mechanics (deferred to BRC-116) are host duties, which does not weaken the acceptance guarantee assessed here.",
     "confidence": "HIGH",
     "risk": "Low within Bend; stale supplied state is the documented residual host risk.",
-    "recommended_verification": ["Retain revoked/expired lanes; keep host-port Unavailable markers until a qualified token-store adapter exists."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-plan-cat-permissions", "bsv-j64p.69"]
+    "recommended_verification": [
+      "Retain revoked/expired lanes; keep host-port Unavailable markers until a qualified token-store adapter exists."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-plan-cat-permissions",
+      "bsv-j64p.69",
+      "bsv-av1e.65"
+    ]
   }
 ]

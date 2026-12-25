@@ -97,7 +97,7 @@ import ./pkgs/wallet/wire100.bend as Wire100
 import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 import ./pkgs/crypto/brc42_contract.bend as Bkds
 import ./pkgs/protocols/brc29_encoding.bend as Brc29Enc
-# bend-bsv: Machine Proofs
+import ./pkgs/wallet/permissions116.bend as WP116
 # ==============================================================================
 # This file provides the constructive mathematical proofs satisfying every law
 # declared in LAWS.bend.
@@ -12919,4 +12919,31 @@ def Laws.bsv_brc46_create_draft_missing_basket_spec_fails(b, et, ec):
     case _ <> _ Some{_}: {==}
 
 def Laws.bsv_brc46_list_outputs_nonspendable_excluded(txid, idx, b, tags, sats, ts, flt):
+  {==}
+
+def Laws.bsv_brc116_u64_zero_expiry_projects_to_never(now):
+  {==}
+
+def Laws.bsv_brc116_u64_lt_now_is_expired(orig, sc):
+  {==}
+
+def Laws.bsv_brc116_u64_ge_now_is_unexpired(orig, sc):
+  {==}
+
+def Laws.bsv_brc116_privileged_strips_standing_grants(grants):
+  {==}
+
+def Laws.bsv_brc116_privileged_forces_individual_route(grouped, pact, origin, op, grants, now, prior, man):
+  {==}
+
+def Laws.bsv_brc116_expired_token_triggers_renewal(grouped, pact, origin, op, grants, now, man):
+  {==}
+
+def Laws.bsv_brc116_explicit_denial_overrides_seeking_disabled(origin, op, priv, seek, sdis, grp, pact, grants, eff, now, ledger, prior, wl, man):
+  {==}
+
+def Laws.bsv_brc116_cert_manifest_exact_set_rejects_strict_subset():
+  {==}
+
+def Laws.bsv_brc116_empty_origin_denied_ledger_unchanged(kind_ok, lvl_ok, cp_ok, m, op, priv, seek, adm, sdis, grp, pact, grants, events, now, reg, ledger, wl, man):
   {==}
