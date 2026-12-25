@@ -3,6 +3,8 @@
 This document states the normative engineering rules for working in this
 repository. If another document conflicts with it, **this file wins**.
 
+- **Predict and preemptively address my criticisms.**
+
 ## 1. What We Are Building
 
 A pure-Bend implementation of the BSV protocol as specified by the pinned BRC
