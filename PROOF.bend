@@ -12886,3 +12886,37 @@ def Laws.bsv_brc104_parse_resp_bad_status_rejected(rid, st, rest):
 
 def Laws.bsv_brc104_verify_http_req_bad_preimage_fails(e, st, tm, priv, req, ver, pp, mn, yn, sig):
   {==}
+
+def Laws.bsv_brc46_insertion_empty_basket_rejected(ci):
+  {==}
+
+def Laws.bsv_brc46_insertion_p_prefix_rejected(rest, ci):
+  {==}
+
+def Laws.bsv_brc46_insertion_admin_prefix_rejected(rest, ci):
+  {==}
+
+def Laws.bsv_brc46_insertion_default_rejected(ci):
+  {==}
+
+def Laws.bsv_brc46_relinquish_hit_clears_basket_preserves_status(op, sats, lock, b, tags, ci, st, found, tail):
+  {==}
+
+def Laws.bsv_brc46_relinquish_miss_preserves_output(h, found, tail):
+  match h:
+    case Actions100.TrackedOutput{_, _, _, _, _, _, _}: {==}
+
+def Laws.bsv_brc46_create_draft_spec_mismatch_fails(tx_ok):
+  match tx_ok:
+    case True{}: {==}
+    case False{}: {==}
+
+def Laws.bsv_brc46_create_draft_missing_basket_spec_fails(b, et, ec):
+  match et ec:
+    case Nil{} None{}: {==}
+    case Nil{} Some{_}: {==}
+    case _ <> _ None{}: {==}
+    case _ <> _ Some{_}: {==}
+
+def Laws.bsv_brc46_list_outputs_nonspendable_excluded(txid, idx, b, tags, sats, ts, flt):
+  {==}

@@ -1193,6 +1193,72 @@ def ci_ok(+ci: Maybe<&2, +List<U32>>) -> Bool:
     case Some{bs}:
       Nat.is_le(List.length(&2, U32, bs), 1000n)
 
+def ascii_lower_byte.pick(is_upper: Bool, +b: U32) -> U32:
+  match is_upper:
+    case True{}:
+      U32.add(b, 32)
+    case False{}:
+      b
+
+def ascii_lower_byte(+b: U32) -> U32:
+  ascii_lower_byte.pick(andb(U32.is_ge(b, 65), U32.is_le(b, 90)), b)
+
+def is_ascii_ws(+b: U32) -> Bool:
+  or_bool(U32.is_eq(b, 32), or_bool(U32.is_eq(b, 9), or_bool(U32.is_eq(b, 10), U32.is_eq(b, 13))))
+
+def last_byte_not_ws(+bs: +List<U32>) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case +b <> Nil{}:
+      notb(is_ascii_ws(b))
+    case _ <> t:
+      last_byte_not_ws(t)
+
+def basket_head_not_ws(+bs: +List<U32>) -> Bool:
+  match bs:
+    case Nil{}:
+      False{}
+    case +b <> _:
+      notb(is_ascii_ws(b))
+
+def bytes_starts_with_ci(+pfx: +List<U32>, +bs: +List<U32>) -> Bool:
+  match pfx bs:
+    case Nil{} _:
+      True{}
+    case _ <> _ Nil{}:
+      False{}
+    case +p <> pt +b <> bt:
+      andb(U32.is_eq(ascii_lower_byte(b), p), bytes_starts_with_ci(pt, bt))
+
+def bytes_eq_ci(+a: +List<U32>, +b: +List<U32>) -> Bool:
+  match a b:
+    case Nil{} Nil{}:
+      True{}
+    case +x <> xt +y <> yt:
+      andb(U32.is_eq(ascii_lower_byte(x), y), bytes_eq_ci(xt, yt))
+    case _ _:
+      False{}
+
+def utf8_ok(r: Result<&2, &2, Common.Diagnostic, +List<U32>>) -> Bool:
+  match r:
+    case Done{_}:
+      True{}
+    case Fail{_}:
+      False{}
+
+# BRC-46 (0046.md:23-25): 1..300 UTF-8 bytes, trimmed (no leading/trailing ASCII
+# whitespace), excluding BRC-99 "p " prefix, internal "admin*" prefix, and
+# BRC-29 "default" basket. O(1) prefix/empty checks precede full-list checks.
+def brc46_basket_bytes_ok(+basket: +List<U32>) -> Bool:
+  andb(basket_head_not_ws(basket),
+    andb(notb(bytes_starts_with_ci([112, 32], basket)),
+      andb(notb(bytes_starts_with_ci([97, 100, 109, 105, 110], basket)),
+        andb(notb(bytes_eq_ci(basket, [100, 101, 102, 97, 117, 108, 116])),
+          andb(last_byte_not_ws(basket),
+            andb(bytes_len_in_range(basket, 1n, 300n),
+              utf8_ok(Common.utf8_decode(basket))))))))
+
 def brc46_ok_gate(ok: Bool) -> Result<&2, &2, ActionError, Unit>:
   match ok:
     case True{}:
@@ -1201,7 +1267,7 @@ def brc46_ok_gate(ok: Bool) -> Result<&2, &2, ActionError, Unit>:
       Fail{InvalidRemittance{"invalid basket or customInstructions length"}}
 
 def check_brc46_insertion(+basket: +List<U32>, +ci: Maybe<&2, +List<U32>>) -> Result<&2, &2, ActionError, Unit>:
-  brc46_ok_gate(andb(bytes_len_in_range(basket, 1n, 300n), ci_ok(ci)))
+  brc46_ok_gate(andb(brc46_basket_bytes_ok(basket), ci_ok(ci)))
 
 def internalize_brc29_checked(chk: Result<&2, &2, ActionError, Unit>, +op: Prevout.Outpoint, +sats: U64.U64, +script: +List<U32>) -> Result<&2, &2, ActionError, TrackedOutput>:
   match chk:

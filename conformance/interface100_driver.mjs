@@ -149,7 +149,7 @@ const buildDraftCtx = (d) => {
     output_index: no.index,
     basket: no.basket ? { $: 'Some', value: utf8ToCons(no.basket) } : { $: 'None' },
     tags: cons((no.tags || []).map(utf8ToCons)),
-    custom_instructions: { $: 'None' },
+    custom_instructions: no.custom_instructions != null ? { $: 'Some', value: utf8ToCons(no.custom_instructions) } : { $: 'None' },
   }))
   return {
     $: 'Some',

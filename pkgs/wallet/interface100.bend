@@ -4234,10 +4234,60 @@ def requested_input(req: CreateActionInput, row: TxBytes.TxInBytes) -> Bool:
     case CreateActionInput{op, _, unlock, _, seq} TxBytes.TxInBytes{Prevout.Outpoint{id, idx}, script, actual}:
       str_eq(String.to_lower(op), fmt_outpoint(List.reverse(&2, U32, id), idx), True{}) && requested_word(seq, actual) && requested_unlock(unlock, script)
 
-def requested_output(req: CreateActionOutput, row: TxBytes.TxOutBytes) -> Bool:
+type IndexedTxOut is Data:
+  IndexedTxOut{idx: U32, out: TxBytes.TxOutBytes}
+
+def index_tx_outputs.go(rows: +List<TxBytes.TxOutBytes>, +i: U32) -> +List<IndexedTxOut>:
+  match rows:
+    case Nil{}: Nil{}
+    case h <> t: IndexedTxOut{i, h} <> index_tx_outputs.go(t, U32.add(i, 1))
+
+def index_tx_outputs(rows: +List<TxBytes.TxOutBytes>) -> +List<IndexedTxOut>:
+  index_tx_outputs.go(rows, 0)
+
+def opt_bytes_eq(a: Maybe<&2, +List<U32>>, b: Maybe<&2, +List<U32>>) -> Bool:
+  match a b:
+    case None{} None{}: True{}
+    case Some{x} Some{y}: Actions100.bytes_eq(x, y)
+    case _ _: False{}
+
+def bytes_list_eq(xs: +List<+List<U32>>, ys: +List<+List<U32>>) -> Bool:
+  match xs ys:
+    case Nil{} Nil{}: True{}
+    case a <> ta b <> tb: Actions100.bytes_eq(a, b) && bytes_list_eq(ta, tb)
+    case _ _: False{}
+
+def find_draft_spec.pick(hit: Bool, +sp: Actions100.DraftOutputSpec, +rest: Maybe<&2, Actions100.DraftOutputSpec>) -> Maybe<&2, Actions100.DraftOutputSpec>:
+  match hit:
+    case True{}: Some{sp}
+    case False{}: rest
+
+def find_draft_spec(+specs: +List<Actions100.DraftOutputSpec>, +idx: U32) -> Maybe<&2, Actions100.DraftOutputSpec>:
+  match specs:
+    case Nil{}: None{}
+    case +sp <> rest:
+      match sp:
+        case Actions100.DraftOutputSpec{sidx, _, _, _}:
+          find_draft_spec.pick(U32.is_eq(sidx, idx), sp, find_draft_spec(rest, idx))
+
+def draft_spec_matches_opt(found: Maybe<&2, Actions100.DraftOutputSpec>, eb: Maybe<&2, +List<U32>>, et: +List<+List<U32>>, ec: Maybe<&2, +List<U32>>) -> Bool:
+  match found eb et ec:
+    case _ None{} Nil{} None{}: True{}
+    case None{} _ _ _: False{}
+    case Some{Actions100.DraftOutputSpec{_, db, dt, dc}} _ _ _:
+      opt_bytes_eq(eb, db) && bytes_list_eq(et, dt) && opt_bytes_eq(ec, dc)
+
+def requested_output.check(tx_ok: Bool, spec_ok: Bool) -> Bool:
+  match tx_ok spec_ok:
+    case True{} True{}: True{}
+    case _ _: False{}
+
+def requested_output(req: CreateActionOutput, row: IndexedTxOut, specs: +List<Actions100.DraftOutputSpec>) -> Bool:
   match req row:
-    case CreateActionOutput{hex, amount, _, _, _, _} TxBytes.TxOutBytes{sats, script}:
-      Actions100.bytes_eq(U64.to_le_bytes(amount), sats) && requested_script(hex, script)
+    case CreateActionOutput{hex, amount, _, rb, rci, rtags} IndexedTxOut{idx, TxBytes.TxOutBytes{sats, script}}:
+      requested_output.check(
+        Actions100.bytes_eq(U64.to_le_bytes(amount), sats) && requested_script(hex, script),
+        draft_spec_matches_opt(find_draft_spec(specs, idx), opt_str_to_utf8(rb), opt_str_list_to_utf8(rtags), opt_str_to_utf8(rci)))
 
 # A match consumes one occurrence. An ordered search skips wallet change.
 def take_input(+req: CreateActionInput, rows: +List<TxBytes.TxInBytes>, ordered: Bool, prev: +List<TxBytes.TxInBytes>, hit: Bool) -> Maybe<&2, +List<TxBytes.TxInBytes>>:
@@ -4255,19 +4305,19 @@ def match_inputs(reqs: +List<CreateActionInput>, rows: Maybe<&2, +List<TxBytes.T
     case h <> t Some{xs}: match_inputs(t, take_input(h, xs, ordered, [], False{}), ordered)
 
 # A match consumes one occurrence. An ordered search skips wallet change.
-def take_output(+req: CreateActionOutput, rows: +List<TxBytes.TxOutBytes>, ordered: Bool, prev: +List<TxBytes.TxOutBytes>, hit: Bool) -> Maybe<&2, +List<TxBytes.TxOutBytes>>:
+def take_output(+req: CreateActionOutput, rows: +List<IndexedTxOut>, +specs: +List<Actions100.DraftOutputSpec>, ordered: Bool, prev: +List<IndexedTxOut>, hit: Bool) -> Maybe<&2, +List<IndexedTxOut>>:
   match rows ordered prev hit:
     case _ True{} _ True{}: Some{rows}
-    case _ False{} _ <> p True{}: Some{List.reverse.go(&2, TxBytes.TxOutBytes, p, rows)}
-    case +x <> t _ _ False{}: take_output(req, t, ordered, x <> prev, requested_output(req, x))
+    case _ False{} _ <> p True{}: Some{List.reverse.go(&2, IndexedTxOut, p, rows)}
+    case +x <> t _ _ False{}: take_output(req, t, specs, ordered, x <> prev, requested_output(req, x, specs))
     case _ _ _ _: None{}
 
-def match_outputs(reqs: +List<CreateActionOutput>, rows: Maybe<&2, +List<TxBytes.TxOutBytes>>, +ordered: Bool) -> Bool:
+def match_outputs(reqs: +List<CreateActionOutput>, rows: Maybe<&2, +List<IndexedTxOut>>, +specs: +List<Actions100.DraftOutputSpec>, +ordered: Bool) -> Bool:
   match reqs rows:
     case _ None{}: False{}
     case Nil{} Some{_}: True{}
     case _ <> _ Some{Nil{}}: False{}
-    case h <> t Some{xs}: match_outputs(t, take_output(h, xs, ordered, [], False{}), ordered)
+    case h <> t Some{xs}: match_outputs(t, take_output(h, xs, specs, ordered, [], False{}), specs, ordered)
 
 def keep_order(opts: Maybe<&2, CreateActionOptions>) -> Bool:
   match opts:
@@ -4279,15 +4329,15 @@ def input_requirements(reqs: Maybe<&2, +List<CreateActionInput>>, rows: +List<Tx
     case None{}: True{}
     case Some{xs}: match_inputs(xs, Some{rows}, False{})
 
-def output_requirements(reqs: Maybe<&2, +List<CreateActionOutput>>, rows: +List<TxBytes.TxOutBytes>, ordered: Bool) -> Bool:
+def output_requirements(reqs: Maybe<&2, +List<CreateActionOutput>>, rows: +List<TxBytes.TxOutBytes>, specs: +List<Actions100.DraftOutputSpec>, ordered: Bool) -> Bool:
   match reqs:
     case None{}: True{}
-    case Some{xs}: match_outputs(xs, Some{rows}, ordered)
+    case Some{xs}: match_outputs(xs, Some{index_tx_outputs(rows)}, specs, ordered)
 
-def draft_matches(args: CreateActionArgs, tx: TxBytes.TransactionBytes) -> Bool:
+def draft_matches(args: CreateActionArgs, tx: TxBytes.TransactionBytes, specs: +List<Actions100.DraftOutputSpec>) -> Bool:
   match args tx:
     case CreateActionArgs{_, _, ins, outs, lock, version, _, opts} TxBytes.TransactionBytes{v, inputs, outputs, lt}:
-      requested_word(version, v) && requested_word(lock, lt) && input_requirements(ins, inputs) && output_requirements(outs, outputs, keep_order(opts))
+      requested_word(version, v) && requested_word(lock, lt) && input_requirements(ins, inputs) && output_requirements(outs, outputs, specs, keep_order(opts))
 
 # For signAction the host reloads the verified parent package retained with
 # the draft. Rebuild the subject from the actual signed bytes and recheck SPV
@@ -4608,8 +4658,8 @@ def exec_create_action.gate(ok: Bool, +ctx: WalletEngineContext, args: CreateAct
 
 def exec_create_action(+ctx: WalletEngineContext, +args: CreateActionArgs) -> EngineOutcome:
   match ctx:
-    case WalletEngineContext{_, _, _, _, _, Some{ActionDraftContext{_, tx, _, _, _}}, _, _, _}:
-      exec_create_action.gate(draft_matches(args, tx), ctx, args)
+    case WalletEngineContext{_, _, _, _, _, Some{ActionDraftContext{_, tx, _, _, new_outs}}, _, _, _}:
+      exec_create_action.gate(draft_matches(args, tx, new_outs), ctx, args)
     case _: exec_create_action.matched(ctx, args)
 
 def sign_profile_gate.draft(draft: Maybe<&2, Actions100.Draft>, +outputs: +List<Actions100.TrackedOutput>) -> ProfileGate:

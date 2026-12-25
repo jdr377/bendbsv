@@ -18734,3 +18734,74 @@ law bsv_brc104_verify_http_req_bad_preimage_fails:
   for +yn: +List<U32>
   for +sig: +List<U32>
   {AuthReal.verify_http_request.pre(Fail{e}, st, tm, priv, req, ver, pp, mn, yn, sig) == Fail{e} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.AuthenticatedHttpRequest>}
+
+# ==============================================================================
+# BRC-46 — Wallet Transaction Output Tracking / Output Baskets (bsv-av1e.64)
+# Pinned ReferenceRepos/BRCs/wallet/0046.md
+# SHA-256 57dfdf61e81e738daa8052023e824914ef36b8014585fd484f677d05ce17f133
+# ==============================================================================
+
+law bsv_brc46_insertion_empty_basket_rejected:
+  # BRC-46 R002/R005 (0046.md:23,51-65). Empty basket name is rejected on basket insertion.
+  for +ci: Maybe<&2, +List<U32>>
+  {Actions100.check_brc46_insertion(Nil{}, ci) == Fail{Actions100.InvalidRemittance{"invalid basket or customInstructions length"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc46_insertion_p_prefix_rejected:
+  # BRC-46 R003/R005 (0046.md:25,51-65). Any "p " (BRC-99 permission-module) basket prefix is rejected on ordinary basket insertion.
+  for +rest: +List<U32>
+  for +ci: Maybe<&2, +List<U32>>
+  {Actions100.check_brc46_insertion(112 <> 32 <> rest, ci) == Fail{Actions100.InvalidRemittance{"invalid basket or customInstructions length"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc46_insertion_admin_prefix_rejected:
+  # BRC-46 R003/R005 (0046.md:25,51-65). Any "admin*" internal basket prefix is rejected on ordinary basket insertion.
+  for +rest: +List<U32>
+  for +ci: Maybe<&2, +List<U32>>
+  {Actions100.check_brc46_insertion(97 <> 100 <> 109 <> 105 <> 110 <> rest, ci) == Fail{Actions100.InvalidRemittance{"invalid basket or customInstructions length"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc46_insertion_default_rejected:
+  # BRC-46 R003/R005 (0046.md:25,51-65). The "default" BRC-29 payment basket is rejected on basket insertion.
+  for +ci: Maybe<&2, +List<U32>>
+  {Actions100.check_brc46_insertion([100, 101, 102, 97, 117, 108, 116], ci) == Fail{Actions100.InvalidRemittance{"invalid basket or customInstructions length"}} : Result<&2, &2, Actions100.ActionError, Unit>}
+
+law bsv_brc46_relinquish_hit_clears_basket_preserves_status:
+  # BRC-46 R009 (0046.md:119-130). Relinquishing a matched output clears only its basket association and preserves its unspent/tracked status and metadata.
+  for +op: Prevout.Outpoint
+  for +sats: U64.U64
+  for +lock: +List<U32>
+  for +b: +List<U32>
+  for +tags: +List<+List<U32>>
+  for +ci: Maybe<&2, +List<U32>>
+  for +st: Actions100.OutputStatus
+  for +found: Bool
+  for +tail: +List<Actions100.TrackedOutput>
+  {Actions100.relinquish_scan.hit(True{}, Actions100.TrackedOutput{op, sats, lock, Some{b}, tags, ci, st}, Actions100.RelinquishStep{found, tail}) == Actions100.RelinquishStep{True{}, Actions100.TrackedOutput{op, sats, lock, None{}, tags, ci, st} <> tail} : Actions100.RelinquishStep}
+
+law bsv_brc46_relinquish_miss_preserves_output:
+  # BRC-46 R009 (0046.md:119-130). Non-matching tracked outputs are preserved verbatim during relinquish scan.
+  for +h: Actions100.TrackedOutput
+  for +found: Bool
+  for +tail: +List<Actions100.TrackedOutput>
+  {Actions100.relinquish_scan.hit(False{}, h, Actions100.RelinquishStep{found, tail}) == Actions100.RelinquishStep{found, h <> tail} : Actions100.RelinquishStep}
+
+law bsv_brc46_create_draft_spec_mismatch_fails:
+  # BRC-46 R004 (0046.md:29-47). A createAction output whose host DraftOutputSpec mismatches basket/tags/customInstructions is rejected even if tx bytes match.
+  for tx_ok: Bool
+  {Interface100.requested_output.check(tx_ok, False{}) == False{} : Bool}
+
+law bsv_brc46_create_draft_missing_basket_spec_fails:
+  # BRC-46 R004 (0046.md:29-47). A createAction output requesting a basket is rejected if the host draft omits its DraftOutputSpec.
+  for b: +List<U32>
+  for et: +List<+List<U32>>
+  for ec: Maybe<&2, +List<U32>>
+  {Interface100.draft_spec_matches_opt(None{}, Some{b}, et, ec) == False{} : Bool}
+
+law bsv_brc46_list_outputs_nonspendable_excluded:
+  # BRC-46 R008/R011 (0046.md:7,69-82). Any spent/non-spendable tracked output is unconditionally excluded from listOutputs regardless of filter.
+  for +txid: +List<U32>
+  for +idx: U32
+  for +b: +List<U32>
+  for +tags: +List<+List<U32>>
+  for +sats: U64.U64
+  for +ts: U64.U64
+  for +flt: WQ.OutputFilter
+  {WQ.output_filter_match(WQ.OutputRow{txid, idx, b, tags, sats, False{}, ts}, flt) == False{} : Bool}
