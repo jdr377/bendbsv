@@ -181,7 +181,7 @@ import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 import ./pkgs/crypto/brc42_contract.bend as Bkds
 import ./pkgs/protocols/brc29_encoding.bend as Brc29Enc
 import ./pkgs/wallet/permissions116.bend as WP116
-# ==============================================================================
+import ./pkgs/protocols/brc38_document.bend as Brc38Doc
 # These laws define the formal mathematical specifications that the bend-bsv
 # implementation must uphold. Laws represent open claims specified according to
 # the Bitcoin Request for Comments (BRCs).
@@ -19706,3 +19706,256 @@ law bsv_brc157_recorded_width_honored:
 law bsv_brc157_fallback_width_boundaries:
   # BRC-157 R010. Fallback heuristic max(16, roundUpToMultipleOf4(32 - L)) maps all 5 zero-prefix tiers exactly.
   {(Rr.fallback_width(False{}, False{}, False{}, False{}), Rr.fallback_width(False{}, False{}, False{}, True{}), Rr.fallback_width(False{}, False{}, True{}, True{}), Rr.fallback_width(False{}, True{}, True{}, True{}), Rr.fallback_width(True{}, True{}, True{}, True{})) == (32n, 28n, 24n, 20n, 16n) : (Nat & Nat & Nat & Nat & Nat)}
+
+# ==============================================================================
+# BRC-154 Pluggable Share Vaults for BRC-140 (bsv-79e9.9)
+# Pinned ReferenceRepos/BRCs/wallet/0154.md
+# SHA-256 16f2569886d3b6c7b0faaeea0fa5c527d4b5e85e0978aa09195143b66e7156c5
+# ==============================================================================
+
+law bsv_brc154_info_bad_name_rejected:
+  # BRC-154 R007 (0154.md:107-116). Empty /info service name fails closed with VaultBadInfo regardless of authMethods.
+  for list_nonempty: Bool
+  for items_ok: Bool
+  for usable: Bool
+  {Vv.brc154_info_check.go(False{}, list_nonempty, items_ok, usable) == Fail{Vv.VaultBadInfo{}} : Result<&2, &2, Vv.Vault154Error, Unit>}
+
+law bsv_brc154_info_empty_auth_rejected:
+  # BRC-154 R007. Empty authMethods list fails closed with VaultBadInfo for every service name.
+  for +name: String
+  {Vv.brc154_info_check(name, Nil{}) == Fail{Vv.VaultBadInfo{}} : Result<&2, &2, Vv.Vault154Error, Unit>}
+
+law bsv_brc154_info_circular_sole_auth_rejected:
+  # BRC-154 R009 (0154.md:133-138). A vault whose sole authMethod is root-derived circular auth fails with VaultCircularAuth.
+  {Vv.brc154_info_check("Vault", ["brc140-sig"]) == Fail{Vv.VaultCircularAuth{}} : Result<&2, &2, Vv.Vault154Error, Unit>}
+
+law bsv_brc154_enroll_sunset_rejected:
+  # BRC-154 R008 (0154.md:118-131). Sunset vaults refuse new enrollments for every share payload.
+  for +share: String
+  {Vv.brc154_enroll_check(Vv.StatusSunset{}, share) == Fail{Vv.VaultLifecycleRefused{}} : Result<&2, &2, Vv.Vault154Error, Unit>}
+
+law bsv_brc154_enroll_retired_rejected:
+  # BRC-154 R008. Retired vaults refuse new enrollments for every share payload.
+  for +share: String
+  {Vv.brc154_enroll_check(Vv.StatusRetired{}, share) == Fail{Vv.VaultLifecycleRefused{}} : Result<&2, &2, Vv.Vault154Error, Unit>}
+
+law bsv_brc154_retrieve_retired_rejected:
+  # BRC-154 R008. Retired vaults refuse retrieval regardless of retireAt or clock time.
+  for +ret: Maybe<&2, U64.U64>
+  for +now: U64.U64
+  {Vv.brc154_lifecycle_allows_retrieve_at(Vv.StatusRetired{}, ret, now) == False{} : Bool}
+
+law bsv_brc154_deposit_plan_duplicate_origin_rejected:
+  # BRC-154 R003 (0154.md:39-44). Duplicate vault origins fail closed with VaultDuplicateOrigin before share deposit.
+  for fits_ok: Bool
+  for shares_ok: Bool
+  {Vv.brc154_deposit_plan.go(False{}, fits_ok, shares_ok) == Fail{Vv.VaultDuplicateOrigin{}} : Result<&2, &2, Vv.Vault154Error, Unit>}
+
+law bsv_brc154_deposit_plan_empty_allowed:
+  # BRC-154 R002 (0154.md:33-38). Zero vaults and zero shares is an admissible deposit plan.
+  {Vv.brc154_deposit_plan_ok(Nil{}, Nil{}) == Done{Unit{}} : Result<&2, &2, Vv.Vault154Error, Unit>}
+
+# ==============================================================================
+# BRC-38 User Wallet Data Format (bsv-79e9.10)
+# Pinned ReferenceRepos/BRCs/outpoints/0038.md
+# SHA-256 57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6
+# ==============================================================================
+
+law bsv_brc38_timestamp_feb30_rejected:
+  # BRC-38 R007 (0038.md §5.1). Calendar-impossible Feb 30 fails timestamp validation.
+  {OutpointMetadata.valid_timestamp("2026-02-30T12:00:00.000Z") == False{} : Bool}
+
+law bsv_brc38_timestamp_nonleap_feb29_rejected:
+  # BRC-38 R007. Non-leap year Feb 29 fails Gregorian calendar timestamp validation.
+  {OutpointMetadata.valid_timestamp("2025-02-29T12:00:00.000Z") == False{} : Bool}
+
+law bsv_brc38_timestamp_leap_feb29_accepted:
+  # BRC-38 R007. Leap year Feb 29 passes Gregorian calendar timestamp validation.
+  {OutpointMetadata.valid_timestamp("2024-02-29T12:00:00.000Z") == True{} : Bool}
+
+law bsv_brc38_timestamp_year0000_rejected:
+  # BRC-38 R007. Year 0000 fails calendar timestamp validation.
+  {OutpointMetadata.valid_timestamp("0000-01-01T00:00:00.000Z") == False{} : Bool}
+
+law bsv_brc38_secret_key_detected:
+  # BRC-38 R002 (0038.md §3). Secret-like field names (rootKey, privateKeyHex, mnemonic) are flagged for exclusion.
+  {(Brc38Doc.br38_secret_key("rootKey"), Brc38Doc.br38_secret_key("privateKeyHex"), Brc38Doc.br38_secret_key("mnemonic")) == (True{}, True{}, True{}) : (Bool & Bool & Bool)}
+
+law bsv_brc38_import_plan_validation_error_propagates:
+  # BRC-38 R011 (0038.md §10). Any validation failure produces zero import operations and propagates the typed error.
+  for err: Brc38Doc.Br38Error
+  for +doc: +List<Sessions.PacketMember>
+  {Brc38Doc.br38_import_plan_bytes.validated(Fail{err}, doc) == Fail{err} : Result<&2, &2, Brc38Doc.Br38Error, +List<Brc38Doc.Br38ImportOp>>}
+
+law bsv_brc38_import_plan_parse_error_rejected:
+  # BRC-38 R011. Any JSON parse error fails closed with BadDocument and emits no import operations.
+  for err: Sessions.PacketJsonError
+  {Brc38Doc.br38_import_plan_bytes.parsed(Fail{err}) == Fail{Brc38Doc.BadDocument{}} : Result<&2, &2, Brc38Doc.Br38Error, +List<Brc38Doc.Br38ImportOp>>}
+
+# ==============================================================================
+# BRC-39 Encrypted Wallet Data Format (bsv-79e9.11)
+# Pinned ReferenceRepos/BRCs/outpoints/0039.md
+# SHA-256 2461f3047e7a87ef211fb57e8b94ebcb746d43ce56e8949af9d5fa5811217420
+# ==============================================================================
+
+law bsv_brc39_seal_header_vector1_exact:
+  # BRC-39 R005/§14.1. Big-endian 33-byte WDAT header for Vector 1 parameters (salt=32, nonce=32, t=7, m=131072, p=1) matches pinned bytes exactly.
+  {OutpointMetadata.seal_header(32, 32, 7, 131072, 1) == [87, 68, 65, 84, 1, 1, 38, 1, 0, 32, 32, 0, 0, 0, 7, 0, 2, 0, 0, 1, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : +List<U32>}
+
+law bsv_brc39_seal_bad_salt_rejected:
+  # BRC-39 R018/§11. Any salt-length validation error aborts sealing before AES-GCM encryption.
+  for err: OutpointMetadata.OutpointMetaError
+  for r_n: Result<&2, &2, OutpointMetadata.OutpointMetaError, Unit>
+  for r_z: Result<&2, &2, OutpointMetadata.OutpointMetaError, Unit>
+  for r_f: Result<&2, &2, OutpointMetadata.OutpointMetaError, Unit>
+  for r_b: Result<&2, &2, OutpointMetadata.OutpointMetaError, Unit>
+  for k_ok: Bool
+  for +pt: +List<U32>
+  for +key: +List<U32>
+  for +salt: +List<U32>
+  for +nonce: +List<U32>
+  for +sl: U32
+  for +nl: U32
+  for +it: U32
+  for +mk: U32
+  for +par: U32
+  {OutpointMetadata.seal_envelope.checked(Fail{err}, r_n, r_z, r_f, r_b, k_ok, pt, key, salt, nonce, sl, nl, it, mk, par) == Fail{OutpointMetadata.InvalidEnvelope{err}} : Result<&2, &2, OutpointMetadata.EnvelopeOpenError, +List<U32>>}
+
+law bsv_brc39_seal_bounds_rejected:
+  # BRC-39 R018/§11.1. Out-of-bounds Argon2id parameters fail closed before AES-GCM sealing.
+  for err: OutpointMetadata.OutpointMetaError
+  for k_ok: Bool
+  for +pt: +List<U32>
+  for +key: +List<U32>
+  for +salt: +List<U32>
+  for +nonce: +List<U32>
+  for +sl: U32
+  for +nl: U32
+  for +it: U32
+  for +mk: U32
+  for +par: U32
+  {OutpointMetadata.seal_envelope.checked(Done{Unit{}}, Done{Unit{}}, Done{Unit{}}, Done{Unit{}}, Fail{err}, k_ok, pt, key, salt, nonce, sl, nl, it, mk, par) == Fail{OutpointMetadata.InvalidEnvelope{err}} : Result<&2, &2, OutpointMetadata.EnvelopeOpenError, +List<U32>>}
+
+law bsv_brc39_seal_bad_key_len_rejected:
+  # BRC-39 §4.4. Non-32-byte derived key fails closed with BadKeyLength before encryption.
+  for +pt: +List<U32>
+  for +key: +List<U32>
+  for +salt: +List<U32>
+  for +nonce: +List<U32>
+  for +sl: U32
+  for +nl: U32
+  for +it: U32
+  for +mk: U32
+  for +par: U32
+  {OutpointMetadata.seal_envelope.checked(Done{Unit{}}, Done{Unit{}}, Done{Unit{}}, Done{Unit{}}, Done{Unit{}}, False{}, pt, key, salt, nonce, sl, nl, it, mk, par) == Fail{OutpointMetadata.EnvelopeCryptoFailure{Aes.BadKeyLength{}}} : Result<&2, &2, OutpointMetadata.EnvelopeOpenError, +List<U32>>}
+
+law bsv_brc39_seal_doc_invalid_brc38_rejected:
+  # BRC-39 §7. Invalid BRC-38 document fails with ImportDocument before sealing.
+  for err: Brc38Doc.Br38Error
+  for +pt: +List<U32>
+  for +key: +List<U32>
+  for +salt: +List<U32>
+  for +nonce: +List<U32>
+  for +it: U32
+  for +mk: U32
+  for +par: U32
+  {Brc38Doc.seal_brc38_doc.validated(Fail{err}, pt, key, salt, nonce, it, mk, par) == Fail{Brc38Doc.ImportDocument{err}} : Result<&2, &2, Brc38Doc.Br38ImportError, +List<U32>>}
+
+law bsv_brc39_open_doc_envelope_error_propagates:
+  # BRC-39 §8/§11. Any envelope header or AEAD failure propagates as ImportEnvelope without releasing plaintext.
+  for err: OutpointMetadata.EnvelopeOpenError
+  {Brc38Doc.open_brc38_doc.opened(Fail{err}) == Fail{Brc38Doc.ImportEnvelope{err}} : Result<&2, &2, Brc38Doc.Br38ImportError, +List<U32>>}
+
+law bsv_brc39_open_doc_invalid_brc38_rejected:
+  # BRC-39 §8. Authenticated plaintext that fails BRC-38 validation is rejected with ImportDocument and never released.
+  for err: Brc38Doc.Br38Error
+  for +pt: +List<U32>
+  {Brc38Doc.open_brc38_doc.checked(Fail{err}, pt) == Fail{Brc38Doc.ImportDocument{err}} : Result<&2, &2, Brc38Doc.Br38ImportError, +List<U32>>}
+
+# ==============================================================================
+# BRC-40 User Wallet Data Synchronization (bsv-79e9.12)
+# Pinned ReferenceRepos/BRCs/outpoints/0040.md
+# SHA-256 3ed038bad243ec2ed6870a357d72385a789e2430603f8e97444fcaaec1c2a22c
+# ==============================================================================
+
+law bsv_brc40_entity_names_count_12:
+  # BRC-40 §Request Rules. Exactly twelve entity names are defined in canonical spec order.
+  {List.length(&2, String, OutpointMetadata.sync_entity_names()) == 12n : Nat}
+
+law bsv_brc40_empty_offsets_rejected:
+  # BRC-40 §Request Rules. Empty offsets list fails closed with BadOffsetOrder.
+  {OutpointMetadata.validate_offsets(Nil{}) == Fail{OutpointMetadata.BadOffsetOrder{}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, Unit>}
+
+law bsv_brc40_cursor_bad_calendar_since_rejected:
+  # BRC-40 R008/§Sync State. Calendar-impossible Feb 31 cursor watermark fails closed with BadTimestamp.
+  {OutpointMetadata.sync_cursor(Some{"2026-02-31T00:00:00.000Z"}, OutpointMetadata.twelve_zeros()) == Fail{OutpointMetadata.BadTimestamp{}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.SyncCursor>}
+
+law bsv_brc40_incomplete_cycle_retains_cursor:
+  # BRC-40 §Advancing Sync State. An incomplete sync cycle retains `since` and all twelve offset counts unchanged.
+  for +since: Maybe<&2, String>
+  for +counts: +List<U32>
+  for +cmax: Maybe<&2, String>
+  {OutpointMetadata.sync_cursor_advance(OutpointMetadata.SyncCursor{since, counts}, False{}, cmax) == Done{OutpointMetadata.SyncCursor{since, counts}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.SyncCursor>}
+
+law bsv_brc40_complete_none_resets_counts:
+  # BRC-40 §Advancing Sync State. A completed cycle with no new maximum timestamp preserves `since` and resets all 12 counts to zero.
+  for +since: Maybe<&2, String>
+  for +counts: +List<U32>
+  {OutpointMetadata.sync_cursor_advance(OutpointMetadata.SyncCursor{since, counts}, True{}, None{}) == Done{OutpointMetadata.SyncCursor{since, OutpointMetadata.twelve_zeros()}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.SyncCursor>}
+
+law bsv_brc40_id_map_same_accepted:
+  # BRC-40 §Consumer Merge Behavior. Consistent producer->local ID mapping succeeds and preserves both IDs.
+  for +pid: U64.U64
+  for +lid: U64.U64
+  {OutpointMetadata.id_map_decide(True{}, pid, lid) == Done{OutpointMetadata.IdMapEntry{pid, lid}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.IdMapEntry>}
+
+law bsv_brc40_id_map_conflict_rejected:
+  # BRC-40 §Consumer Merge Behavior. Remapping an existing producer ID to a different local ID fails closed with IdMapConflict.
+  for +pid: U64.U64
+  for +lid: U64.U64
+  {OutpointMetadata.id_map_decide(False{}, pid, lid) == Fail{OutpointMetadata.IdMapConflict{}} : Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.IdMapEntry>}
+
+# ==============================================================================
+# BRC-76 Graph-Aware Sync Protocol — GASP (bsv-79e9.13)
+# Pinned ReferenceRepos/BRCs/transactions/0076.md
+# SHA-256 9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4
+# ==============================================================================
+
+law bsv_brc76_next_step_missing_tx_requests_tx:
+  # BRC-76 §Step 4. Missing transaction always triggers RequestTransaction regardless of metadata flag.
+  for meta_ok: Bool
+  {Gs.gasp_next_step(False{}, meta_ok) == Gs.RequestTransaction{} : Gs.SyncDecision}
+
+law bsv_brc76_next_step_known_matching_no_action:
+  # BRC-76 §Step 4. Known transaction with matching metadata hash triggers NoAction.
+  {Gs.gasp_next_step(True{}, True{}) == Gs.NoAction{} : Gs.SyncDecision}
+
+law bsv_brc76_next_step_known_diff_meta_requests_meta:
+  # BRC-76 §Step 4. Known transaction with differing metadata hash triggers RequestMetadata.
+  {Gs.gasp_next_step(True{}, False{}) == Gs.RequestMetadata{} : Gs.SyncDecision}
+
+law bsv_brc76_scan_unbound_bump_rejected:
+  # BRC-76 §Step 6. A BUMP that does not commit to the inventory outpoint txid is silently rejected.
+  for bump: BumpWire.Bump
+  for view: Spv.ChainView
+  {Gs.scan_inv.bound(False{}, bump, view) == Gs.Rejected{} : Gs.ScanOutcome}
+
+law bsv_brc76_scan_failed_package_rejected:
+  # BRC-76 §Step 6. Any Atomic BEEF verification error is silently rejected.
+  for err: SpvPackage.PackageError
+  for +id: +List<U32>
+  {Gs.scan_inv.package(Fail{err}, id) == Gs.Rejected{} : Gs.ScanOutcome}
+
+law bsv_brc76_scan_txid_mismatch_rejected:
+  # BRC-76 §Step 3/§Step 6. Raw transaction whose txid does not match the inventory outpoint txid is rejected before proof checks.
+  for proof: Gs.InvProof
+  for +id: +List<U32>
+  for view: Spv.ChainView
+  for policy: SpvPackage.PackagePolicy
+  {Gs.scan_inv.evidence(False{}, proof, id, view, policy) == Gs.Rejected{} : Gs.ScanOutcome}
+
+law bsv_brc76_inv_inputs_bound_parse_fail_false:
+  # BRC-76 §Step 3. Unparseable raw transaction never satisfies spent-input binding.
+  for err: TBytes.TxWireError
+  for +spent: +List<Gs.InvSpentInput>
+  {Gs.inv_inputs_bound.parsed(Fail{err}, spent) == False{} : Bool}

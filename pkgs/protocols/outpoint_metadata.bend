@@ -314,15 +314,46 @@ def all_digit(+xs: +List<U32>, acc: Bool) -> Bool:
     case +h <> t:
       all_digit(t, acc && is_digit(h))
 
-# Fixed-window check of the BRC-38 §5.1 timestamp shape: exactly 24
-# code points, separators at fixed offsets, range-checked fields.
+def d4(+a: U32, +b: U32, +c: U32, +d: U32) -> U32:
+  U32.add(U32.add(U32.mul(U32.sub(a, 48), 1000), U32.mul(U32.sub(b, 48), 100)), U32.add(U32.mul(U32.sub(c, 48), 10), U32.sub(d, 48)))
+
+def ts_leap_ok(v400: Bool, v4: Bool, v100: Bool) -> Bool:
+  match v400 v4 v100:
+    case True{} _ _: True{}
+    case _ True{} False{}: True{}
+    case _ _ _: False{}
+
+def ts_leap(+year: U32) -> Bool:
+  ts_leap_ok(U32.is_eq(U32.mod(year, 400), 0), U32.is_eq(U32.mod(year, 4), 0), U32.is_eq(U32.mod(year, 100), 0))
+
+def ts_days_ok.go(m2: Bool, m4: Bool, m6: Bool, m9: Bool, m11: Bool, day: U32, leap: Bool) -> Bool:
+  match m2 m4 m6 m9 m11:
+    case True{} _ _ _ _:
+      match leap:
+        case True{}: U32.is_le(day, 29)
+        case False{}: U32.is_le(day, 28)
+    case _ True{} _ _ _: U32.is_le(day, 30)
+    case _ _ True{} _ _: U32.is_le(day, 30)
+    case _ _ _ True{} _: U32.is_le(day, 30)
+    case _ _ _ _ True{}: U32.is_le(day, 30)
+    case _ _ _ _ _: U32.is_le(day, 31)
+
+def ts_calendar_ok(+year: U32, +month: U32, +day: U32) -> Bool:
+  U32.is_ge(year, 1) && ts_days_ok.go(U32.is_eq(month, 2), U32.is_eq(month, 4), U32.is_eq(month, 6), U32.is_eq(month, 9), U32.is_eq(month, 11), day, ts_leap(year))
+
+# Fixed-window check of the BRC-38 §5.1 timestamp shape + Gregorian calendar validity:
+# exactly 24 code points, separators at fixed offsets, range-checked fields and days/month.
 def ts_windows(+cs: +List<U32>) -> Bool:
+  +y = d4(byte_at(0n, cs), byte_at(1n, cs), byte_at(2n, cs), byte_at(3n, cs))
+  +mo = d2(byte_at(5n, cs), byte_at(6n, cs))
+  +dy = d2(byte_at(8n, cs), byte_at(9n, cs))
   Nat.is_eq(List.length(&2, U32, cs), 24n)
     && all_digit(take_n(4n, cs), True{})
     && U32.is_eq(byte_at(4n, cs), 45)
     && d2_in(byte_at(5n, cs), byte_at(6n, cs), 1, 12)
     && U32.is_eq(byte_at(7n, cs), 45)
     && d2_in(byte_at(8n, cs), byte_at(9n, cs), 1, 31)
+    && ts_calendar_ok(y, mo, dy)
     && U32.is_eq(byte_at(10n, cs), 84)
     && d2_in(byte_at(11n, cs), byte_at(12n, cs), 0, 23)
     && U32.is_eq(byte_at(13n, cs), 58)
@@ -1394,6 +1425,82 @@ def open_parsed_envelope(parsed: Result<&2, &2, OutpointMetaError, EnvelopeHeade
 # checked header and validates the authenticated plaintext as BRC-38.
 def open_envelope(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
   open_parsed_envelope(parse_envelope(bytes), key)
+
+# BRC-39 §§5, 7, 11.1 pure sealer (bsv-79e9.11):
+# Validates all parameters within §11.1 interoperability bounds BEFORE sealing,
+# constructs the exact 33-byte big-endian WDAT header, encrypts with AES-256-GCM
+# (empty AAD, 16-byte tag), and returns `header || salt || nonce || ct || tag`.
+def be4_encode(+v: U32) -> +List<U32>:
+  [U32.and(U32.shrn(v, 24n), 255), U32.and(U32.shrn(v, 16n), 255), U32.and(U32.shrn(v, 8n), 255), U32.and(v, 255)]
+
+def seal_header(+salt_len: U32, +nonce_len: U32, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> +List<U32>:
+  List.append(&2, U32,
+    [87, 68, 65, 84, 1, 1, 38, 1, 0, salt_len, nonce_len],
+    List.append(&2, U32,
+      List.append(&2, U32, be4_encode(iterations), be4_encode(memory_kib)),
+      [parallelism, 32, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]))
+
+def seal_envelope.encrypted(enc: Result<&2, &2, Aes.GcmError, Aes.GcmBundle>, +prefix: +List<U32>) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
+  match enc:
+    case Fail{error}:
+      Fail{EnvelopeCryptoFailure{error}}
+    case Done{Aes.GcmBundle{ct, tag}}:
+      Done{List.append(&2, U32, prefix, List.append(&2, U32, ct, tag))}
+
+def seal_envelope.checked(r_salt: Result<&2, &2, OutpointMetaError, Unit>, r_nonce: Result<&2, &2, OutpointMetaError, Unit>, r_zero: Result<&2, &2, OutpointMetaError, Unit>, r_floor: Result<&2, &2, OutpointMetaError, Unit>, r_bounds: Result<&2, &2, OutpointMetaError, Unit>, key_ok: Bool, +plaintext: +List<U32>, +key: +List<U32>, +salt: +List<U32>, +nonce: +List<U32>, +salt_len: U32, +nonce_len: U32, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
+  match r_salt:
+    case Fail{e}: Fail{InvalidEnvelope{e}}
+    case Done{_}:
+      match r_nonce:
+        case Fail{e}: Fail{InvalidEnvelope{e}}
+        case Done{_}:
+          match r_zero:
+            case Fail{e}: Fail{InvalidEnvelope{e}}
+            case Done{_}:
+              match r_floor:
+                case Fail{e}: Fail{InvalidEnvelope{e}}
+                case Done{_}:
+                  match r_bounds:
+                    case Fail{e}: Fail{InvalidEnvelope{e}}
+                    case Done{_}:
+                      match key_ok:
+                        case False{}: Fail{EnvelopeCryptoFailure{Aes.BadKeyLength{}}}
+                        case True{}:
+                          +hdr = seal_header(salt_len, nonce_len, iterations, memory_kib, parallelism)
+                          +prefix = List.append(&2, U32, hdr, List.append(&2, U32, salt, nonce))
+                          seal_envelope.encrypted(Aes.aes_gcm_encrypt(plaintext, nonce, key, []), prefix)
+
+def seal_len_u32.go(+xs: +List<U32>, +acc: U32, stop: Bool) -> U32:
+  match xs stop:
+    case Nil{} _: acc
+    case _ True{}: acc
+    case _ <> t False{}:
+      +next = U32.add(acc, 1)
+      seal_len_u32.go(t, next, U32.is_ge(next, 256))
+
+def seal_len_u32(+xs: +List<U32>) -> U32:
+  seal_len_u32.go(xs, 0, False{})
+
+def seal_envelope.octets(ok: Bool, +plaintext: +List<U32>, +key: +List<U32>, +salt: +List<U32>, +nonce: +List<U32>, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
+  match ok:
+    case False{}:
+      Fail{InvalidEnvelope{BadEnvelopeByte{}}}
+    case True{}:
+      +slen = seal_len_u32(salt)
+      +nlen = seal_len_u32(nonce)
+      seal_envelope.checked(
+        envelope.salt_len_gate(U32.is_ge(slen, 8) && U32.is_le(slen, 255)),
+        envelope.nonce_len_gate(U32.is_ge(nlen, 1) && U32.is_le(nlen, 255)),
+        envelope.zero_params_gate(iterations, memory_kib, parallelism, 32),
+        envelope.memory_floor_gate(U32.is_ge(memory_kib, U32.mul(8, parallelism))),
+        envelope.bounds_gate(iterations, memory_kib, parallelism),
+        Validated.exactly_32(key),
+        plaintext, key, salt, nonce, slen, nlen, iterations, memory_kib, parallelism)
+
+def seal_envelope(+plaintext: +List<U32>, +key: +List<U32>, +salt: +List<U32>, +nonce: +List<U32>, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> Result<&2, &2, EnvelopeOpenError, +List<U32>>:
+  seal_envelope.octets(
+    Validated.bytes_ok(plaintext) && Validated.bytes_ok(salt) && Validated.bytes_ok(nonce),
+    plaintext, key, salt, nonce, iterations, memory_kib, parallelism)
 
 # ==============================================================================
 # 4. BRC-40 — sync cursor, offsets order, idMap consistency, cycle completion,

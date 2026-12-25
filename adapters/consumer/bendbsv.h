@@ -1061,6 +1061,27 @@ bendbsv_status bendbsv_brc69_linkage(const char *wallet_worker,
                                      size_t field_count,
                                      uint8_t *out, size_t out_cap, size_t *out_len);
 
+/* BRC-154 pluggable share vault decisions (OP 78, subops 0..3). */
+bendbsv_status bendbsv_vault154(const char *worker,
+                                uint8_t operation,
+                                const bendbsv_auth_field *fields,
+                                size_t field_count,
+                                uint8_t *out, size_t out_cap, size_t *out_len);
+
+/* BRC-38/39/40 wallet data format, encryption & sync (OP 79, subops 0..9). */
+bendbsv_status bendbsv_wallet_data(const char *worker,
+                                   uint8_t operation,
+                                   const bendbsv_auth_field *fields,
+                                   size_t field_count,
+                                   uint8_t *out, size_t out_cap, size_t *out_len);
+
+/* BRC-76 GASP inventory validation, decision & scan (OP 80, subops 0..2). */
+bendbsv_status bendbsv_gasp76(const char *worker,
+                              uint8_t operation,
+                              const bendbsv_auth_field *fields,
+                              size_t field_count,
+                              uint8_t *out, size_t out_cap, size_t *out_len);
+
 bendbsv_status bendbsv_wallet_wire100_response(const char *wallet_worker,
                                                uint8_t call_code, uint8_t flags,
                                                const uint8_t *frame, size_t frame_len,
@@ -1674,6 +1695,21 @@ bendbsv_status bendbsv_session_brc69_linkage(bendbsv_session *session,
                                              const bendbsv_auth_field *fields,
                                              size_t field_count,
                                              uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_vault154(bendbsv_session *session,
+                                        uint8_t operation,
+                                        const bendbsv_auth_field *fields,
+                                        size_t field_count,
+                                        uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_wallet_data(bendbsv_session *session,
+                                           uint8_t operation,
+                                           const bendbsv_auth_field *fields,
+                                           size_t field_count,
+                                           uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_gasp76(bendbsv_session *session,
+                                      uint8_t operation,
+                                      const bendbsv_auth_field *fields,
+                                      size_t field_count,
+                                      uint8_t *out, size_t out_cap, size_t *out_len);
 
 #ifdef __cplusplus
 }

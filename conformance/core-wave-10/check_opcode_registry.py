@@ -146,11 +146,12 @@ def check(texts):
     # +4 BRC-2 wallet ops (+8, bsv-av1e.58), +1 BRC-103 wallet op (+2, bsv-av1e.62),
     # and +1 BRC-104 wallet op (+2, bsv-av1e.63), +1 BRC-116 wallet op (+2, bsv-av1e.65),
     # +1 BRC-69 linkage wallet op (+2, bsv-av1e.66), +1 BRC-96 SPV-with-known consumer op (+2, bsv-av1e.67),
-    # +5 BRC-140/157 recovery consumer ops (+10, bsv-79e9.7/8 — already declared in bendbsv.h).
-    if caps["exports"]["c_symbol_count"] != 192:
-        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 192 (182 prior + 10 BRC140/157 recovery)")
-    if len(declared) != 218:
-        fails.append(f"bendbsv.h declarations {len(declared)} != 218 (186 prior + 10 BUMP + 4 BRC3 + 8 BRC2 + 2 BRC103 + 2 BRC104 + 2 BRC116 + 2 BRC69 + 2 BRC96)")
+    # +5 BRC-140/157 recovery consumer ops (+10, bsv-79e9.7/8 — already declared in bendbsv.h),
+    # +3 Spine E consumer ops OP 78/79/80 (+6, bsv-79e9.9..13).
+    if caps["exports"]["c_symbol_count"] != 198:
+        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 198 (192 prior + 6 Spine E OP 78/79/80)")
+    if len(declared) != 224:
+        fails.append(f"bendbsv.h declarations {len(declared)} != 224 (218 prior + 6 Spine E OP 78/79/80)")
     for sym in syms:
         if sym not in declared:
             fails.append(f"capabilities symbol not declared in bendbsv.h {sym}")

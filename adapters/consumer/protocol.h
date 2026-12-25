@@ -103,7 +103,14 @@ enum {
        sub-op 9 (deriveBrc2KeyFromRootSecret), sub-op 10 (deriveOffsetFromSharedSecret). */
     OP_BRC69_LINKAGE = 76,
     /* BRC-96 BEEF V2 / Atomic SPV verification with explicit agreed parents (bsv-av1e.67). */
-    OP_SPV_KNOWN = 77
+    OP_SPV_KNOWN = 77,
+    /* Spine E Waves 2c-3b (bsv-79e9.9..13):
+       OP_VAULT154 (78): BRC-154 pluggable share vault decisions (sub-ops 0..3).
+       OP_WALLET_DATA (79): BRC-38/39/40 wallet data format, encryption & sync (sub-ops 0..9).
+       OP_GASP76 (80): BRC-76 GASP inventory validation, decision & scan (sub-ops 0..2). */
+    OP_VAULT154 = 78,
+    OP_WALLET_DATA = 79,
+    OP_GASP76 = 80
 };
 
 enum {
@@ -166,7 +173,8 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return (op >= RAW && op <= OP_TX_FRAME) || op == OP_BUMP || op == OP_SPV_KNOWN;
+    return (op >= RAW && op <= OP_TX_FRAME) || op == OP_BUMP || op == OP_SPV_KNOWN
+        || op == OP_VAULT154 || op == OP_WALLET_DATA || op == OP_GASP76;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -191,6 +199,13 @@ static inline int domain_status(uint8_t op, uint8_t code) {
     if (op == OP_SPV_KNOWN)
         return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
             || code == BENDBSV_INVALID_FORMAT;
+    if (op == OP_VAULT154)
+        return code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
+    if (op == OP_WALLET_DATA)
+        return code == BENDBSV_INVALID_FORMAT || code == BENDBSV_CRYPTO_INVALID
+            || code == BENDBSV_AUTH_FAILED || code == BENDBSV_INVALID_TRANSITION;
+    if (op == OP_GASP76)
+        return code == BENDBSV_INVALID_FORMAT || code == BENDBSV_INVALID_RECEIPT;
     if (op == OP_VERIFY_PAYMENT)
         return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
             || code == BENDBSV_PAYMENT_SCRIPT_MISMATCH

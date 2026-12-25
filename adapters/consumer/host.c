@@ -2431,6 +2431,44 @@ bendbsv_status bendbsv_brc116(const char *worker, uint8_t operation,
     return impl_brc116(t, operation, input, count, out, out_cap, out_len);
 }
 
+static bendbsv_status impl_spine_e_op(exec_target t, uint8_t op, uint8_t operation,
+                                      const bendbsv_auth_field *input, size_t count,
+                                      size_t max_fields,
+                                      uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || (!input && count) || (!out && out_cap)
+        || count == 0 || count + 1 > max_fields || count + 1 > MAX_FIELDS)
+        return BENDBSV_BAD_ARGUMENT;
+    field fields[MAX_FIELDS];
+    fields[0] = (field){&operation, 1};
+    for (size_t i = 0; i < count; ++i) {
+        if (!valid_buf(input[i].data, input[i].len)) return BENDBSV_BAD_ARGUMENT;
+        if (input[i].len > BENDBSV_MAX_RECEIPT_BYTES) return BENDBSV_RESOURCE_LIMIT;
+        fields[i + 1] = (field){input[i].data, input[i].len};
+    }
+    return execute_raw(t, op, fields, count + 1, (size_t)-1, out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_vault154(const char *worker, uint8_t operation,
+                                const bendbsv_auth_field *input, size_t count,
+                                uint8_t *out, size_t out_cap, size_t *out_len) {
+    const exec_target t = {NULL, worker};
+    return impl_spine_e_op(t, OP_VAULT154, operation, input, count, 130, out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_wallet_data(const char *worker, uint8_t operation,
+                                   const bendbsv_auth_field *input, size_t count,
+                                   uint8_t *out, size_t out_cap, size_t *out_len) {
+    const exec_target t = {NULL, worker};
+    return impl_spine_e_op(t, OP_WALLET_DATA, operation, input, count, 33, out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_gasp76(const char *worker, uint8_t operation,
+                              const bendbsv_auth_field *input, size_t count,
+                              uint8_t *out, size_t out_cap, size_t *out_len) {
+    const exec_target t = {NULL, worker};
+    return impl_spine_e_op(t, OP_GASP76, operation, input, count, 13 + BENDBSV_MAX_HEADERS, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_brc69_linkage(exec_target t, const uint8_t *meta, size_t meta_len,
                                          const bendbsv_auth_field *input, size_t count,
                                          uint8_t *out, size_t out_cap, size_t *out_len) {
@@ -3305,3 +3343,9 @@ bendbsv_status bendbsv_session_brc116(bendbsv_session *s, uint8_t op, const bend
 { return impl_brc116(sess_t(s), op, fields, count, out, cap, len); }
 bendbsv_status bendbsv_session_brc69_linkage(bendbsv_session *s, const uint8_t *meta, size_t meta_len, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
 { return impl_brc69_linkage(sess_t(s), meta, meta_len, fields, count, out, cap, len); }
+bendbsv_status bendbsv_session_vault154(bendbsv_session *s, uint8_t op, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_spine_e_op(sess_t(s), OP_VAULT154, op, fields, count, 130, out, cap, len); }
+bendbsv_status bendbsv_session_wallet_data(bendbsv_session *s, uint8_t op, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_spine_e_op(sess_t(s), OP_WALLET_DATA, op, fields, count, 33, out, cap, len); }
+bendbsv_status bendbsv_session_gasp76(bendbsv_session *s, uint8_t op, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_spine_e_op(sess_t(s), OP_GASP76, op, fields, count, 13 + BENDBSV_MAX_HEADERS, out, cap, len); }

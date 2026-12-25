@@ -1,283 +1,992 @@
 [
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R001",
-  "requirement": "Status scope: GASP is an exploratory graph-synchronization proposal, not the current wallet-toolbox storage sync (BRC-40 chunked resumable protocol); current exchanges use BEEF/Atomic BEEF rather than this bloom-filter INV flow.",
-  "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Status Note", "lines": [8, 10]},
-  "nature": ["NON_FORMAL", "HOST_DEPENDENT"],
-  "implementation_status": "NOT_APPLICABLE",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def bloom_filter_availability()", "lines": [427, 432], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Module adopts the same boundary: chain selection, transport, Bloom filters and storage are host inputs (32-33), network/INV ports unavailable (427-441), merkle port available via scan_inv. The shipped storage-sync substrate is the separate BRC-40 outpoint-metadata lane, not GASP.", "limitations": "Status note is framing, not a wire obligation; no GASP driver exists to qualify against it."}
-  ],
-  "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
-  "assumptions": ["Exploratory status means absence of a GASP transport is deferral, not nonconformance with current wallet sync (BRC-40)."],
-  "host_responsibilities": ["Hosts must not present BRC-40 chunked sync or BEEF exchange as GASP bloom/INV sync; label the protocol actually used."],
-  "counterexample": {"description": "Not applicable: a status/scope statement has no production path to contradict; BRC-40 conformance is assessed under BRC-40.", "status": "not_applicable"},
-  "verdict": "JUSTIFIED_DEFERRAL",
-  "rationale": "The document itself declares GASP exploratory and superseded for wallet storage by BRC-40, so deferring endpoint-to-endpoint GASP transport while assessing its formalizable inventory/verification cores (R004-R011) is justified; this record prevents crediting BRC-40/BEEF mechanisms as GASP.",
-  "confidence": "HIGH",
-  "risk": "False conformance claims if BRC-40 sync completion is marketed as GASP recursive reconciliation.",
-  "recommended_verification": ["Keep scope labelling in capability text; assess BRC-40 lanes separately and never merge their evidence into GASP steps."],
-  "related_brcs": [40, 62, 95],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R002",
-  "requirement": "Initialization (Step 1): Alice initiates sync by sending a bloom filter containing all of her current spendable TXID+VOUTs as elements.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 1. Initialization", "lines": [18, 19]},
-  "nature": ["HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
-  "implementation_status": "UNIMPLEMENTED",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def bloom_filter_availability()", "lines": [430, 432], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "bloom_filter_availability returns SyncUnsupported with comment that BRC-76 gives the filter role without pinning wire encoding (430-432); header repeats filters are host inputs (32-33). No bloom construction, element encoding (txid byte order/vout form), or send exists in either repo (wallet bloom search: zero hits).", "limitations": "Spec pins no interoperable filter parameters (size/hash count/key), so even a host implementation cannot be differentially qualified from this text alone."},
-   {"classification": "BOUNDARY_CHECKED", "path": "conformance/fixtures/graph-sync/contract_fixtures.jsonl", "symbol": "inv-port-bloom-unsupported", "lines": [11, 11], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Fixture pins the unsupported report with oracle note that no interoperable wire format is pinned; not executed here.", "limitations": "Pins the deferral, not filter correctness."}
-  ],
-  "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["'Spendable' set and filter parameters are host choices until the spec pins them; TXID+VOUT element encoding must still be unambiguous for interop."],
-  "host_responsibilities": ["Build the filter over exactly the current spendable outpoint set with a documented encoding/parameters, and transmit it as the sync initiation (or declare GASP unsupported)."],
-  "counterexample": {"description": "Unknown as a production failure: no sender exists to send a wrong/missing-element filter; the typed SyncUnsupported port (430-432) is an honest refusal, inspected.", "status": "unknown"},
-  "verdict": "INDETERMINATE",
-  "rationale": "The initiation step is unimplemented on every surface and under-specified for interop (no encoding/parameters), so neither SATISFIED nor VIOLATED is defensible; the explicit unsupported port makes the deferral visible rather than silent.",
-  "confidence": "HIGH",
-  "risk": "Peers cannot initiate GASP at all; any ad-hoc filter encoding would be non-interoperable by construction.",
-  "recommended_verification": ["Pin filter encoding/parameters in a profile (element bytes, hash functions, size/fp-rate policy), then host-construction fixtures: filter contains exactly the spendable set, no spent/foreign elements beyond fp policy."],
-  "related_brcs": [40],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R003",
-  "requirement": "Receiving and building list (Step 2): Bob receives Alice's filter and builds the list of his items that are not members of the filter set.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 2. Receiving and Building List", "lines": [21, 22]},
-  "nature": ["HOST_DEPENDENT"],
-  "implementation_status": "UNIMPLEMENTED",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def gasp_decide(", "lines": [209, 216], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "gasp_decide consumes a caller-supplied ItemKnowledge enum (Unknown/Known/KnownDifferentMetadata, 199-216); no membership test, non-member enumeration, or filter parsing exists anywhere to derive that enum from a received filter.", "limitations": "Membership is host computation over local state; Bend could accept a host-supplied candidate list but no such entrypoint exists."}
-  ],
-  "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Bob's item universe is his local spendable/known set; false positives of the filter are handled by later steps."],
-  "host_responsibilities": ["Enumerate local items, test membership against the received filter, and drive Step 3 only for non-members."],
-  "counterexample": {"description": "Hypothetical: a host deriving Known/Unknown by exact set membership in a locally decoded element list (instead of filter semantics) would misclassify false positives - no in-tree code to exhibit it.", "status": "hypothetical"},
-  "verdict": "INDETERMINATE",
-  "rationale": "Step 2 is pure host state enumeration with no implementation and no Bend entrypoint; the supplied-enum decision (R006) cannot substitute for membership computation. INDETERMINATE records the missing driver without overstating a breach.",
-  "confidence": "HIGH",
-  "risk": "Wrong non-member set causes INV storms or missed records, breaking finalization (R009).",
-  "recommended_verification": ["Host-side membership driver qualification: known filter + known item sets -> exact non-member list incl. engineered false positive."],
-  "related_brcs": [40],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R004",
-  "requirement": "Transaction verification / INV contents (Step 3): for each non-member item Bob sends an INV including the output transaction and merkle proof, associated metadata, and the list of VOUTs spent by its inputs with associated metadata hashes.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 3. Transaction Verification", "lines": [24, 29]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/graph_sync.bend", "symbol": "type InvRecord is Data:", "lines": [43, 62], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "InvRecord{outpoint, raw_tx?, proof?, metadata?, spent[]} (53-54) with InvSpentInput{prev,metadata_hash} (46-47) and InvProof=MinedBump|AtomicAncestry (49-51) models every listed field; inv_ok (185-195) checks 32-byte outpoint txid, spent prev outpoints, 32-byte spent/metadata hashes, and byte domains (via common 805-814).", "limitations": "inv_ok accepts absent raw_tx/proof/metadata (None branches), does not parse the tx or bind spent list to its actual inputs, and does not bind proof to outpoint (that is scan_inv, R011): shape validation only, unreachable from library.bend."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/graph_sync_contract_runner.bend", "symbol": "def record_spent()", "lines": [51, 55], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Runner cases inv-ok-minimal/spent and four reject lanes (153-164) pin shape accept/reject; fixtures cite Step 3. Not executed here.", "limitations": "No lane sends an INV or checks input-binding of the spent list."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["metadata field carries the metadata hash (32-byte check); raw metadata bytes/preimages are Step-3/R005 host payloads."],
-  "host_responsibilities": ["Assemble INV from the actual transaction, its proof, metadata, and true spent-input list; only then invoke inv_ok/scan_inv."],
-  "counterexample": {"description": "Hypothetical distinguishing case: an InvRecord whose spent list omits a real input (or invents one) passes inv_ok (185-195 checks each listed entry, never completeness against the raw tx) - inspected permissiveness, no shipped sender.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The typed record covers all Step-3 fields and shape/bounds validation is real with retained fixtures, but completeness/binding against the transaction and any sending are missing. PARTIAL splits modelled shape from protocol emission.",
-  "confidence": "HIGH",
-  "risk": "Incomplete INV contents silently truncate recursive sync (missing parents never requested).",
-  "recommended_verification": ["inv_ok completeness: spent list == parsed raw-tx inputs (prev outpoint per input); fixtures omitting/inventing a spent input."],
-  "related_brcs": [62, 74, 95],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R005",
-  "requirement": "INV preimage disclosure (Step 3): each metadata hash in the INV must be accompanied by its preimage, including all metadata and the merkle proof or broadcast response.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 3. Transaction Verification (preimage)", "lines": [30, 30]},
-  "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
-  "implementation_status": "UNIMPLEMENTED",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/graph_sync.bend", "symbol": "type InvSpentInput is Data:", "lines": [34, 36], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Header states the reply hierarchy (metadata-hash requests, preimage requests) is modeled as presence flags and hashes only, never as bytes computed here (34-36); metadata_ok checks only that a present metadata value is a 32-byte hash (103-108). No metadata-hash function, preimage reveal, or hash(preimage)==claimed check exists.", "limitations": "Spec does not pin the metadata hash construction/preimage encoding, so the checkable core is equality under a locally pinned hash - also absent."}
-  ],
-  "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Preimage includes all metadata (labels/descriptions/timestamps and spent-VOUT metadata per Step 3) plus proof/broadcast response as applicable."],
-  "host_responsibilities": ["Pin the metadata hash/preimage encoding, reveal preimages with INVs, and reject hashes whose preimage does not recompute."],
-  "counterexample": {"description": "Hypothetical: Bob sends hash-only INVs (the only expressible form in InvRecord) and Alice can never verify metadata correspondence demanded by Step 4 - by construction from the header (34-36), no shipped peer to observe.", "status": "hypothetical"},
-  "verdict": "INDETERMINATE",
-  "rationale": "Preimage disclosure is the mechanism that makes metadata-hash comparison meaningful, yet the module explicitly models hashes/flags only and the spec leaves the hash unpinned. INDETERMINATE/UNIMPLEMENTED is the honest bound.",
-  "confidence": "HIGH",
-  "risk": "Metadata divergence undetectable: Alice either trusts unverifiable hashes or stalls requesting what the format cannot carry.",
-  "recommended_verification": ["Pin metadata preimage encoding (canonical field order) + hash; INV lane carrying preimage with recompute-accept and wrong-preimage-reject fixtures."],
-  "related_brcs": [40],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R006",
-  "requirement": "Alice's response (Step 4): for each INV Alice lists input transactions she does not know; if she has the transaction but the metadata hash differs she requests updated metadata; if she lacks it she requests the entire transaction.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 4. Alice's Response", "lines": [32, 35]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def gasp_decide(", "lines": [209, 216], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "gasp_decide maps Unknown->RequestTransaction, Known->NoAction, KnownDifferentMetadata->RequestMetadata (209-216), exactly Step 4's three branches; but ItemKnowledge is a caller-supplied enum (199-202): has-transaction and hash-differs are host facts never computed from InvRecord/storage in any caller.", "limitations": "No request emission, no per-INV list aggregation; reachable only via conformance runner (138-139). Closed laws LAWS 5501-5510 pin the three-table entries (source_inspection_only)."},
-   {"classification": "BOUNDARY_CHECKED", "path": "LAWS.bend", "symbol": "bsv_plan_cat_graph_sync_decide_different", "lines": [5508, 5510], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Closed vectors for all three branches (5501-5510); header (5496-5497) scopes them as small closed request decisions.", "limitations": "Table only; the knowledge-classification precondition is assumed, not established (METHODOLOGY step 3)."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Host computes knowledge per INV item from local storage + preimage-verified metadata (R005 gap applies)."],
-  "host_responsibilities": ["Classify each INV item (absent / present-same-hash / present-different-hash), emit the corresponding request list, and never upgrade RequestMetadata to full-tx trust."],
-  "counterexample": {"description": "Hypothetical: a host misclassifying absent-as-known yields NoAction and permanent divergence; gasp_decide faithfully maps whatever enum it is fed (209-216) - inspected trust boundary, no shipped driver.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The decision table is correct and pinned, but it assumes exactly what a protocol implementation must establish (knowledge classification from INV+storage). PARTIAL credits the table and flags the assumed precondition.",
-  "confidence": "HIGH",
-  "risk": "Silent divergence if classification is wrong - the failure mode GASP finalization (R009) cannot detect.",
-  "recommended_verification": ["derive_knowledge(record, local_index, preimage_ok) entrypoint replacing the supplied enum; fixtures per branch from real records."],
-  "related_brcs": [40],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R007",
-  "requirement": "Recursive transaction sync (Step 5): Bob answers requests with an INV containing the encompassing transaction, done recursively; a full transaction carries all metadata, while metadata-only replies carry the spent-VOUT list and metadata hashes.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 5. Recursive Transaction Sync", "lines": [37, 40]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "UNIMPLEMENTED",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def scan_inv.package(", "lines": [270, 275], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "AtomicAncestry verification (270-275, 281-282) proves a subject's reachable ancestry in one package check - the closest primitive to recursion - but there is no request loop, no encompassing-transaction retrieval, no full-vs-metadata-only reply distinction, and no iteration over spent inputs in any caller.", "limitations": "Package SPV validates ancestry bytes already supplied; it does not drive the recursive exchange."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Recursion terminates when every input is proven (Security Measures) or ignored under Step 6."],
-  "host_responsibilities": ["Drive request->INV recursion to closure, distinguishing full-tx replies (all metadata) from metadata-only replies (spent list+hashes), with cycle/depth bounds."],
-  "counterexample": {"description": "Hypothetical: a deep missing-ancestor chain stalls after the first INV because no driver issues the recursive request - plausible by absence of any loop in-tree.", "status": "hypothetical"},
-  "verdict": "INDETERMINATE",
-  "rationale": "Single-step ancestry verification exists as a primitive, but the recursive protocol machine - the heart of GASP - is unimplemented and unbounded in the spec (no depth/cycle rule). INDETERMINATE/UNIMPLEMENTED (bend PARTIAL for the primitive).",
-  "confidence": "MEDIUM",
-  "risk": "Partial sync presented as complete; unbounded recursion if a naive host driver is added without bounds.",
-  "recommended_verification": ["Bounded recursive driver over scan_inv/gasp_decide with depth+visited-set rules; multi-level ancestry fixtures (3-level missing chain to closure)."],
-  "related_brcs": [62, 95],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R008",
-  "requirement": "Error handling and recovery (Step 6): on errors the affected transactions are ignored and not synced; transactions that cannot be fully anchored to the blockchain are ignored; one party's failures are not communicated to the other (declaratory protocol).",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 6. Error Handling and Recovery", "lines": [42, 45]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def scan_inv(", "lines": [301, 306], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "scan_inv collapses every failure (missing tx/proof, parse error, txid mismatch, unanchored BUMP/package) to Rejected{} (242-306) with no error payload to propagate - structurally 'ignore, do not communicate'. Quantified laws pin missing-tx/missing-proof rejection for all views/policies (LAWS 5513-5525).", "limitations": "inv_ok separately returns typed Fail errors (185-195) that a host could log/communicate; 'not synced' storage effect and non-communication are host behaviours with no driver."},
-   {"classification": "BOUNDARY_CHECKED", "path": "LAWS.bend", "symbol": "bsv_plan_cat_graph_sync_scan_missing_tx", "lines": [5512, 5518], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Genuinely quantified (for p/proof/view/policy) missing-transaction rejection; companion proof law 5520-5525.", "limitations": "Quantified over the helper domain only; anchor failure inside BUMP/package verification is delegated to Spv/Package outcomes."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Rejected{} is the host's cue to skip storage of that transaction, not to abort the sync session."],
-  "host_responsibilities": ["Skip (never store as synced) errored/unanchored transactions, continue other items, and keep failure details local per declaratory semantics."],
-  "counterexample": {"description": "Hypothetical: a host treating inv_ok Fail as session-fatal, or storing records on shape-ok alone (inv_ok accepts missing proof), breaches Step 6 - both are host choices the helper cannot prevent.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The verification core implements ignore-on-error exactly (silent Rejected, quantified laws), but the storage/non-communication effects belong to a driver that does not exist. PARTIAL is precise.",
-  "confidence": "HIGH",
-  "risk": "Errored transactions stored as synced (false completeness) or one bad item aborting an otherwise sound sync.",
-  "recommended_verification": ["Driver qualification: mixed valid/invalid INV batch -> valid stored, invalid skipped+unreported to peer, session completes."],
-  "related_brcs": [74, 95],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R009",
-  "requirement": "Finalization (Step 7): sync continues until there are no more INVs for Bob to send; once complete, all of Bob's records are considered synced with Alice.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 7. Finalization of Sync", "lines": [47, 49]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "UNIMPLEMENTED",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def network_sync_availability()", "lines": [427, 428], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Network sync and INV delivery ports are SyncUnavailable (427-428, 437-438); no session state, termination predicate, or 'considered synced' transition exists in pkgs/, library, or wallets. The BRC-40 outpoint-metadata sync-state lane is a different protocol (R001).", "limitations": "Termination is a host session property; Bend could host a supplied-state predicate but none is defined."}
-  ],
-  "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Ignored (Step 6) transactions do not block finalization; 'synced' means accepted-and-stored, not merely INV'd."],
-  "host_responsibilities": ["Track outstanding requests/INVs, declare completion only at quiescence, and record which items were ignored vs synced."],
-  "counterexample": {"description": "Hypothetical: declaring completion on first quiescence while recursive requests (R007) are still owed marks unsynced records synced - no in-tree driver to exhibit it.", "status": "hypothetical"},
-  "verdict": "INDETERMINATE",
-  "rationale": "No session machine exists to finalize; the completion claim is exactly the kind of host state transition the typed unavailable ports defer. INDETERMINATE avoids crediting BRC-40 completion semantics to GASP.",
-  "confidence": "HIGH",
-  "risk": "False 'synced' state causes data-loss decisions (e.g. pruning local copies) on incomplete transfers.",
-  "recommended_verification": ["Session-state model (outstanding set -> quiescent -> synced{kinds}) with ignored-item accounting; host qualification over R007 driver fixtures."],
-  "related_brcs": [40],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R010",
-  "requirement": "Role reversal (Step 8): roles reverse, Bob sends Alice a bloom filter, and the parties exchange data in the other direction following the same steps.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Protocol Steps / 8. Role Reversal", "lines": [51, 53]},
-  "nature": ["HOST_DEPENDENT"],
-  "implementation_status": "UNIMPLEMENTED",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def inv_deliver_availability()", "lines": [437, 438], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "The per-record primitives (inv_ok, gasp_decide, scan_inv) are direction-agnostic, which is necessary for reversal, but filter send/receive and delivery are unavailable ports (430-441) and no initiator/responder role exists in any caller.", "limitations": "Symmetry of helpers is not a reversed session; each missing step (R002-R009) recurs in the other direction."}
-  ],
-  "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Reversal reuses the same steps with parties swapped; no new wire rules."],
-  "host_responsibilities": ["After first-direction quiescence, initiate the mirrored filter/INV exchange and apply identical verification/error rules."],
-  "counterexample": {"description": "Hypothetical: a one-direction-only host implementation leaves Alice->Bob records unsynced while reporting GASP completion - absence of any driver makes this the default outcome.", "status": "hypothetical"},
-  "verdict": "INDETERMINATE",
-  "rationale": "Direction-agnostic primitives exist but no session in either direction, let alone reversal; INDETERMINATE inherits the R002-R009 gaps rather than double-counting them as violations.",
-  "confidence": "MEDIUM",
-  "risk": "Asymmetric sync mistaken for full reconciliation between the two wallets.",
-  "recommended_verification": ["Bidirectional host qualification once R007/R009 drivers exist; assert both directions' completion records."],
-  "related_brcs": [40],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R011",
-  "requirement": "Security measures: verify merkle proofs and the longest chain of block headers; recursively request until all inputs are fully proven; invalidate transactions that cannot be linked back to a valid proof.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Security Measures", "lines": [55, 58]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def scan_inv.evidence(", "lines": [277, 284], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "scan_inv parses the raw tx, requires the named output exists and recomputed txid equals the INV outpoint (286-306), then for MinedBump requires bump_has_txid + Spv.spv_verify_pow == VerifiedHeaderChain (242-261), or for AtomicAncestry Package.verify_atomic_spv FullSpvVerified with subject match (270-275); all else Rejected (invalidation). Header (24-26) scopes mined=direct inclusion, atomic=reachable ancestry+spend-vs-parent validation.", "limitations": "'Longest chain' is not computed here: ChainView/PackagePolicy are caller-supplied trusted anchors (module 32-33), so fork-choice correctness is a host duty; unspentness/metadata correctness are explicitly not covered (33). Recursion-to-fully-proven is R007 (missing driver)."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/graph-sync/mined_output.mjs", "symbol": "scan_inv", "lines": [43, 43], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "JS harness drives bend.scan_inv over mined-output and ancestry fixture layouts (this file 43, ancestry.mjs 35); retained records not re-executed in this audit.", "limitations": "Harness presence only; helper unreachable from library.bend."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["ChainView is the host's longest-chain anchor; AtomicAncestry packages carry their own ancestry proof."],
-  "host_responsibilities": ["Supply a correctly selected longest-chain view, treat Rejected as invalidated/ignored, and drive recursion until inputs are proven or ignored."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a host supplying a stale/short ChainView makes spv_verify_pow anchor to the wrong chain (242-247 trusts the view) - by design boundary (32-33), no shipped driver exhibits it.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Proof verification and invalidation are genuinely implemented in the helper (the strongest GASP core), with quantified missing-evidence laws; longest-chain selection and recursive completion remain host duties around it. PARTIAL, not SATISFIED, because the anchor precondition is assumed.",
-  "confidence": "HIGH",
-  "risk": "Anchoring to a minority/stale chain accepts invalidated transactions as synced; unproven inputs silently dropped if R007 driver is naive.",
-  "recommended_verification": ["Fork-view fixtures (shorter-fork anchor rejected at host layer), multi-input fully-proven vs one-unproven-invalidate lanes; execute mined_output/ancestry harnesses at HEAD."],
-  "related_brcs": [9, 62, 74, 95],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- },
- {
-  "brc": 76,
-  "requirement_id": "BRC-0076-R012",
-  "requirement": "Notes/conclusion: GASP is adaptable to various chains, recursive thoroughness ensures complete synchronization, and the protocol emphasizes security, efficiency and data integrity.",
-  "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/transactions/0076.md", "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4", "section": "Notes / Conclusion", "lines": [60, 66]},
-  "nature": ["NON_FORMAL"],
-  "implementation_status": "NOT_APPLICABLE",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/graph_sync.bend", "symbol": "def network_sync_availability()", "lines": [427, 428], "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c", "execution_status": "source_inspection_only", "scope": "Qualitative adaptability/completeness claims have no measurable predicate in the spec text; auditable content is exhausted by R002-R011. No efficiency/completeness measurement exists in-tree.", "limitations": "Claims are aspirational; treating them as requirements would invent thresholds the spec does not state."}
-  ],
-  "surfaces": {"bend": "NOT_APPLICABLE", "library": "NOT_APPLICABLE", "cli": "NOT_APPLICABLE", "c": "NOT_APPLICABLE", "js": "NOT_APPLICABLE", "native_wallet": "NOT_APPLICABLE", "js_wallet": "NOT_APPLICABLE"},
-  "assumptions": ["Notes/conclusion are non-normative prose; completeness is assessed via R007/R009 mechanics, not asserted here."],
-  "host_responsibilities": ["None beyond R002-R011; do not quote completeness prose as a conformance guarantee."],
-  "counterexample": {"description": "Not applicable: unquantified prose claims cannot be contradicted by a code path.", "status": "not_applicable"},
-  "verdict": "JUSTIFIED_DEFERRAL",
-  "rationale": "These lines are qualitative advocacy without predicates, thresholds or wire rules - genuinely non-formal. Deferring them while assessing every operational clause (Steps 1-8, Security) separately is the methodology-compliant disposition; no deterministic clause is hidden in the notes.",
-  "confidence": "HIGH",
-  "risk": "Low direct risk; indirect risk only if prose completeness is cited as evidence for R009.",
-  "recommended_verification": ["None for this record; revisit only if a revision quantifies adaptability/completeness."],
-  "related_brcs": [40],
-  "beads": ["bsv-j64p", "bsv-j64p.72"]
- }
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R001",
+    "requirement": "Status scope: GASP is an exploratory graph-synchronization proposal, not the current wallet-toolbox storage sync (BRC-40 chunked resumable protocol); current exchanges use BEEF/Atomic BEEF rather than this bloom-filter INV flow.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Status Note",
+      "lines": [
+        8,
+        10
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def bloom_filter_availability()",
+        "lines": [
+          427,
+          432
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Module adopts the same boundary: chain selection, transport, Bloom filters and storage are host inputs (32-33), network/INV ports unavailable (427-441), merkle port available via scan_inv. The shipped storage-sync substrate is the separate BRC-40 outpoint-metadata lane, not GASP.",
+        "limitations": "Status note is framing, not a wire obligation; no GASP driver exists to qualify against it."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Exploratory status means absence of a GASP transport is deferral, not nonconformance with current wallet sync (BRC-40)."
+    ],
+    "host_responsibilities": [
+      "Hosts must not present BRC-40 chunked sync or BEEF exchange as GASP bloom/INV sync; label the protocol actually used."
+    ],
+    "counterexample": {
+      "description": "Not applicable: a status/scope statement has no production path to contradict; BRC-40 conformance is assessed under BRC-40.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The document itself declares GASP exploratory and superseded for wallet storage by BRC-40, so deferring endpoint-to-endpoint GASP transport while assessing its formalizable inventory/verification cores (R004-R011) is justified; this record prevents crediting BRC-40/BEEF mechanisms as GASP.",
+    "confidence": "HIGH",
+    "risk": "False conformance claims if BRC-40 sync completion is marketed as GASP recursive reconciliation.",
+    "recommended_verification": [
+      "Keep scope labelling in capability text; assess BRC-40 lanes separately and never merge their evidence into GASP steps."
+    ],
+    "related_brcs": [
+      40,
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R002",
+    "requirement": "Initialization (Step 1): Alice initiates sync by sending a bloom filter containing all of her current spendable TXID+VOUTs as elements.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 1. Initialization",
+      "lines": [
+        18,
+        19
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def bloom_filter_availability()",
+        "lines": [
+          430,
+          432
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "bloom_filter_availability returns SyncUnsupported with comment that BRC-76 gives the filter role without pinning wire encoding (430-432); header repeats filters are host inputs (32-33). No bloom construction, element encoding (txid byte order/vout form), or send exists in either repo (wallet bloom search: zero hits).",
+        "limitations": "Spec pins no interoperable filter parameters (size/hash count/key), so even a host implementation cannot be differentially qualified from this text alone."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "conformance/fixtures/graph-sync/contract_fixtures.jsonl",
+        "symbol": "inv-port-bloom-unsupported",
+        "lines": [
+          11,
+          11
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture pins the unsupported report with oracle note that no interoperable wire format is pinned; not executed here.",
+        "limitations": "Pins the deferral, not filter correctness."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "'Spendable' set and filter parameters are host choices until the spec pins them; TXID+VOUT element encoding must still be unambiguous for interop."
+    ],
+    "host_responsibilities": [
+      "Build the filter over exactly the current spendable outpoint set with a documented encoding/parameters, and transmit it as the sync initiation (or declare GASP unsupported)."
+    ],
+    "counterexample": {
+      "description": "Unknown as a production failure: no sender exists to send a wrong/missing-element filter; the typed SyncUnsupported port (430-432) is an honest refusal, inspected.",
+      "status": "unknown"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "The initiation step is unimplemented on every surface and under-specified for interop (no encoding/parameters), so neither SATISFIED nor VIOLATED is defensible; the explicit unsupported port makes the deferral visible rather than silent.",
+    "confidence": "HIGH",
+    "risk": "Peers cannot initiate GASP at all; any ad-hoc filter encoding would be non-interoperable by construction.",
+    "recommended_verification": [
+      "Pin filter encoding/parameters in a profile (element bytes, hash functions, size/fp-rate policy), then host-construction fixtures: filter contains exactly the spendable set, no spent/foreign elements beyond fp policy."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R003",
+    "requirement": "Receiving and building list (Step 2): Bob receives Alice's filter and builds the list of his items that are not members of the filter set.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 2. Receiving and Building List",
+      "lines": [
+        21,
+        22
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def gasp_decide(",
+        "lines": [
+          209,
+          216
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "gasp_decide consumes a caller-supplied ItemKnowledge enum (Unknown/Known/KnownDifferentMetadata, 199-216); no membership test, non-member enumeration, or filter parsing exists anywhere to derive that enum from a received filter.",
+        "limitations": "Membership is host computation over local state; Bend could accept a host-supplied candidate list but no such entrypoint exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Bob's item universe is his local spendable/known set; false positives of the filter are handled by later steps."
+    ],
+    "host_responsibilities": [
+      "Enumerate local items, test membership against the received filter, and drive Step 3 only for non-members."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host deriving Known/Unknown by exact set membership in a locally decoded element list (instead of filter semantics) would misclassify false positives - no in-tree code to exhibit it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Step 2 is pure host state enumeration with no implementation and no Bend entrypoint; the supplied-enum decision (R006) cannot substitute for membership computation. INDETERMINATE records the missing driver without overstating a breach.",
+    "confidence": "HIGH",
+    "risk": "Wrong non-member set causes INV storms or missed records, breaking finalization (R009).",
+    "recommended_verification": [
+      "Host-side membership driver qualification: known filter + known item sets -> exact non-member list incl. engineered false positive."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R004",
+    "requirement": "Transaction verification / INV contents (Step 3): for each non-member item Bob sends an INV including the output transaction and merkle proof, associated metadata, and the list of VOUTs spent by its inputs with associated metadata hashes.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 3. Transaction Verification",
+      "lines": [
+        24,
+        29
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "type InvRecord is Data:",
+        "lines": [
+          43,
+          62
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "InvRecord{outpoint, raw_tx?, proof?, metadata?, spent[]} (53-54) with InvSpentInput{prev,metadata_hash} (46-47) and InvProof=MinedBump|AtomicAncestry (49-51) models every listed field; inv_ok (185-195) checks 32-byte outpoint txid, spent prev outpoints, 32-byte spent/metadata hashes, and byte domains (via common 805-814).",
+        "limitations": "inv_ok accepts absent raw_tx/proof/metadata (None branches), does not parse the tx or bind spent list to its actual inputs, and does not bind proof to outpoint (that is scan_inv, R011): shape validation only, unreachable from library.bend."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/graph_sync_contract_runner.bend",
+        "symbol": "def record_spent()",
+        "lines": [
+          51,
+          55
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Runner cases inv-ok-minimal/spent and four reject lanes (153-164) pin shape accept/reject; fixtures cite Step 3. Not executed here.",
+        "limitations": "No lane sends an INV or checks input-binding of the spent list."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc76/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.13 added GraphSync.gasp_derive_knowledge, gasp_next_step, and inv_inputs_bound in pkgs/protocols/graph_sync.bend, exported brc76_* in library.bend and OP_GASP76 = 80 across C (bendbsv_gasp76) and JS (gaspValidateInv, gaspNextStep, gaspScanInv), proved 7 bsv_brc76_* laws with 3 Bend mutation controls (BRC76_PROOFS_OK mutations=3), verified C99 (C_BRC76_OK cases=7), JS (JS_BRC76_OK cases=15 incl. INV spent-input binding, all 4 Step 4 transitions, PoW-anchored MinedBump & AtomicAncestry verification, and Step 6 silent rejection of bad vout/txid/anchor/proof), Bend-bypass control (PASS control-bend-bypass-brc76), and exploratory local-profile bidirectional session in bendbsv-wallet src/runtime/gasp_brc76.mjs (BRC40_76_WALLET_OK).",
+        "limitations": "Per pinned 0076.md Status Note, GASP is exploratory and superseded for wallet storage sync by BRC-40; Bloom filter wire encoding (R002) and metadata-hash preimage encoding (R005) are unspecified by the BRC and use an explicitly labelled local profile (gasp-local-v1) in bendbsv-wallet; longest-chain header selection and network transport remain host inputs; maintainer-owned verify.ps1/--verdict not run in this task."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "metadata field carries the metadata hash (32-byte check); raw metadata bytes/preimages are Step-3/R005 host payloads."
+    ],
+    "host_responsibilities": [
+      "Assemble INV from the actual transaction, its proof, metadata, and true spent-input list; only then invoke inv_ok/scan_inv."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an InvRecord whose spent list omits a real input (or invents one) passes inv_ok (185-195 checks each listed entry, never completeness against the raw tx) - inspected permissiveness, no shipped sender.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The typed record covers all Step-3 fields and shape/bounds validation is real with retained fixtures, but completeness/binding against the transaction and any sending are missing. PARTIAL splits modelled shape from protocol emission.",
+    "confidence": "HIGH",
+    "risk": "Incomplete INV contents silently truncate recursive sync (missing parents never requested).",
+    "recommended_verification": [
+      "inv_ok completeness: spent list == parsed raw-tx inputs (prev outpoint per input); fixtures omitting/inventing a spent input."
+    ],
+    "related_brcs": [
+      62,
+      74,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R005",
+    "requirement": "INV preimage disclosure (Step 3): each metadata hash in the INV must be accompanied by its preimage, including all metadata and the merkle proof or broadcast response.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 3. Transaction Verification (preimage)",
+      "lines": [
+        30,
+        30
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "type InvSpentInput is Data:",
+        "lines": [
+          34,
+          36
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Header states the reply hierarchy (metadata-hash requests, preimage requests) is modeled as presence flags and hashes only, never as bytes computed here (34-36); metadata_ok checks only that a present metadata value is a 32-byte hash (103-108). No metadata-hash function, preimage reveal, or hash(preimage)==claimed check exists.",
+        "limitations": "Spec does not pin the metadata hash construction/preimage encoding, so the checkable core is equality under a locally pinned hash - also absent."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Preimage includes all metadata (labels/descriptions/timestamps and spent-VOUT metadata per Step 3) plus proof/broadcast response as applicable."
+    ],
+    "host_responsibilities": [
+      "Pin the metadata hash/preimage encoding, reveal preimages with INVs, and reject hashes whose preimage does not recompute."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: Bob sends hash-only INVs (the only expressible form in InvRecord) and Alice can never verify metadata correspondence demanded by Step 4 - by construction from the header (34-36), no shipped peer to observe.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Preimage disclosure is the mechanism that makes metadata-hash comparison meaningful, yet the module explicitly models hashes/flags only and the spec leaves the hash unpinned. INDETERMINATE/UNIMPLEMENTED is the honest bound.",
+    "confidence": "HIGH",
+    "risk": "Metadata divergence undetectable: Alice either trusts unverifiable hashes or stalls requesting what the format cannot carry.",
+    "recommended_verification": [
+      "Pin metadata preimage encoding (canonical field order) + hash; INV lane carrying preimage with recompute-accept and wrong-preimage-reject fixtures."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R006",
+    "requirement": "Alice's response (Step 4): for each INV Alice lists input transactions she does not know; if she has the transaction but the metadata hash differs she requests updated metadata; if she lacks it she requests the entire transaction.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 4. Alice's Response",
+      "lines": [
+        32,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def gasp_decide(",
+        "lines": [
+          209,
+          216
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "gasp_decide maps Unknown->RequestTransaction, Known->NoAction, KnownDifferentMetadata->RequestMetadata (209-216), exactly Step 4's three branches; but ItemKnowledge is a caller-supplied enum (199-202): has-transaction and hash-differs are host facts never computed from InvRecord/storage in any caller.",
+        "limitations": "No request emission, no per-INV list aggregation; reachable only via conformance runner (138-139). Closed laws LAWS 5501-5510 pin the three-table entries (source_inspection_only)."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_graph_sync_decide_different",
+        "lines": [
+          5508,
+          5510
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed vectors for all three branches (5501-5510); header (5496-5497) scopes them as small closed request decisions.",
+        "limitations": "Table only; the knowledge-classification precondition is assumed, not established (METHODOLOGY step 3)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc76/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.13 added GraphSync.gasp_derive_knowledge, gasp_next_step, and inv_inputs_bound in pkgs/protocols/graph_sync.bend, exported brc76_* in library.bend and OP_GASP76 = 80 across C (bendbsv_gasp76) and JS (gaspValidateInv, gaspNextStep, gaspScanInv), proved 7 bsv_brc76_* laws with 3 Bend mutation controls (BRC76_PROOFS_OK mutations=3), verified C99 (C_BRC76_OK cases=7), JS (JS_BRC76_OK cases=15 incl. INV spent-input binding, all 4 Step 4 transitions, PoW-anchored MinedBump & AtomicAncestry verification, and Step 6 silent rejection of bad vout/txid/anchor/proof), Bend-bypass control (PASS control-bend-bypass-brc76), and exploratory local-profile bidirectional session in bendbsv-wallet src/runtime/gasp_brc76.mjs (BRC40_76_WALLET_OK).",
+        "limitations": "Per pinned 0076.md Status Note, GASP is exploratory and superseded for wallet storage sync by BRC-40; Bloom filter wire encoding (R002) and metadata-hash preimage encoding (R005) are unspecified by the BRC and use an explicitly labelled local profile (gasp-local-v1) in bendbsv-wallet; longest-chain header selection and network transport remain host inputs; maintainer-owned verify.ps1/--verdict not run in this task."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Host computes knowledge per INV item from local storage + preimage-verified metadata (R005 gap applies)."
+    ],
+    "host_responsibilities": [
+      "Classify each INV item (absent / present-same-hash / present-different-hash), emit the corresponding request list, and never upgrade RequestMetadata to full-tx trust."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host misclassifying absent-as-known yields NoAction and permanent divergence; gasp_decide faithfully maps whatever enum it is fed (209-216) - inspected trust boundary, no shipped driver.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The decision table is correct and pinned, but it assumes exactly what a protocol implementation must establish (knowledge classification from INV+storage). PARTIAL credits the table and flags the assumed precondition.",
+    "confidence": "HIGH",
+    "risk": "Silent divergence if classification is wrong - the failure mode GASP finalization (R009) cannot detect.",
+    "recommended_verification": [
+      "derive_knowledge(record, local_index, preimage_ok) entrypoint replacing the supplied enum; fixtures per branch from real records."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R007",
+    "requirement": "Recursive transaction sync (Step 5): Bob answers requests with an INV containing the encompassing transaction, done recursively; a full transaction carries all metadata, while metadata-only replies carry the spent-VOUT list and metadata hashes.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 5. Recursive Transaction Sync",
+      "lines": [
+        37,
+        40
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def scan_inv.package(",
+        "lines": [
+          270,
+          275
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "AtomicAncestry verification (270-275, 281-282) proves a subject's reachable ancestry in one package check - the closest primitive to recursion - but there is no request loop, no encompassing-transaction retrieval, no full-vs-metadata-only reply distinction, and no iteration over spent inputs in any caller.",
+        "limitations": "Package SPV validates ancestry bytes already supplied; it does not drive the recursive exchange."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc76/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.13 added GraphSync.gasp_derive_knowledge, gasp_next_step, and inv_inputs_bound in pkgs/protocols/graph_sync.bend, exported brc76_* in library.bend and OP_GASP76 = 80 across C (bendbsv_gasp76) and JS (gaspValidateInv, gaspNextStep, gaspScanInv), proved 7 bsv_brc76_* laws with 3 Bend mutation controls (BRC76_PROOFS_OK mutations=3), verified C99 (C_BRC76_OK cases=7), JS (JS_BRC76_OK cases=15 incl. INV spent-input binding, all 4 Step 4 transitions, PoW-anchored MinedBump & AtomicAncestry verification, and Step 6 silent rejection of bad vout/txid/anchor/proof), Bend-bypass control (PASS control-bend-bypass-brc76), and exploratory local-profile bidirectional session in bendbsv-wallet src/runtime/gasp_brc76.mjs (BRC40_76_WALLET_OK).",
+        "limitations": "Per pinned 0076.md Status Note, GASP is exploratory and superseded for wallet storage sync by BRC-40; Bloom filter wire encoding (R002) and metadata-hash preimage encoding (R005) are unspecified by the BRC and use an explicitly labelled local profile (gasp-local-v1) in bendbsv-wallet; longest-chain header selection and network transport remain host inputs; maintainer-owned verify.ps1/--verdict not run in this task."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Recursion terminates when every input is proven (Security Measures) or ignored under Step 6."
+    ],
+    "host_responsibilities": [
+      "Drive request->INV recursion to closure, distinguishing full-tx replies (all metadata) from metadata-only replies (spent list+hashes), with cycle/depth bounds."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a deep missing-ancestor chain stalls after the first INV because no driver issues the recursive request - plausible by absence of any loop in-tree.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Single-step ancestry verification exists as a primitive, but the recursive protocol machine - the heart of GASP - is unimplemented and unbounded in the spec (no depth/cycle rule). INDETERMINATE/UNIMPLEMENTED (bend PARTIAL for the primitive).",
+    "confidence": "MEDIUM",
+    "risk": "Partial sync presented as complete; unbounded recursion if a naive host driver is added without bounds.",
+    "recommended_verification": [
+      "Bounded recursive driver over scan_inv/gasp_decide with depth+visited-set rules; multi-level ancestry fixtures (3-level missing chain to closure)."
+    ],
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R008",
+    "requirement": "Error handling and recovery (Step 6): on errors the affected transactions are ignored and not synced; transactions that cannot be fully anchored to the blockchain are ignored; one party's failures are not communicated to the other (declaratory protocol).",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 6. Error Handling and Recovery",
+      "lines": [
+        42,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def scan_inv(",
+        "lines": [
+          301,
+          306
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "scan_inv collapses every failure (missing tx/proof, parse error, txid mismatch, unanchored BUMP/package) to Rejected{} (242-306) with no error payload to propagate - structurally 'ignore, do not communicate'. Quantified laws pin missing-tx/missing-proof rejection for all views/policies (LAWS 5513-5525).",
+        "limitations": "inv_ok separately returns typed Fail errors (185-195) that a host could log/communicate; 'not synced' storage effect and non-communication are host behaviours with no driver."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_graph_sync_scan_missing_tx",
+        "lines": [
+          5512,
+          5518
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Genuinely quantified (for p/proof/view/policy) missing-transaction rejection; companion proof law 5520-5525.",
+        "limitations": "Quantified over the helper domain only; anchor failure inside BUMP/package verification is delegated to Spv/Package outcomes."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc76/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.13 added GraphSync.gasp_derive_knowledge, gasp_next_step, and inv_inputs_bound in pkgs/protocols/graph_sync.bend, exported brc76_* in library.bend and OP_GASP76 = 80 across C (bendbsv_gasp76) and JS (gaspValidateInv, gaspNextStep, gaspScanInv), proved 7 bsv_brc76_* laws with 3 Bend mutation controls (BRC76_PROOFS_OK mutations=3), verified C99 (C_BRC76_OK cases=7), JS (JS_BRC76_OK cases=15 incl. INV spent-input binding, all 4 Step 4 transitions, PoW-anchored MinedBump & AtomicAncestry verification, and Step 6 silent rejection of bad vout/txid/anchor/proof), Bend-bypass control (PASS control-bend-bypass-brc76), and exploratory local-profile bidirectional session in bendbsv-wallet src/runtime/gasp_brc76.mjs (BRC40_76_WALLET_OK).",
+        "limitations": "Per pinned 0076.md Status Note, GASP is exploratory and superseded for wallet storage sync by BRC-40; Bloom filter wire encoding (R002) and metadata-hash preimage encoding (R005) are unspecified by the BRC and use an explicitly labelled local profile (gasp-local-v1) in bendbsv-wallet; longest-chain header selection and network transport remain host inputs; maintainer-owned verify.ps1/--verdict not run in this task."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Rejected{} is the host's cue to skip storage of that transaction, not to abort the sync session."
+    ],
+    "host_responsibilities": [
+      "Skip (never store as synced) errored/unanchored transactions, continue other items, and keep failure details local per declaratory semantics."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host treating inv_ok Fail as session-fatal, or storing records on shape-ok alone (inv_ok accepts missing proof), breaches Step 6 - both are host choices the helper cannot prevent.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "The verification core implements ignore-on-error exactly (silent Rejected, quantified laws), but the storage/non-communication effects belong to a driver that does not exist. PARTIAL is precise.",
+    "confidence": "HIGH",
+    "risk": "Errored transactions stored as synced (false completeness) or one bad item aborting an otherwise sound sync.",
+    "recommended_verification": [
+      "Driver qualification: mixed valid/invalid INV batch -> valid stored, invalid skipped+unreported to peer, session completes."
+    ],
+    "related_brcs": [
+      74,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R009",
+    "requirement": "Finalization (Step 7): sync continues until there are no more INVs for Bob to send; once complete, all of Bob's records are considered synced with Alice.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 7. Finalization of Sync",
+      "lines": [
+        47,
+        49
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def network_sync_availability()",
+        "lines": [
+          427,
+          428
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Network sync and INV delivery ports are SyncUnavailable (427-428, 437-438); no session state, termination predicate, or 'considered synced' transition exists in pkgs/, library, or wallets. The BRC-40 outpoint-metadata sync-state lane is a different protocol (R001).",
+        "limitations": "Termination is a host session property; Bend could host a supplied-state predicate but none is defined."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc76/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.13 added GraphSync.gasp_derive_knowledge, gasp_next_step, and inv_inputs_bound in pkgs/protocols/graph_sync.bend, exported brc76_* in library.bend and OP_GASP76 = 80 across C (bendbsv_gasp76) and JS (gaspValidateInv, gaspNextStep, gaspScanInv), proved 7 bsv_brc76_* laws with 3 Bend mutation controls (BRC76_PROOFS_OK mutations=3), verified C99 (C_BRC76_OK cases=7), JS (JS_BRC76_OK cases=15 incl. INV spent-input binding, all 4 Step 4 transitions, PoW-anchored MinedBump & AtomicAncestry verification, and Step 6 silent rejection of bad vout/txid/anchor/proof), Bend-bypass control (PASS control-bend-bypass-brc76), and exploratory local-profile bidirectional session in bendbsv-wallet src/runtime/gasp_brc76.mjs (BRC40_76_WALLET_OK).",
+        "limitations": "Per pinned 0076.md Status Note, GASP is exploratory and superseded for wallet storage sync by BRC-40; Bloom filter wire encoding (R002) and metadata-hash preimage encoding (R005) are unspecified by the BRC and use an explicitly labelled local profile (gasp-local-v1) in bendbsv-wallet; longest-chain header selection and network transport remain host inputs; maintainer-owned verify.ps1/--verdict not run in this task."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Ignored (Step 6) transactions do not block finalization; 'synced' means accepted-and-stored, not merely INV'd."
+    ],
+    "host_responsibilities": [
+      "Track outstanding requests/INVs, declare completion only at quiescence, and record which items were ignored vs synced."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: declaring completion on first quiescence while recursive requests (R007) are still owed marks unsynced records synced - no in-tree driver to exhibit it.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "No session machine exists to finalize; the completion claim is exactly the kind of host state transition the typed unavailable ports defer. INDETERMINATE avoids crediting BRC-40 completion semantics to GASP.",
+    "confidence": "HIGH",
+    "risk": "False 'synced' state causes data-loss decisions (e.g. pruning local copies) on incomplete transfers.",
+    "recommended_verification": [
+      "Session-state model (outstanding set -> quiescent -> synced{kinds}) with ignored-item accounting; host qualification over R007 driver fixtures."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R010",
+    "requirement": "Role reversal (Step 8): roles reverse, Bob sends Alice a bloom filter, and the parties exchange data in the other direction following the same steps.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Protocol Steps / 8. Role Reversal",
+      "lines": [
+        51,
+        53
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def inv_deliver_availability()",
+        "lines": [
+          437,
+          438
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "The per-record primitives (inv_ok, gasp_decide, scan_inv) are direction-agnostic, which is necessary for reversal, but filter send/receive and delivery are unavailable ports (430-441) and no initiator/responder role exists in any caller.",
+        "limitations": "Symmetry of helpers is not a reversed session; each missing step (R002-R009) recurs in the other direction."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc76/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.13 added GraphSync.gasp_derive_knowledge, gasp_next_step, and inv_inputs_bound in pkgs/protocols/graph_sync.bend, exported brc76_* in library.bend and OP_GASP76 = 80 across C (bendbsv_gasp76) and JS (gaspValidateInv, gaspNextStep, gaspScanInv), proved 7 bsv_brc76_* laws with 3 Bend mutation controls (BRC76_PROOFS_OK mutations=3), verified C99 (C_BRC76_OK cases=7), JS (JS_BRC76_OK cases=15 incl. INV spent-input binding, all 4 Step 4 transitions, PoW-anchored MinedBump & AtomicAncestry verification, and Step 6 silent rejection of bad vout/txid/anchor/proof), Bend-bypass control (PASS control-bend-bypass-brc76), and exploratory local-profile bidirectional session in bendbsv-wallet src/runtime/gasp_brc76.mjs (BRC40_76_WALLET_OK).",
+        "limitations": "Per pinned 0076.md Status Note, GASP is exploratory and superseded for wallet storage sync by BRC-40; Bloom filter wire encoding (R002) and metadata-hash preimage encoding (R005) are unspecified by the BRC and use an explicitly labelled local profile (gasp-local-v1) in bendbsv-wallet; longest-chain header selection and network transport remain host inputs; maintainer-owned verify.ps1/--verdict not run in this task."
+      }
+    ],
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Reversal reuses the same steps with parties swapped; no new wire rules."
+    ],
+    "host_responsibilities": [
+      "After first-direction quiescence, initiate the mirrored filter/INV exchange and apply identical verification/error rules."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a one-direction-only host implementation leaves Alice->Bob records unsynced while reporting GASP completion - absence of any driver makes this the default outcome.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Direction-agnostic primitives exist but no session in either direction, let alone reversal; INDETERMINATE inherits the R002-R009 gaps rather than double-counting them as violations.",
+    "confidence": "MEDIUM",
+    "risk": "Asymmetric sync mistaken for full reconciliation between the two wallets.",
+    "recommended_verification": [
+      "Bidirectional host qualification once R007/R009 drivers exist; assert both directions' completion records."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R011",
+    "requirement": "Security measures: verify merkle proofs and the longest chain of block headers; recursively request until all inputs are fully proven; invalidate transactions that cannot be linked back to a valid proof.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Security Measures",
+      "lines": [
+        55,
+        58
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def scan_inv.evidence(",
+        "lines": [
+          277,
+          284
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "scan_inv parses the raw tx, requires the named output exists and recomputed txid equals the INV outpoint (286-306), then for MinedBump requires bump_has_txid + Spv.spv_verify_pow == VerifiedHeaderChain (242-261), or for AtomicAncestry Package.verify_atomic_spv FullSpvVerified with subject match (270-275); all else Rejected (invalidation). Header (24-26) scopes mined=direct inclusion, atomic=reachable ancestry+spend-vs-parent validation.",
+        "limitations": "'Longest chain' is not computed here: ChainView/PackagePolicy are caller-supplied trusted anchors (module 32-33), so fork-choice correctness is a host duty; unspentness/metadata correctness are explicitly not covered (33). Recursion-to-fully-proven is R007 (missing driver)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/graph-sync/mined_output.mjs",
+        "symbol": "scan_inv",
+        "lines": [
+          43,
+          43
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "JS harness drives bend.scan_inv over mined-output and ancestry fixture layouts (this file 43, ancestry.mjs 35); retained records not re-executed in this audit.",
+        "limitations": "Harness presence only; helper unreachable from library.bend."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc76/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.13 added GraphSync.gasp_derive_knowledge, gasp_next_step, and inv_inputs_bound in pkgs/protocols/graph_sync.bend, exported brc76_* in library.bend and OP_GASP76 = 80 across C (bendbsv_gasp76) and JS (gaspValidateInv, gaspNextStep, gaspScanInv), proved 7 bsv_brc76_* laws with 3 Bend mutation controls (BRC76_PROOFS_OK mutations=3), verified C99 (C_BRC76_OK cases=7), JS (JS_BRC76_OK cases=15 incl. INV spent-input binding, all 4 Step 4 transitions, PoW-anchored MinedBump & AtomicAncestry verification, and Step 6 silent rejection of bad vout/txid/anchor/proof), Bend-bypass control (PASS control-bend-bypass-brc76), and exploratory local-profile bidirectional session in bendbsv-wallet src/runtime/gasp_brc76.mjs (BRC40_76_WALLET_OK).",
+        "limitations": "Per pinned 0076.md Status Note, GASP is exploratory and superseded for wallet storage sync by BRC-40; Bloom filter wire encoding (R002) and metadata-hash preimage encoding (R005) are unspecified by the BRC and use an explicitly labelled local profile (gasp-local-v1) in bendbsv-wallet; longest-chain header selection and network transport remain host inputs; maintainer-owned verify.ps1/--verdict not run in this task."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "ChainView is the host's longest-chain anchor; AtomicAncestry packages carry their own ancestry proof."
+    ],
+    "host_responsibilities": [
+      "Supply a correctly selected longest-chain view, treat Rejected as invalidated/ignored, and drive recursion until inputs are proven or ignored."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a host supplying a stale/short ChainView makes spv_verify_pow anchor to the wrong chain (242-247 trusts the view) - by design boundary (32-33), no shipped driver exhibits it.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
+    "rationale": "Proof verification and invalidation are genuinely implemented in the helper (the strongest GASP core), with quantified missing-evidence laws; longest-chain selection and recursive completion remain host duties around it. PARTIAL, not SATISFIED, because the anchor precondition is assumed.",
+    "confidence": "HIGH",
+    "risk": "Anchoring to a minority/stale chain accepts invalidated transactions as synced; unproven inputs silently dropped if R007 driver is naive.",
+    "recommended_verification": [
+      "Fork-view fixtures (shorter-fork anchor rejected at host layer), multi-input fully-proven vs one-unproven-invalidate lanes; execute mined_output/ancestry harnesses at HEAD."
+    ],
+    "related_brcs": [
+      9,
+      62,
+      74,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  },
+  {
+    "brc": 76,
+    "requirement_id": "BRC-0076-R012",
+    "requirement": "Notes/conclusion: GASP is adaptable to various chains, recursive thoroughness ensures complete synchronization, and the protocol emphasizes security, efficiency and data integrity.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/transactions/0076.md",
+      "sha256": "9cf40545c102f8cf2e8c94d1efb71a9f2140d0264b589b3fd722d0fa05a5ddb4",
+      "section": "Notes / Conclusion",
+      "lines": [
+        60,
+        66
+      ]
+    },
+    "nature": [
+      "NON_FORMAL"
+    ],
+    "implementation_status": "NOT_APPLICABLE",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/graph_sync.bend",
+        "symbol": "def network_sync_availability()",
+        "lines": [
+          427,
+          428
+        ],
+        "revision": "1228d2881176edb555b7d584ba4e69faab3dbd7c",
+        "execution_status": "source_inspection_only",
+        "scope": "Qualitative adaptability/completeness claims have no measurable predicate in the spec text; auditable content is exhausted by R002-R011. No efficiency/completeness measurement exists in-tree.",
+        "limitations": "Claims are aspirational; treating them as requirements would invent thresholds the spec does not state."
+      }
+    ],
+    "surfaces": {
+      "bend": "NOT_APPLICABLE",
+      "library": "NOT_APPLICABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "NOT_APPLICABLE",
+      "js": "NOT_APPLICABLE",
+      "native_wallet": "NOT_APPLICABLE",
+      "js_wallet": "NOT_APPLICABLE"
+    },
+    "assumptions": [
+      "Notes/conclusion are non-normative prose; completeness is assessed via R007/R009 mechanics, not asserted here."
+    ],
+    "host_responsibilities": [
+      "None beyond R002-R011; do not quote completeness prose as a conformance guarantee."
+    ],
+    "counterexample": {
+      "description": "Not applicable: unquantified prose claims cannot be contradicted by a code path.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "These lines are qualitative advocacy without predicates, thresholds or wire rules - genuinely non-formal. Deferring them while assessing every operational clause (Steps 1-8, Security) separately is the methodology-compliant disposition; no deterministic clause is hidden in the notes.",
+    "confidence": "HIGH",
+    "risk": "Low direct risk; indirect risk only if prose completeness is cited as evidence for R009.",
+    "recommended_verification": [
+      "None for this record; revisit only if a revision quantifies adaptability/completeness."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.72",
+      "bsv-79e9.13"
+    ]
+  }
 ]

@@ -2509,6 +2509,44 @@ def open_brc38_go(r: Result<&2, &2, Om.EnvelopeOpenError, +List<U32>>) -> Result
 def open_brc38_and_validate(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, Br38ImportError, Unit>:
   open_brc38_go(Om.open_envelope(bytes, key))
 
+# BRC-39 §§7-8 document-returning open and validated seal (bsv-79e9.11):
+# open_brc38_document returns authenticated plaintext bytes ONLY after full
+# BRC-38 document validation succeeds; seal_brc38_document validates the BRC-38
+# plaintext FIRST and only then emits the WDAT binary envelope.
+def open_brc38_doc.checked(r: Result<&2, &2, Br38Error, Unit>, +plaintext: +List<U32>) -> Result<&2, &2, Br38ImportError, +List<U32>>:
+  match r:
+    case Fail{error}:
+      Fail{ImportDocument{error}}
+    case Done{_}:
+      Done{plaintext}
+
+def open_brc38_doc.opened(r: Result<&2, &2, Om.EnvelopeOpenError, +List<U32>>) -> Result<&2, &2, Br38ImportError, +List<U32>>:
+  match r:
+    case Fail{error}:
+      Fail{ImportEnvelope{error}}
+    case Done{+plaintext}:
+      open_brc38_doc.checked(validate_document(plaintext), plaintext)
+
+def open_brc38_document(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, Br38ImportError, +List<U32>>:
+  open_brc38_doc.opened(Om.open_envelope(bytes, key))
+
+def seal_brc38_doc.wrap(r: Result<&2, &2, Om.EnvelopeOpenError, +List<U32>>) -> Result<&2, &2, Br38ImportError, +List<U32>>:
+  match r:
+    case Fail{error}:
+      Fail{ImportEnvelope{error}}
+    case Done{out}:
+      Done{out}
+
+def seal_brc38_doc.validated(r: Result<&2, &2, Br38Error, Unit>, +plaintext: +List<U32>, +key: +List<U32>, +salt: +List<U32>, +nonce: +List<U32>, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> Result<&2, &2, Br38ImportError, +List<U32>>:
+  match r:
+    case Fail{error}:
+      Fail{ImportDocument{error}}
+    case Done{_}:
+      seal_brc38_doc.wrap(Om.seal_envelope(plaintext, key, salt, nonce, iterations, memory_kib, parallelism))
+
+def seal_brc38_document(+plaintext: +List<U32>, +key: +List<U32>, +salt: +List<U32>, +nonce: +List<U32>, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> Result<&2, &2, Br38ImportError, +List<U32>>:
+  seal_brc38_doc.validated(validate_document(plaintext), plaintext, key, salt, nonce, iterations, memory_kib, parallelism)
+
 # =============================================================================
 # SS6 export selection over a supplied source snapshot, SS10 import plan.
 # Pinned SS6.1 lines 170-175, SS6.2 177-190, SS6.3 191-202, SS6.4 203-211,
@@ -2855,7 +2893,7 @@ def br38_select_owned.loop(fuel: Nat, stage: Br38SelectStage, +names: +List<Stri
         case Fail{e}:
           Fail{e}
         case Done{+rows}:
-          br38_select_owned.loop(p, SelectRows{}, Nil{}, uid_neg, uid_mag, source, Con{Sessions.PacketMember{n, Sessions.PacketArray{br38_filter_uid(rows, uid_neg, uid_mag)}}, acc})
+          br38_select_owned.loop(p, SelectRows{}, names, uid_neg, uid_mag, source, Con{Sessions.PacketMember{n, Sessions.PacketArray{br38_filter_uid(rows, uid_neg, uid_mag)}}, acc})
 
 def br38_select_owned.go(+names: +List<String>, +uid_neg: Bool, +uid_mag: U64.U64, +source: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
   br38_select_owned.loop(1000000n, SelectRows{}, names, uid_neg, uid_mag, source, Nil{})
@@ -3003,7 +3041,7 @@ def br38_install.loop(fuel: Nat, stage: Br38InstallStage, +selected: +List<Sessi
         case Fail{e}:
           Fail{e}
         case Done{+t2}:
-          br38_install.loop(p, InstallRows{}, Nil{}, t2)
+          br38_install.loop(p, InstallRows{}, selected, t2)
 
 def br38_install.go(+selected: +List<Sessions.PacketMember>, +tables: +List<Sessions.PacketMember>) -> Result<&2, &2, Br38Error, +List<Sessions.PacketMember>>:
   br38_install.loop(1000000n, InstallRows{}, selected, tables)

@@ -86,6 +86,8 @@ import ./pkgs/protocols/spend_policy.bend as SpendPolicy
 import ./pkgs/transactions/tx_frame.bend as TxFrame
 import ./pkgs/script/address.bend as Address
 import ./pkgs/protocols/recovery.bend as Recovery
+import ./pkgs/protocols/vaults.bend as Vaults
+import ./pkgs/protocols/graph_sync.bend as GraphSync
 import ./pkgs/protocols/airgap.bend as Airgap
 import ./pkgs/protocols/receive_discovery.bend as ReceiveDiscovery
 import ./pkgs/protocols/pay_identifiers.bend as PayIdentifiers
@@ -584,4 +586,79 @@ def brc157_recover_entropy(+tag: String, +key: +List<U32>, +original_width: Mayb
 
 def brc157_recover_mnemonic(+tag: String, +key: +List<U32>, +original_width: Maybe<&2, Nat>) -> Result<&2, &2, Recovery.RecoveryError, +List<String>>:
   Recovery.recover_mnemonic(tag, key, original_width)
+
+# BRC-154 Pluggable Share Vaults (bsv-79e9.9).
+def brc154_info_check(+name: String, +auth_methods: +List<String>) -> Result<&2, &2, Vaults.Vault154Error, Unit>:
+  Vaults.brc154_info_check(name, auth_methods)
+
+def brc154_lifecycle_allows_enroll(+s: Vaults.BackupLifecycleStatus) -> Bool:
+  Vaults.lifecycle_allows_enroll(s)
+
+def brc154_lifecycle_allows_retrieve_at(+s: Vaults.BackupLifecycleStatus, +retire_at: Maybe<&2, U64.U64>, +now: U64.U64) -> Bool:
+  Vaults.brc154_lifecycle_allows_retrieve_at(s, retire_at, now)
+
+def brc154_enroll_check(+s: Vaults.BackupLifecycleStatus, +share: String) -> Result<&2, &2, Vaults.Vault154Error, Unit>:
+  Vaults.brc154_enroll_check(s, share)
+
+def brc154_deposit_plan_ok(+origins: +List<String>, +shares: +List<String>) -> Result<&2, &2, Vaults.Vault154Error, Unit>:
+  Vaults.brc154_deposit_plan_ok(origins, shares)
+
+# BRC-38 / BRC-39 / BRC-40 Wallet Data Format, Encryption & Sync (bsv-79e9.10, bsv-79e9.11, bsv-79e9.12).
+def brc38_select_export_from_source_bytes(+bytes: +List<U32>, +uid_neg: Bool, +uid_mag: U64.U64) -> Result<&2, &2, Brc38Document.Br38Error, String>:
+  Brc38Document.select_export_from_source_bytes(bytes, uid_neg, uid_mag)
+
+def brc38_import_plan_document(+bytes: +List<U32>) -> Result<&2, &2, Brc38Document.Br38Error, +List<Brc38Document.Br38ImportOp>>:
+  Brc38Document.import_plan_document(bytes)
+
+def brc39_parse_envelope(+bytes: +List<U32>) -> Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.EnvelopeHeader>:
+  OutpointMetadata.parse_envelope(bytes)
+
+def brc39_seal_envelope(+plaintext: +List<U32>, +key: +List<U32>, +salt: +List<U32>, +nonce: +List<U32>, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> Result<&2, &2, OutpointMetadata.EnvelopeOpenError, +List<U32>>:
+  OutpointMetadata.seal_envelope(plaintext, key, salt, nonce, iterations, memory_kib, parallelism)
+
+def brc39_open_envelope(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, OutpointMetadata.EnvelopeOpenError, +List<U32>>:
+  OutpointMetadata.open_envelope(bytes, key)
+
+def brc39_seal_document(+plaintext: +List<U32>, +key: +List<U32>, +salt: +List<U32>, +nonce: +List<U32>, +iterations: U32, +memory_kib: U32, +parallelism: U32) -> Result<&2, &2, Brc38Document.Br38ImportError, +List<U32>>:
+  Brc38Document.seal_brc38_document(plaintext, key, salt, nonce, iterations, memory_kib, parallelism)
+
+def brc39_open_document(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, Brc38Document.Br38ImportError, +List<U32>>:
+  Brc38Document.open_brc38_document(bytes, key)
+
+def brc40_sync_entity_names() -> +List<String>:
+  OutpointMetadata.sync_entity_names()
+
+def brc40_validate_offsets(+offsets: +List<OutpointMetadata.SyncOffset>) -> Result<&2, &2, OutpointMetadata.OutpointMetaError, Unit>:
+  OutpointMetadata.validate_offsets(offsets)
+
+def brc40_sync_cursor(+since: Maybe<&2, String>, +counts: +List<U32>) -> Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.SyncCursor>:
+  OutpointMetadata.sync_cursor(since, counts)
+
+def brc40_sync_cycle_complete(+entity_states: +List<Bool>) -> Result<&2, &2, OutpointMetadata.OutpointMetaError, Bool>:
+  OutpointMetadata.sync_cycle_complete(entity_states)
+
+def brc40_sync_cursor_advance(+cursor: OutpointMetadata.SyncCursor, +complete: Bool, +cycle_max_updated: Maybe<&2, String>) -> Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.SyncCursor>:
+  OutpointMetadata.sync_cursor_advance(cursor, complete, cycle_max_updated)
+
+def brc40_id_map_advance(+existing: Maybe<&2, OutpointMetadata.IdMapEntry>, +producer_id: U64.U64, +local_id: U64.U64) -> Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.IdMapEntry>:
+  OutpointMetadata.id_map_advance(existing, producer_id, local_id)
+
+def brc40_merge_output_delta(+row: OutpointMetadata.WalletOutputRow, +delta: OutpointMetadata.OutputDelta) -> Result<&2, &2, OutpointMetadata.OutpointMetaError, OutpointMetadata.WalletOutputRow>:
+  OutpointMetadata.merge_output_delta(row, delta)
+
+# BRC-76 GASP Graph-Aware Sync Protocol (bsv-79e9.13).
+def brc76_inv_ok(+record: GraphSync.InvRecord) -> Result<&2, &2, GraphSync.InvError, GraphSync.InvOk>:
+  GraphSync.inv_ok(record)
+
+def brc76_inv_inputs_bound(+raw: +List<U32>, +spent: +List<GraphSync.InvSpentInput>) -> Bool:
+  GraphSync.inv_inputs_bound(raw, spent)
+
+def brc76_gasp_decide(+knowledge: GraphSync.ItemKnowledge) -> GraphSync.SyncDecision:
+  GraphSync.gasp_decide(knowledge)
+
+def brc76_gasp_next_step(has_tx: Bool, metadata_matches: Bool) -> GraphSync.SyncDecision:
+  GraphSync.gasp_next_step(has_tx, metadata_matches)
+
+def brc76_scan_inv(point: GraphSync.InvOutpoint, raw: Maybe<&2, +List<U32>>, proof: Maybe<&2, GraphSync.InvProof>, view: Spv.ChainView, policy: SpvPackage.PackagePolicy) -> GraphSync.ScanOutcome:
+  GraphSync.scan_inv(point, raw, proof, view, policy)
 

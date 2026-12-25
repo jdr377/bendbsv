@@ -58,6 +58,12 @@ static bool valid_count(uint8_t op, size_t count) {
         case OP_SPV_KNOWN:
             return count >= SPV_FIELDS
                 && count <= SPV_FIELDS + BENDBSV_MAX_BUILD_SOURCES + BENDBSV_MAX_HEADERS;
+        case OP_VAULT154:
+            return count >= 2 && count <= 130;
+        case OP_WALLET_DATA:
+            return count >= 2 && count <= 33;
+        case OP_GASP76:
+            return count >= 2 && count <= 13 + BENDBSV_MAX_HEADERS;
         default: return false;
     }
 }
@@ -312,6 +318,89 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
                 return false;
         }
         return true;
+    }
+    if (op == OP_VAULT154) {
+        if (fields[0].len != 1) return false;
+        uint8_t sub = fields[0].bytes[0];
+        if (sub == 0) {
+            if (count < 2 || count > 66) return false;
+            for (size_t i = 1; i < count; ++i)
+                if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
+            return true;
+        }
+        if (sub == 1) {
+            return count == 3 && fields[1].len == 1 && fields[2].len <= BENDBSV_MAX_DATA_BYTES;
+        }
+        if (sub == 2) {
+            return count == 4 && fields[1].len == 2 && fields[2].len == 8 && fields[3].len == 8;
+        }
+        if (sub == 3) {
+            if (count < 2 || count > 130 || fields[1].len != 1) return false;
+            for (size_t i = 2; i < count; ++i)
+                if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
+            return true;
+        }
+        return false;
+    }
+    if (op == OP_WALLET_DATA) {
+        if (fields[0].len != 1) return false;
+        uint8_t sub = fields[0].bytes[0];
+        if (sub <= 2 || sub == 4) {
+            return count == 2 && fields[1].len <= BENDBSV_MAX_RECEIPT_BYTES;
+        }
+        if (sub == 3) {
+            return count == 4 && fields[1].len <= BENDBSV_MAX_RECEIPT_BYTES
+                && fields[2].len == 1 && fields[3].len == 8;
+        }
+        if (sub == 5) {
+            return count == 6 && fields[1].len <= BENDBSV_MAX_RECEIPT_BYTES
+                && fields[2].len <= 64 && fields[3].len <= 256 && fields[4].len <= 256
+                && fields[5].len == 10;
+        }
+        if (sub == 6) {
+            return count == 4 && fields[1].len <= BENDBSV_MAX_RECEIPT_BYTES
+                && fields[2].len <= 64 && fields[3].len == 1;
+        }
+        if (sub == 7) {
+            if (count < 2 || count > 33) return false;
+            for (size_t i = 1; i < count; ++i)
+                if (fields[i].len > BENDBSV_MAX_DATA_BYTES) return false;
+            return true;
+        }
+        if (sub == 8) {
+            return count == 5 && fields[1].len <= 64 && fields[2].len == 48
+                && fields[3].len == 12 && fields[4].len <= 64;
+        }
+        if (sub == 9) {
+            return count == 5 && fields[1].len == 1 && fields[2].len == 8
+                && fields[3].len == 8 && fields[4].len == 8;
+        }
+        return false;
+    }
+    if (op == OP_GASP76) {
+        if (fields[0].len != 1) return false;
+        uint8_t sub = fields[0].bytes[0];
+        if (sub == 0) {
+            return count == 8 && fields[1].len <= 64 && fields[2].len == 4
+                && fields[3].len <= BENDBSV_MAX_RECEIPT_BYTES && fields[4].len == 1
+                && fields[5].len <= BENDBSV_MAX_RECEIPT_BYTES && fields[6].len <= 64
+                && fields[7].len <= BENDBSV_MAX_DATA_BYTES;
+        }
+        if (sub == 1) {
+            return count == 2 && fields[1].len == 2;
+        }
+        if (sub == 2) {
+            if (count < 13 || count > 13 + BENDBSV_MAX_HEADERS) return false;
+            if (fields[1].len != 32 || fields[2].len != 4
+                || fields[3].len > BENDBSV_MAX_RECEIPT_BYTES || fields[4].len != 1
+                || fields[5].len > BENDBSV_MAX_RECEIPT_BYTES || fields[6].len != 6
+                || fields[7].len != 8 || fields[8].len != 8 || fields[9].len != 32
+                || fields[10].len != 8 || fields[11].len != 8 || fields[12].len != 8) return false;
+            for (size_t i = 13; i < count; ++i)
+                if (fields[i].len != 80) return false;
+            return true;
+        }
+        return false;
     }
     return false;
 }

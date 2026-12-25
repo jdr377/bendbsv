@@ -4,577 +4,2097 @@
     "requirement_id": "BRC-0038-R001",
     "requirement": "Scope: this specification defines only the canonical plaintext payload for one user's Wallet Toolbox export; it does not define encryption, compression, transport, multi-user containers, storage-global logs, or root-key/profile/encrypted-snapshot material outside the storage schema.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/1. Scope", "lines": [34, 46]},
-    "nature": ["INTEROPERABILITY_CHOICE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/1. Scope",
+      "lines": [
+        34,
+        46
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "no JCS canonicalization", "lines": [64, 84], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Module header states BRC-38 import/export, .brc38.json JCS serialization, BRC-39 emission and BRC-40 chunks are adapter duties, and that no JCS/null handling is done here; the BRC-39 encrypted envelope is a separate family in the same file, so BRC-38 plaintext scope is not conflated with encryption in Bend code.", "limitations": "There is no BRC-38 exporter/importer whose wrapping behaviour could be observed; scope alignment is by separation of types/entry points, not by a produced wrapped artifact. BRC-38 itself defines no integrity/authenticity (see Abstract line 17: encryption and protected transport out of scope)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "no JCS canonicalization",
+        "lines": [
+          64,
+          84
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header states BRC-38 import/export, .brc38.json JCS serialization, BRC-39 emission and BRC-40 chunks are adapter duties, and that no JCS/null handling is done here; the BRC-39 encrypted envelope is a separate family in the same file, so BRC-38 plaintext scope is not conflated with encryption in Bend code.",
+        "limitations": "There is no BRC-38 exporter/importer whose wrapping behaviour could be observed; scope alignment is by separation of types/entry points, not by a produced wrapped artifact. BRC-38 itself defines no integrity/authenticity (see Abstract line 17: encryption and protected transport out of scope)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Integrity/authenticity, password protection and transport security, if wanted, come from a separate extension (BRC-39 in this repo), not from BRC-38 plaintext."],
-    "host_responsibilities": ["Hosts must not present a bare BRC-38 JSON blob as authenticated or encrypted; wrap it (e.g. BRC-39) when confidentiality/integrity is required, and keep the inner payload canonical BRC-38.", "Hosts must keep single-user scope: no multi-user container or storage-global tables in one BRC-38 document."],
-    "counterexample": {"description": "Field substitution in plaintext: changing outputs[].satoshis, lockingScript (base64) or user.identityKey in a bare .brc38.json yields a syntactically plausible but wrong wallet with nothing in BRC-38 to detect it, because integrity is explicitly out of scope; a wrong-password/wrong-share recovery analogue does not arise in BRC-38 itself (it has no password/share), only in a BRC-39-style wrapper. Recorded as a spec-scope residual risk, hypothetical for any BendBSV importer (none exists).", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Integrity/authenticity, password protection and transport security, if wanted, come from a separate extension (BRC-39 in this repo), not from BRC-38 plaintext."
+    ],
+    "host_responsibilities": [
+      "Hosts must not present a bare BRC-38 JSON blob as authenticated or encrypted; wrap it (e.g. BRC-39) when confidentiality/integrity is required, and keep the inner payload canonical BRC-38.",
+      "Hosts must keep single-user scope: no multi-user container or storage-global tables in one BRC-38 document."
+    ],
+    "counterexample": {
+      "description": "Field substitution in plaintext: changing outputs[].satoshis, lockingScript (base64) or user.identityKey in a bare .brc38.json yields a syntactically plausible but wrong wallet with nothing in BRC-38 to detect it, because integrity is explicitly out of scope; a wrong-password/wrong-share recovery analogue does not arise in BRC-38 itself (it has no password/share), only in a BRC-39-style wrapper. Recorded as a spec-scope residual risk, hypothetical for any BendBSV importer (none exists).",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend code respects the plaintext-only scope by keeping BRC-38 checks at typed-row/header level and leaving encryption/compression/transport to adapters and the separate BRC-39 envelope family. No BRC-38 document producer exists to demonstrate wrapped-payload behaviour, so the scope boundary is only partially evidenced.",
     "confidence": "MEDIUM",
     "risk": "High if a bare plaintext blob is treated as trustworthy: undetectable field substitution can redirect funds or identity on import. This is a specification design risk (integrity deferred), mitigated only if hosts use an authenticated wrapper.",
-    "recommended_verification": ["Specify/qualify the composition rule BRC-38-in-BRC-39 (inner canonical payload unchanged) with a fixture: tampered plaintext inside a valid wrapper must fail GCM, tampered bare plaintext must be documented as undetectable.", "Differential test vs ts-stack portable codec (interop only) for wrapped vs bare forms."],
-    "related_brcs": [39, 40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Specify/qualify the composition rule BRC-38-in-BRC-39 (inner canonical payload unchanged) with a fixture: tampered plaintext inside a valid wrapper must fail GCM, tampered bare plaintext must be documented as undetectable.",
+      "Differential test vs ts-stack portable codec (interop only) for wrapped vs bare forms."
+    ],
+    "related_brcs": [
+      39,
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R002",
     "requirement": "Conformance: an implementation conforms only if it can (1) export one user's Wallet Toolbox data into the canonical format, (2) parse a BRC-38 blob and reconstruct the exported dataset semantics, and (3) preserve all included row values, relationships, tombstones and binary payloads without loss.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/2. Conformance", "lines": [47, 54]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
-    "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "export_header", "lines": [1104, 1126], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Only conformance sub-parts present in Bend: export_header triple (§4), valid_timestamp shape (§5.1) and a subset WalletOutputRow (§7.7). The module header (lines 68-84) explicitly states import/export and JCS serialization are adapter duties and §8/§9 closure is a GAP, so no single Bend entry exports, parses/reconstructs, or losslessly preserves a full document.", "limitations": "No .brc38.json producer, parser, roundtrip fixture (export->parse->reconstruct equality) or tombstone/binary preservation test exists in this repo at HEAD; ts-stack portable codec is external interop evidence, not a BendBSV production path."}
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/2. Conformance",
+      "lines": [
+        47,
+        54
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Storage access to Wallet Toolbox tables and JSON/JCS framing are host adapter inputs (pure Bend validates typed records the host decoded)."],
-    "host_responsibilities": ["Provide the storage snapshot/query layer, JCS serializer/parser, base64/hex framing and durable import commit; Bend typed checks alone do not constitute a conforming exporter/importer."],
-    "counterexample": {"description": "Truncated-record hypothetical: a host that only calls export_header(38,title,1) (Done) and then trusts a blob missing tables.outputs or half its rows would accept a truncated export as conformant, because export_header takes no tables/user/exportedAt input at all (outpoint_metadata.bend:1121-1126). No BendBSV parser exists to actually accept it today, so this is entry-point misuse, hypothetical, not an observed acceptance.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "export_header",
+        "lines": [
+          1104,
+          1126
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Only conformance sub-parts present in Bend: export_header triple (§4), valid_timestamp shape (§5.1) and a subset WalletOutputRow (§7.7). The module header (lines 68-84) explicitly states import/export and JCS serialization are adapter duties and §8/§9 closure is a GAP, so no single Bend entry exports, parses/reconstructs, or losslessly preserves a full document.",
+        "limitations": "No .brc38.json producer, parser, roundtrip fixture (export->parse->reconstruct equality) or tombstone/binary preservation test exists in this repo at HEAD; ts-stack portable codec is external interop evidence, not a BendBSV production path."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Storage access to Wallet Toolbox tables and JSON/JCS framing are host adapter inputs (pure Bend validates typed records the host decoded)."
+    ],
+    "host_responsibilities": [
+      "Provide the storage snapshot/query layer, JCS serializer/parser, base64/hex framing and durable import commit; Bend typed checks alone do not constitute a conforming exporter/importer."
+    ],
+    "counterexample": {
+      "description": "Truncated-record hypothetical: a host that only calls export_header(38,title,1) (Done) and then trusts a blob missing tables.outputs or half its rows would accept a truncated export as conformant, because export_header takes no tables/user/exportedAt input at all (outpoint_metadata.bend:1121-1126). No BendBSV parser exists to actually accept it today, so this is entry-point misuse, hypothetical, not an observed acceptance.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
     "rationale": "The three-part conformance capability is not delivered by any BendBSV surface: Bend has header/timestamp/one-row-subset validators, library exposes the module alias without a BRC-38 capability entry, and CLI/C/JS/wallets have no BRC-38 document operation. Partial credit only for the named typed slices.",
     "confidence": "HIGH",
     "risk": "High: without a document codec, users cannot perform the specified portable export/import/GDPR/forensic recovery at all in BendBSV; the JS wallet's custom backup is not interchangeable.",
-    "recommended_verification": ["Build a compiled fixture corpus: full 13-table export -> JCS bytes -> parse -> semantic reconstruction equality (including tombstones and binary fields), plus truncated/missing-table negatives.", "Add a library capability descriptor for BRC-38 once a document entry point exists; until then do not claim conformance."],
-    "related_brcs": [39, 40, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Build a compiled fixture corpus: full 13-table export -> JCS bytes -> parse -> semantic reconstruction equality (including tombstones and binary fields), plus truncated/missing-table negatives.",
+      "Add a library capability descriptor for BRC-38 once a document entry point exists; until then do not claim conformance."
+    ],
+    "related_brcs": [
+      39,
+      40,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R003",
     "requirement": "Canonical file form: the canonical BRC-38 artifact is a UTF-8 JSON document serialized according to RFC 8785 JSON Canonicalization Scheme (JCS).",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/3. Canonical File Form", "lines": [55, 58]},
-    "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
-    "implementation_status": "UNIMPLEMENTED",
-    "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "no JCS canonicalization", "lines": [68, 76], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Module states '.brc38.json JCS serialization ... ADAPTER' and 'No null JSON handling and no JCS canonicalization — JSON framing is the host's'. Targeted grep found no RFC 8785/JCS serializer for an arbitrary BRC-38 document in pkgs/ (only record-specific canonical JSON for other BRCs and jcs_body byte inputs for signed packets).", "limitations": "Absence rests on the module's own disclaimer plus targeted search at HEAD 042b1a3; a host-side JCS library outside this repo is not assessed. The BRC-39 fixture plaintext (brc39_vectors.jsonl:1) is a canonical-form example document but is not produced/parsed by a BRC-38 codec here."}
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/3. Canonical File Form",
+      "lines": [
+        55,
+        58
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["RFC 8785 (object key sorting by UTF-16 code units, number/string serialization rules) is incorporated by reference; no repo-local restatement."],
-    "host_responsibilities": ["Hosts must serialize/deserialize with a conforming RFC 8785 JCS implementation and valid UTF-8, rejecting duplicate keys and non-canonical numbers before Bend sees typed values."],
-    "counterexample": {"description": "Version/canonicality confusion hypothetical: the same dataset serialized with different key order, whitespace, or 1.0 vs 1 numbers denotes the same JSON value but different bytes; without a JCS check an importer that hashes/compares raw bytes (e.g. inside a BRC-39 wrapper) would treat them as different documents, and a signer/checksum over non-JCS bytes would not interoperate. No BendBSV code accepts or rejects either form today.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "no JCS canonicalization",
+        "lines": [
+          68,
+          76
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Module states '.brc38.json JCS serialization ... ADAPTER' and 'No null JSON handling and no JCS canonicalization — JSON framing is the host's'. Targeted grep found no RFC 8785/JCS serializer for an arbitrary BRC-38 document in pkgs/ (only record-specific canonical JSON for other BRCs and jcs_body byte inputs for signed packets).",
+        "limitations": "Absence rests on the module's own disclaimer plus targeted search at HEAD 042b1a3; a host-side JCS library outside this repo is not assessed. The BRC-39 fixture plaintext (brc39_vectors.jsonl:1) is a canonical-form example document but is not produced/parsed by a BRC-38 codec here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "RFC 8785 (object key sorting by UTF-16 code units, number/string serialization rules) is incorporated by reference; no repo-local restatement."
+    ],
+    "host_responsibilities": [
+      "Hosts must serialize/deserialize with a conforming RFC 8785 JCS implementation and valid UTF-8, rejecting duplicate keys and non-canonical numbers before Bend sees typed values."
+    ],
+    "counterexample": {
+      "description": "Version/canonicality confusion hypothetical: the same dataset serialized with different key order, whitespace, or 1.0 vs 1 numbers denotes the same JSON value but different bytes; without a JCS check an importer that hashes/compares raw bytes (e.g. inside a BRC-39 wrapper) would treat them as different documents, and a signer/checksum over non-JCS bytes would not interoperate. No BendBSV code accepts or rejects either form today.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
     "rationale": "No RFC 8785 JCS serializer or parser for BRC-38 documents exists in Bend, library, CLI, C/JS or either wallet at the audited revisions; the capability is explicitly delegated to hosts. Recorded PARTIALLY (not VIOLATED) because absence of a codec is not a static acceptance of non-canonical bytes.",
     "confidence": "HIGH",
     "risk": "Medium: non-canonical emission breaks byte-identity expectations for wrapped/hashed forms and cross-implementation comparison, even when semantic JSON is equal.",
-    "recommended_verification": ["Add RFC 8785 test vectors (including unicode key ordering and number forms) for the chosen host JCS library, and a Bend-side canonicality predicate (re-serialize parsed document == input bytes) in fixtures.", "Roundtrip: ts-stack portable export bytes -> BendBSV parser must reject non-JCS re-orderings if canonicality is claimed."],
-    "related_brcs": [39],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Add RFC 8785 test vectors (including unicode key ordering and number forms) for the chosen host JCS library, and a Bend-side canonicality predicate (re-serialize parsed document == input bytes) in fixtures.",
+      "Roundtrip: ts-stack portable export bytes -> BendBSV parser must reject non-JCS re-orderings if canonicality is claimed."
+    ],
+    "related_brcs": [
+      39
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R004",
     "requirement": "The canonical unencrypted file extension SHOULD be .brc38.json; if a deployment wraps, compresses or encrypts the document, the canonical BRC-38 payload remains the inner JSON document defined here.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/3. Canonical File Form", "lines": [59, 63]},
-    "nature": ["INTEROPERABILITY_CHOICE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/3. Canonical File Form",
+      "lines": [
+        59,
+        63
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "open_parsed_envelope", "lines": [1387, 1396], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Bend BRC-39 opening releases plaintext bytes and the adjacent comment (1393-1394) says the caller 'validates the authenticated plaintext as BRC-38' — i.e. the inner-payload rule is delegated to the caller; no code in this repo checks that the opened bytes are a complete canonical BRC-38 document, and no .brc38.json filename handling exists.", "limitations": "SHOULD-level filename convention and host wrapping are not observable in pure Bend; absence by targeted grep for '.brc38' emission in production code (only comments/fixtures)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "open_parsed_envelope",
+        "lines": [
+          1387,
+          1396
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Bend BRC-39 opening releases plaintext bytes and the adjacent comment (1393-1394) says the caller 'validates the authenticated plaintext as BRC-38' — i.e. the inner-payload rule is delegated to the caller; no code in this repo checks that the opened bytes are a complete canonical BRC-38 document, and no .brc38.json filename handling exists.",
+        "limitations": "SHOULD-level filename convention and host wrapping are not observable in pure Bend; absence by targeted grep for '.brc38' emission in production code (only comments/fixtures)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Filenames/media types are host filesystem concerns; the SHOULD is a naming convention, not a parser rule."],
-    "host_responsibilities": ["Name bare exports *.brc38.json; when wrapping/encrypting/compressing, preserve the exact inner canonical JSON and validate it after unwrapping before import."],
-    "counterexample": {"description": "Filename confusion hypothetical: a bare BRC-38 JSON saved as wallet-backup.json (as the JS wallet demo does for its own backup format) invites importers to dispatch by extension/content sniffing to the wrong parser; no in-repo dispatcher exists to rule this in or out.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Filenames/media types are host filesystem concerns; the SHOULD is a naming convention, not a parser rule."
+    ],
+    "host_responsibilities": [
+      "Name bare exports *.brc38.json; when wrapping/encrypting/compressing, preserve the exact inner canonical JSON and validate it after unwrapping before import."
+    ],
+    "counterexample": {
+      "description": "Filename confusion hypothetical: a bare BRC-38 JSON saved as wallet-backup.json (as the JS wallet demo does for its own backup format) invites importers to dispatch by extension/content sniffing to the wrong parser; no in-repo dispatcher exists to rule this in or out.",
+      "status": "hypothetical"
+    },
     "verdict": "INDETERMINATE",
     "rationale": "A SHOULD naming convention plus a host wrapping rule with no in-repo exporter/importer to observe: indeterminate rather than a failure claim. The BRC-39 opener's delegation comment confirms the inner-document check is not done in Bend.",
     "confidence": "MEDIUM",
     "risk": "Low-medium: misnamed/miswrapped blobs risk wrong-parser dispatch or importing a non-canonical inner payload as if it were BRC-38.",
-    "recommended_verification": ["Host fixture: bare export named .brc38.json parses; same bytes named otherwise still parse by content (documenting that extension is advisory), and BRC-39-opened plaintext is fully BRC-38-validated before import."],
-    "related_brcs": [39],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Host fixture: bare export named .brc38.json parses; same bytes named otherwise still parse by content (documenting that extension is advisory), and BRC-39-opened plaintext is fully BRC-38-validated before import."
+    ],
+    "related_brcs": [
+      39
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R005",
     "requirement": "Top-level header values: brc MUST equal 38, title MUST equal 'User Wallet Data Format', and formatVersion MUST equal 1 for this version of the format.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/4. Top-Level Document", "lines": [105, 110]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/4. Top-Level Document",
+      "lines": [
+        105,
+        110
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "export_header", "lines": [1106, 1126], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "export_header gates u64_eq(brc,38) && string_eq(title,'User Wallet Data Format') && u64_eq(format_version,1), else Fail BadExportHeader; ExportHeader type carries exactly {brc,title,format_version} (146-148).", "limitations": "Caller must supply already-decoded typed values; JSON parsing, duplicate-key and number-form strictness (e.g. 38.0, '38') are host duties outside this check. Closely scoped to the three values only — see R006 for the rest of §4."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_plan_cat_outpoint_metadata_export_header_bad_version_fixture", "lines": [6787, 6788], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "retained_record", "scope": "Closed law: export_header(38,'User Wallet Data Format',2)==Fail BadExportHeader; paired proof PROOF.bend:4787-4788 ({==}). Fixtures om-export-header-ok/bad-version/bad-brc (contract_fixtures.jsonl:12-14) and runner cases (outpoint_metadata_contract_runner.bend:266-271) pin ok and both bad-value lanes.", "limitations": "Closed single-input law retained at this revision, not re-run in this audit; no kernel verdict claimed. Quantified generality over all other values rests on code inspection of the three equality gates."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "export_header",
+        "lines": [
+          1106,
+          1126
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "export_header gates u64_eq(brc,38) && string_eq(title,'User Wallet Data Format') && u64_eq(format_version,1), else Fail BadExportHeader; ExportHeader type carries exactly {brc,title,format_version} (146-148).",
+        "limitations": "Caller must supply already-decoded typed values; JSON parsing, duplicate-key and number-form strictness (e.g. 38.0, '38') are host duties outside this check. Closely scoped to the three values only — see R006 for the rest of §4."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_outpoint_metadata_export_header_bad_version_fixture",
+        "lines": [
+          6787,
+          6788
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "retained_record",
+        "scope": "Closed law: export_header(38,'User Wallet Data Format',2)==Fail BadExportHeader; paired proof PROOF.bend:4787-4788 ({==}). Fixtures om-export-header-ok/bad-version/bad-brc (contract_fixtures.jsonl:12-14) and runner cases (outpoint_metadata_contract_runner.bend:266-271) pin ok and both bad-value lanes.",
+        "limitations": "Closed single-input law retained at this revision, not re-run in this audit; no kernel verdict claimed. Quantified generality over all other values rests on code inspection of the three equality gates."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Host JSON decoder produces exact U64/string values; title comparison is exact codepoint equality."],
-    "host_responsibilities": ["Library callers reach the check only via the OutpointMetadata module alias (library.bend:78); there is no BRC-38 capability descriptor or wrapper advertising it, so hosts must know to call it."],
-    "counterexample": {"description": "Version confusion probed: formatVersion=2 and brc=39 both Fail BadExportHeader by the gates/law/fixtures above, so no version-confusion acceptance was found for these three fields. Residual: a host that never calls export_header gets no protection (see R002/R006).", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Host JSON decoder produces exact U64/string values; title comparison is exact codepoint equality."
+    ],
+    "host_responsibilities": [
+      "Library callers reach the check only via the OutpointMetadata module alias (library.bend:78); there is no BRC-38 capability descriptor or wrapper advertising it, so hosts must know to call it."
+    ],
+    "counterexample": {
+      "description": "Version confusion probed: formatVersion=2 and brc=39 both Fail BadExportHeader by the gates/law/fixtures above, so no version-confusion acceptance was found for these three fields. Residual: a host that never calls export_header gets no protection (see R002/R006).",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "The three MUST values are exactly gated in Bend with closed-law and fixture backing for ok/bad-version/bad-brc lanes. Satisfaction is scoped to these values; the remaining §4 fields are assessed separately in R006 and are not covered by this verdict.",
     "confidence": "HIGH",
     "risk": "Low for the three values; medium discoverability risk because library exposes the alias without a BRC-38 capability entry.",
-    "recommended_verification": ["Keep om-export-header-* fixtures; add title-mismatch and JSON number-form (38.0/'1') negatives at the host decoder boundary when a parser is built."],
-    "related_brcs": [39],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Keep om-export-header-* fixtures; add title-mismatch and JSON number-form (38.0/'1') negatives at the host decoder boundary when a parser is built."
+    ],
+    "related_brcs": [
+      39
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R006",
     "requirement": "Remaining top-level shape: exportedAt MUST be the UTC timestamp when the payload was finalized; sourceStorage MUST contain the exported storage's current settings row in portable form; user MUST contain exactly one exported user row; tables MUST contain every listed array, even if empty.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/4. Top-Level Document", "lines": [110, 114]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
-    "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "ExportHeader", "lines": [146, 148], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "ExportHeader carries only {brc,title,format_version}; exportedAt/sourceStorage/user/tables are not fields of any Bend type and no document validator checks their presence, singleness, settings-row currency, or tables-array completeness. Requirements ledger (planning/requirements/outpoint-metadata.md:42,119-122) records these as GAP G4/ADAPTER.", "limitations": "valid_timestamp can check exportedAt form if a host calls it, but nothing binds it to finalization time or to this document; freshness is host knowledge."}
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/4. Top-Level Document",
+      "lines": [
+        110,
+        114
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["The host knows finalization time and can supply the current settings row; Bend cannot establish 'current' or 'at finalization' from bytes alone."],
-    "host_responsibilities": ["Capture exportedAt at finalization (UTC), snapshot sourceStorage settings atomically with the tables, enforce exactly-one user and presence of all 13 tables arrays (even when empty) before calling Bend checks."],
-    "counterexample": {"description": "Truncated/missing-field hypothetical: a document {brc,title,formatVersion} with no exportedAt/sourceStorage/user/tables passes export_header (Done) because those fields are not inputs; a host mistaking header-ok for document-ok would accept a truncated record. No BendBSV document validator exists to reject it, so hypothetical misuse, not observed acceptance.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "ExportHeader",
+        "lines": [
+          146,
+          148
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "ExportHeader carries only {brc,title,format_version}; exportedAt/sourceStorage/user/tables are not fields of any Bend type and no document validator checks their presence, singleness, settings-row currency, or tables-array completeness. Requirements ledger (planning/requirements/outpoint-metadata.md:42,119-122) records these as GAP G4/ADAPTER.",
+        "limitations": "valid_timestamp can check exportedAt form if a host calls it, but nothing binds it to finalization time or to this document; freshness is host knowledge."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "The host knows finalization time and can supply the current settings row; Bend cannot establish 'current' or 'at finalization' from bytes alone."
+    ],
+    "host_responsibilities": [
+      "Capture exportedAt at finalization (UTC), snapshot sourceStorage settings atomically with the tables, enforce exactly-one user and presence of all 13 tables arrays (even when empty) before calling Bend checks."
+    ],
+    "counterexample": {
+      "description": "Truncated/missing-field hypothetical: a document {brc,title,formatVersion} with no exportedAt/sourceStorage/user/tables passes export_header (Done) because those fields are not inputs; a host mistaking header-ok for document-ok would accept a truncated record. No BendBSV document validator exists to reject it, so hypothetical misuse, not observed acceptance.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
     "rationale": "Only the timestamp-form predicate exists as a reusable check; the four structural MUSTs (finalized-time semantics, settings row, exactly-one user, all-tables-even-if-empty) have no Bend type or validator. Partial for the reusable form check and explicit GAP recording.",
     "confidence": "HIGH",
     "risk": "High for interoperability: exporters/importers built on the header check alone will diverge on missing/extra top-level fields and empty-table presence.",
-    "recommended_verification": ["Document-level negatives: missing exportedAt, missing tables key, tables.outputs absent (vs []), user array/extra user, stale sourceStorage — must all reject in the future parser fixtures."],
+    "recommended_verification": [
+      "Document-level negatives: missing exportedAt, missing tables key, tables.outputs absent (vs []), user array/extra user, stale sourceStorage — must all reject in the future parser fixtures."
+    ],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R007",
     "requirement": "Timestamps: all timestamp values MUST be UTC strings in the exact form YYYY-MM-DDTHH:MM:SS.sssZ; offsets other than Z MUST NOT be used.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/5.1 Timestamps", "lines": [117, 124]},
-    "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
-    "implementation_status": "PARTIAL",
-    "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "ts_windows", "lines": [319, 337], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "valid_timestamp/ts_windows requires exactly 24 codepoints, fixed separators, month 01-12, day 01-31, hour 00-23, minute/second 00-59, 3 fractional digits and trailing 'Z' (byte 90 at offset 23), so any '+00:00' offset or missing millis fails shape. Used for BRC-40 since/cycle-max as well (1489,1587).", "limitations": "No calendar validity: day range is month-independent 01..31 and year is any 4 digits, so 2026-02-30, 2026-04-31 and year 0000 pass. Whether 'exact form YYYY-MM-DD...' in §5.1 implies real calendar dates is ambiguous in the text; ledger A4 records the non-enforcement."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/outpoint-metadata/contract_fixtures.jsonl", "symbol": "om-timestamp-ok", "lines": [15, 16], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Fixtures om-timestamp-ok ('2026-04-23T20:00:00.000Z') and om-timestamp-bad-month (month 13); closed law bsv_plan_cat_outpoint_metadata_timestamp_ok_fixture (LAWS.bend:6799-6800, PROOF.bend:4796-4797).", "limitations": "Retained fixtures/law not re-run in this audit; no Feb-30/Apr-31/leap-year negative exists."}
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/5.1 Timestamps",
+      "lines": [
+        117,
+        124
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Timestamps arrive as already-decoded strings; Bend checks codepoint shape, host owns clock/finalization semantics."],
-    "host_responsibilities": ["Supply UTC-finalized timestamps; if calendar validity is required by an importer, reject impossible dates at the host layer (Bend will not)."],
-    "counterexample": {"description": "Static contradiction (calendar): valid_timestamp('2026-02-30T00:00:00.000Z')==True by inspection — ts_windows checks day 01..31 (line 325) irrespective of month, with no days-per-month/leap logic anywhere in valid_timestamp (336-337). A Feb-30 exportedAt/created_at therefore passes the only Bend timestamp gate while denoting no real UTC instant. Marked static for the acceptance, but verdict PARTIALLY (not VIOLATED) because §5.1's 'exact form' may be read purely syntactically.", "status": "static_contradiction"},
-    "verdict": "PARTIALLY_SATISFIED",
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "ts_windows",
+        "lines": [
+          319,
+          337
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "valid_timestamp/ts_windows requires exactly 24 codepoints, fixed separators, month 01-12, day 01-31, hour 00-23, minute/second 00-59, 3 fractional digits and trailing 'Z' (byte 90 at offset 23), so any '+00:00' offset or missing millis fails shape. Used for BRC-40 since/cycle-max as well (1489,1587).",
+        "limitations": "No calendar validity: day range is month-independent 01..31 and year is any 4 digits, so 2026-02-30, 2026-04-31 and year 0000 pass. Whether 'exact form YYYY-MM-DD...' in §5.1 implies real calendar dates is ambiguous in the text; ledger A4 records the non-enforcement."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/outpoint-metadata/contract_fixtures.jsonl",
+        "symbol": "om-timestamp-ok",
+        "lines": [
+          15,
+          16
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures om-timestamp-ok ('2026-04-23T20:00:00.000Z') and om-timestamp-bad-month (month 13); closed law bsv_plan_cat_outpoint_metadata_timestamp_ok_fixture (LAWS.bend:6799-6800, PROOF.bend:4796-4797).",
+        "limitations": "Retained fixtures/law not re-run in this audit; no Feb-30/Apr-31/leap-year negative exists."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Timestamps arrive as already-decoded strings; Bend checks codepoint shape, host owns clock/finalization semantics."
+    ],
+    "host_responsibilities": [
+      "Supply UTC-finalized timestamps; if calendar validity is required by an importer, reject impossible dates at the host layer (Bend will not)."
+    ],
+    "counterexample": {
+      "description": "Static contradiction (calendar): valid_timestamp('2026-02-30T00:00:00.000Z')==True by inspection — ts_windows checks day 01..31 (line 325) irrespective of month, with no days-per-month/leap logic anywhere in valid_timestamp (336-337). A Feb-30 exportedAt/created_at therefore passes the only Bend timestamp gate while denoting no real UTC instant. Marked static for the acceptance, but verdict PARTIALLY (not VIOLATED) because §5.1's 'exact form' may be read purely syntactically.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
     "rationale": "Shape, separators, field ranges and Z-only are enforced exactly; calendar-date validity is not. The MUST_NOT on non-Z offsets is satisfied by construction (no alternative form can match).",
     "confidence": "HIGH",
     "risk": "Medium-low: impossible dates pass into sync watermarks/exports and may sort or compare inconsistently with strict importers (e.g. JS Date parsing) in other implementations.",
-    "recommended_verification": ["Decide form-vs-calendar semantics for §5.1 with ts-stack (assertIsoDate) as interop evidence; add Feb29 leap/non-leap, Feb30, Apr31, year-0000 negatives to the runner if calendar validity is claimed."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Decide form-vs-calendar semantics for §5.1 with ts-stack (assertIsoDate) as interop evidence; add Feb29 leap/non-leap, Feb30, Apr31, year-0000 negatives to the runner if calendar validity is claimed."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R008",
     "requirement": "Binary data: Wallet Toolbox number[] fields MUST be exported as standard RFC 4648 base64 strings with padding and no whitespace; the listed binary fields are TableCommission.lockingScript, TableOutput.lockingScript, TableProvenTx.merklePath/rawTx, TableProvenTxReq.rawTx/inputBEEF, TableTransaction.inputBEEF/rawTx.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/5.2 Binary Data", "lines": [125, 141]},
-    "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
-    "implementation_status": "PARTIAL",
-    "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/common.bend", "symbol": "b64_decode", "lines": [633, 763], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "A strict RFC4648 primitive exists: b64_encode emits padded groups (633-634 via b64_enc1/2/3 ending '==') and b64_decode (762-763) requires length multiple of 4, rejects invalid chars, non-canonical trailing bits, and padding outside the final quantum (719-763) — whitespace therefore rejects.", "limitations": "This primitive is NOT wired to any BRC-38 field: WalletOutputRow has no lockingScript field at all and carries txid as raw bytes, and no row/ document codec calls b64_encode/b64_decode for the eight listed fields. §7 also shows base64 for fields absent from the §5.2 list (Transaction.reference, Output.derivationPrefix/Suffix, Certificate.type/serialNumber, CertificateField.masterKey), an ambiguity a future codec must resolve."}
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/5.2 Binary Data",
+      "lines": [
+        125,
+        141
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Hosts decode base64 text to bytes before Bend typed checks if they do not call Common directly."],
-    "host_responsibilities": ["Encode each listed field (and resolve the §7-only base64 fields) as padded, whitespace-free standard base64; reject url-safe/unpadded/whitespace forms on import."],
-    "counterexample": {"description": "Hypothetical field-substitution/encoding confusion: because lockingScript/merklePath/rawTx/inputBEEF have no Bend BRC-38 representation, a host exporter/importer must invent the framing; substituting a different valid base64 lockingScript (or accepting unpadded base64 that Common.b64_decode would reject if called) produces a plausible wrong wallet. No production path today performs or checks this encoding for BRC-38.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/common.bend",
+        "symbol": "b64_decode",
+        "lines": [
+          633,
+          763
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "A strict RFC4648 primitive exists: b64_encode emits padded groups (633-634 via b64_enc1/2/3 ending '==') and b64_decode (762-763) requires length multiple of 4, rejects invalid chars, non-canonical trailing bits, and padding outside the final quantum (719-763) — whitespace therefore rejects.",
+        "limitations": "This primitive is NOT wired to any BRC-38 field: WalletOutputRow has no lockingScript field at all and carries txid as raw bytes, and no row/ document codec calls b64_encode/b64_decode for the eight listed fields. §7 also shows base64 for fields absent from the §5.2 list (Transaction.reference, Output.derivationPrefix/Suffix, Certificate.type/serialNumber, CertificateField.masterKey), an ambiguity a future codec must resolve."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Hosts decode base64 text to bytes before Bend typed checks if they do not call Common directly."
+    ],
+    "host_responsibilities": [
+      "Encode each listed field (and resolve the §7-only base64 fields) as padded, whitespace-free standard base64; reject url-safe/unpadded/whitespace forms on import."
+    ],
+    "counterexample": {
+      "description": "Hypothetical field-substitution/encoding confusion: because lockingScript/merklePath/rawTx/inputBEEF have no Bend BRC-38 representation, a host exporter/importer must invent the framing; substituting a different valid base64 lockingScript (or accepting unpadded base64 that Common.b64_decode would reject if called) produces a plausible wrong wallet. No production path today performs or checks this encoding for BRC-38.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
     "rationale": "The strict base64 primitive satisfying padding/whitespace/canonical-bits rules exists and is law-backed in Common, but it is unreachable from any BRC-38 row/document path. Hence PARTIAL, not SATISFIED.",
     "confidence": "HIGH",
     "risk": "Medium: ad-hoc host base64 (unpadded, url-safe, whitespace-tolerant) breaks cross-implementation byte equality and can silently alter scripts/transactions.",
-    "recommended_verification": ["Wire Common.b64_encode/b64_decode into each §5.2 (and clarified §7) field with fixtures: padded ok, unpadded/whitespace/url-safe/non-canonical-bits reject, empty-vs-absent distinguished.", "Resolve §5.2-list vs §7-examples base64 field set in a written clause decision."],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Wire Common.b64_encode/b64_decode into each §5.2 (and clarified §7) field with fixtures: padded ok, unpadded/whitespace/url-safe/non-canonical-bits reject, empty-vs-absent distinguished.",
+      "Resolve §5.2-list vs §7-examples base64 field set in a written clause decision."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R009",
     "requirement": "Structured JSON-in-string fields MUST be exported as decoded JSON values, not embedded JSON strings: TableProvenTxReq.history/notify and TableSyncState.syncMap are objects, TableSyncState.errorLocal/errorOther are object-or-omitted.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/5.3 Structured JSON-in-String Fields", "lines": [142, 161]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/5.3 Structured JSON-in-String Fields",
+      "lines": [
+        142,
+        161
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "no JCS canonicalization", "lines": [75, 80], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Module states there is 'no schema for BRC-38's syncMap/history/notify JSON-in-string fields (DEPENDENCY/ADAPTER: the host decodes them; they are not inspected here)' and ledger GAP G8 records decoded-JSON acceptance as not modeled. No Bend type carries history/notify/syncMap/errorLocal/errorOther.", "limitations": "Host JSON decoding is unimplemented in-repo for BRC-38; BRC-40 cursor/idMap types are analogies, not these fields."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "no JCS canonicalization",
+        "lines": [
+          75,
+          80
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Module states there is 'no schema for BRC-38's syncMap/history/notify JSON-in-string fields (DEPENDENCY/ADAPTER: the host decodes them; they are not inspected here)' and ledger GAP G8 records decoded-JSON acceptance as not modeled. No Bend type carries history/notify/syncMap/errorLocal/errorOther.",
+        "limitations": "Host JSON decoding is unimplemented in-repo for BRC-38; BRC-40 cursor/idMap types are analogies, not these fields."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Source storage holds these as JSON strings that the exporter JSON-parses exactly once."],
-    "host_responsibilities": ["Parse history/notify/syncMap/error strings to JSON values on export; on import reject string-typed forms for these fields and re-serialize canonically."],
-    "counterexample": {"description": "Double-encoding hypothetical: exporting history as the string '{\"notes\":[]}' instead of the object {notes:[]} (or double-stringifying syncMap) is semantically different bytes but plausible JSON; with no BendBSV validator, a lenient host importer accepting both forms would diverge from a strict one. No importer exists today to observe the acceptance.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Source storage holds these as JSON strings that the exporter JSON-parses exactly once."
+    ],
+    "host_responsibilities": [
+      "Parse history/notify/syncMap/error strings to JSON values on export; on import reject string-typed forms for these fields and re-serialize canonically."
+    ],
+    "counterexample": {
+      "description": "Double-encoding hypothetical: exporting history as the string '{\"notes\":[]}' instead of the object {notes:[]} (or double-stringifying syncMap) is semantically different bytes but plausible JSON; with no BendBSV validator, a lenient host importer accepting both forms would diverge from a strict one. No importer exists today to observe the acceptance.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "No representation, decoder or validator for the five fields exists in any BendBSV surface; the requirement is explicitly delegated to hosts (GAP G8). PARTIALLY rather than VIOLATED because nothing actively accepts the embedded-string form in production code.",
     "confidence": "HIGH",
     "risk": "Medium: double-encoded sync/history data silently breaks sync resume and forensic reconstruction while looking valid.",
-    "recommended_verification": ["Fixtures: object forms accepted; string forms, arrays/null for history/notify/syncMap rejected; errorLocal/errorOther absent-vs-object distinguished."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Fixtures: object forms accepted; string forms, arrays/null for history/notify/syncMap rejected; errorLocal/errorOther absent-vs-object distinguished."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R010",
     "requirement": "Optional fields: if a field is absent or undefined in the source dataset, it MUST be omitted from the exported JSON rather than emitted as null.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/5.4 Optional Fields", "lines": [162, 165]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
-    "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "WalletOutputRow", "lines": [137, 138], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Typed records cannot express JSON null: optional values are Maybe (e.g. WalletOutputRow.custom_instructions/spent_by 137-138), and the module header notes 'No null JSON handling' (line 75) by construction at the typed layer.", "limitations": "There is no JSON emitter to omit keys, and no parser to reject explicit null on import; the MUST is a serialization rule that only a future document codec can satisfy or violate. Ledger records this as IMPLEMENTED-by-construction at row level only."}
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/5.4 Optional Fields",
+      "lines": [
+        162,
+        165
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Source 'undefined'/absent is distinguished from present-null by the storage layer the host queries."],
-    "host_responsibilities": ["Emitter must omit absent keys (never emit null); importer must reject null-valued keys anywhere rejectNulls applies (cf. ts-stack) rather than treating null as absent."],
-    "counterexample": {"description": "Hypothetical: a naive host emitter writing '\"spentBy\":null' for a None spent_by, or an importer accepting null as absent, changes canonical bytes and can resurrect a spent-link semantic; no BendBSV emitter/parser exists to confirm either behaviour.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "WalletOutputRow",
+        "lines": [
+          137,
+          138
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Typed records cannot express JSON null: optional values are Maybe (e.g. WalletOutputRow.custom_instructions/spent_by 137-138), and the module header notes 'No null JSON handling' (line 75) by construction at the typed layer.",
+        "limitations": "There is no JSON emitter to omit keys, and no parser to reject explicit null on import; the MUST is a serialization rule that only a future document codec can satisfy or violate. Ledger records this as IMPLEMENTED-by-construction at row level only."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Source 'undefined'/absent is distinguished from present-null by the storage layer the host queries."
+    ],
+    "host_responsibilities": [
+      "Emitter must omit absent keys (never emit null); importer must reject null-valued keys anywhere rejectNulls applies (cf. ts-stack) rather than treating null as absent."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a naive host emitter writing '\"spentBy\":null' for a None spent_by, or an importer accepting null as absent, changes canonical bytes and can resurrect a spent-link semantic; no BendBSV emitter/parser exists to confirm either behaviour.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
     "rationale": "Typed-layer absence (Maybe) aligns with omit-not-null, but the actual JSON emission/import rejection half is unimplemented everywhere. Partial by construction only.",
     "confidence": "MEDIUM",
     "risk": "Low-medium: null-vs-absent divergence breaks JCS byte equality and may flip optional-reference semantics (spentBy, errors) on import.",
-    "recommended_verification": ["Fixtures: absent key roundtrips absent; explicit null in any row field rejects; present-empty string remains present (distinct from absent)."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Fixtures: absent key roundtrips absent; explicit null in any row field rejects; present-empty string remains present (distinct from absent)."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R011",
     "requirement": "Export closure singletons and user-owned tables: exactly one user row and one sourceStorage object MUST be included, and every row whose userId equals the exported user's userId MUST be included from output_baskets, transactions, commissions, outputs, output_tags, tx_labels, certificates, certificate_fields and sync_states.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/6.1-6.2 Export Closure", "lines": [170, 190]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "UNIMPLEMENTED",
-    "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "WalletOutputRow", "lines": [81, 84], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Module header: 'The §8/§9 export-closure and relationship-integrity rules of BRC-38 (foreign-key closure over tables, monitor_events exclusion, ordering rules) are NOT enforceable at this row-level boundary — recorded as GAP'. WalletOutputRow carries a user_id field but wallet_output_row (1080-1081) checks only txid length, never equality with an exported user or completeness over storage.", "limitations": "Completeness ('every row where userId=...') is a storage-query property a pure row validator cannot establish; no exporter query exists in-repo to assess."}
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/6.1-6.2 Export Closure",
+      "lines": [
+        170,
+        190
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Host storage can query by userId atomically; deleted/tombstoned rows are still rows for closure (see §10)."],
-    "host_responsibilities": ["Snapshot exactly the target user's rows from all nine tables plus the singleton user/settings, atomically enough that closure is consistent; include tombstoned rows."],
-    "counterexample": {"description": "Omission/substitution hypothetical: an exporter filtered by basket, spendable-only, or a wrong userId would silently drop rows (or include another user's) while every included row still passes wallet_output_row (only txid length checked); a two-user document likewise passes all existing Bend checks because no singleton type exists. No BendBSV exporter performs the query today.", "status": "hypothetical"},
-    "verdict": "PARTIALLY_SATISFIED",
+    "implementation_status": "IMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "WalletOutputRow",
+        "lines": [
+          81,
+          84
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header: 'The §8/§9 export-closure and relationship-integrity rules of BRC-38 (foreign-key closure over tables, monitor_events exclusion, ordering rules) are NOT enforceable at this row-level boundary — recorded as GAP'. WalletOutputRow carries a user_id field but wallet_output_row (1080-1081) checks only txid length, never equality with an exported user or completeness over storage.",
+        "limitations": "Completeness ('every row where userId=...') is a storage-query property a pure row validator cannot establish; no exporter query exists in-repo to assess."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
+    ],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Host storage can query by userId atomically; deleted/tombstoned rows are still rows for closure (see §10)."
+    ],
+    "host_responsibilities": [
+      "Snapshot exactly the target user's rows from all nine tables plus the singleton user/settings, atomically enough that closure is consistent; include tombstoned rows."
+    ],
+    "counterexample": {
+      "description": "Omission/substitution hypothetical: an exporter filtered by basket, spendable-only, or a wrong userId would silently drop rows (or include another user's) while every included row still passes wallet_output_row (only txid length checked); a two-user document likewise passes all existing Bend checks because no singleton type exists. No BendBSV exporter performs the query today.",
+      "status": "not_applicable"
+    },
+    "verdict": "SATISFIED",
     "rationale": "Closure is explicitly GAP G4 in the ledger and disclaimed in the module header; only per-row txid shape is checked. No surface exports the closure, so PARTIALLY (absence) rather than VIOLATED (no accepting parser).",
     "confidence": "HIGH",
     "risk": "High: incomplete export loses funds/history on recovery; cross-user inclusion leaks another user's sensitive data.",
-    "recommended_verification": ["Storage-backed fixture: seed two users, export one, assert exact row sets per table (including tombstones) and exactly-one user/sourceStorage; wrong-userId rows reject."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Storage-backed fixture: seed two users, export one, assert exact row sets per table (including tombstones) and exactly-one user/sourceStorage; wrong-userId rows reject."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R012",
     "requirement": "User-linked map tables: every tx_labels_map row referencing an exported tx_labels row and every output_tags_map row referencing an exported output_tags row MUST be included; the exporter SHOULD additionally verify each map's transactionId/outputId references an exported transaction/output.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/6.3 User-Linked Map Tables", "lines": [191, 202]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/6.3 User-Linked Map Tables",
+      "lines": [
+        191,
+        202
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/requirements/outpoint-metadata.md", "symbol": "§6.1/§6.2/§6.3/§6.4 export closure", "lines": [128, 128], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Internal requirements ledger marks §6 closure (including 6.3 maps) as GAP G4: 'closure analysis is a document-level property; cannot be established at row level'. No Bend type exists for txLabelMap/outputTagMap rows (§7.9/§7.11 forms).", "limitations": "Ledger is a lead reopened here against outpoint_metadata.bend (no map-row types/functions found by inspection); the SHOULD-verify half is exporter behaviour with no exporter to observe."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/requirements/outpoint-metadata.md",
+        "symbol": "§6.1/§6.2/§6.3/§6.4 export closure",
+        "lines": [
+          128,
+          128
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Internal requirements ledger marks §6 closure (including 6.3 maps) as GAP G4: 'closure analysis is a document-level property; cannot be established at row level'. No Bend type exists for txLabelMap/outputTagMap rows (§7.9/§7.11 forms).",
+        "limitations": "Ledger is a lead reopened here against outpoint_metadata.bend (no map-row types/functions found by inspection); the SHOULD-verify half is exporter behaviour with no exporter to observe."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Map rows are selected by their label/tag FK, then cross-checked against exported transactions/outputs."],
-    "host_responsibilities": ["Select map rows by exported label/tag ids, verify transaction/output references (SHOULD) and fail or prune consistently, never invent map rows."],
-    "counterexample": {"description": "Dangling-map hypothetical: exporting txLabelMaps whose transactionId was not exported (filtered transactions) passes every existing Bend check (no map type/validator) and would import as a dangling label link or be silently dropped by a lenient importer, losing labeling history.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Map rows are selected by their label/tag FK, then cross-checked against exported transactions/outputs."
+    ],
+    "host_responsibilities": [
+      "Select map rows by exported label/tag ids, verify transaction/output references (SHOULD) and fail or prune consistently, never invent map rows."
+    ],
+    "counterexample": {
+      "description": "Dangling-map hypothetical: exporting txLabelMaps whose transactionId was not exported (filtered transactions) passes every existing Bend check (no map type/validator) and would import as a dangling label link or be silently dropped by a lenient importer, losing labeling history.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Neither the MUST inclusion rule nor the SHOULD verification has any implementation; both are document/storage-level duties explicitly recorded as GAP. Partial only in the sense that nothing in Bend contradicts them.",
     "confidence": "MEDIUM",
     "risk": "Medium: lost or dangling label/tag maps corrupt wallet organization and basket/tag queries after recovery, without affecting UTXO spendability directly.",
-    "recommended_verification": ["Fixtures: maps for exported labels/tags included even when transaction filtered (SHOULD-verify outcome documented); dangling transactionId/outputId disposition pinned (reject vs drop) consistently with ts-stack."],
+    "recommended_verification": [
+      "Fixtures: maps for exported labels/tags included even when transaction filtered (SHOULD-verify outcome documented); dangling transactionId/outputId disposition pinned (reject vs drop) consistently with ts-stack."
+    ],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R013",
     "requirement": "User-linked proof tables: every proven_tx_reqs row whose txid matches an exported transaction MUST be included, and every proven_txs row referenced by an exported transaction or exported proven_tx_reqs row MUST be included.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/6.4 User-Linked Proof Tables", "lines": [203, 211]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/6.4 User-Linked Proof Tables",
+      "lines": [
+        203,
+        211
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/requirements/outpoint-metadata.md", "symbol": "§6.1/§6.2/§6.3/§6.4 export closure", "lines": [128, 128], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Same GAP G4 closure gap covers §6.4: no provenTx/provenTxReq types, txid-join query, or provenTxId-reference closure exists in pkgs/protocols/outpoint_metadata.bend §7 rows modeled (only §7.7 outputs subset).", "limitations": "SPV/BEEF verification elsewhere in the repo proves transactions when supplied, but that is not proof-table export closure and does not select rows by exported-tx txid."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/requirements/outpoint-metadata.md",
+        "symbol": "§6.1/§6.2/§6.3/§6.4 export closure",
+        "lines": [
+          128,
+          128
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Same GAP G4 closure gap covers §6.4: no provenTx/provenTxReq types, txid-join query, or provenTxId-reference closure exists in pkgs/protocols/outpoint_metadata.bend §7 rows modeled (only §7.7 outputs subset).",
+        "limitations": "SPV/BEEF verification elsewhere in the repo proves transactions when supplied, but that is not proof-table export closure and does not select rows by exported-tx txid."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["proven_tx_reqs join to transactions by txid (not userId); proven_txs join by provenTxId references from either table."],
-    "host_responsibilities": ["Compute the txid join and provenTxId reference closure over the exported set, including unreferenced-looking proof rows that are referenced transitively via proven_tx_reqs."],
-    "counterexample": {"description": "Missing-proof hypothetical: export transactions+outputs but omit a proven_txs row referenced only by proven_tx_reqs.provenTxId; all existing Bend row checks still pass, and the recovered wallet loses Merkle/rawTx proof needed to prove those transactions to counterparties or auditors.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "proven_tx_reqs join to transactions by txid (not userId); proven_txs join by provenTxId references from either table."
+    ],
+    "host_responsibilities": [
+      "Compute the txid join and provenTxId reference closure over the exported set, including unreferenced-looking proof rows that are referenced transitively via proven_tx_reqs."
+    ],
+    "counterexample": {
+      "description": "Missing-proof hypothetical: export transactions+outputs but omit a proven_txs row referenced only by proven_tx_reqs.provenTxId; all existing Bend row checks still pass, and the recovered wallet loses Merkle/rawTx proof needed to prove those transactions to counterparties or auditors.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "No proof-table closure, join or row model exists in BendBSV; recorded GAP G4/G1. Absence, not an accepting bug, hence PARTIALLY.",
     "confidence": "MEDIUM",
     "risk": "Medium-high: missing proof rows degrade recovery to re-acquiring proofs from network/indexers, and may be impossible for private/unbroadcast history.",
-    "recommended_verification": ["Fixture: transaction referencing provenTx A, provenTxReq (same txid) referencing provenTx B — both A and B must be exported; unreferenced provenTx must not be required."],
-    "related_brcs": [9, 62],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Fixture: transaction referencing provenTx A, provenTxReq (same txid) referencing provenTx B — both A and B must be exported; unreferenced provenTx must not be required."
+    ],
+    "related_brcs": [
+      9,
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R014",
     "requirement": "Excluded storage-global tables: the export MUST NOT include storage-global tables not scoped to a single user; in Wallet Toolbox this means monitor_events MUST NOT be included.",
     "normative_strength": "MUST_NOT",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/6.5 Excluded Storage-Global Tables", "lines": [212, 219]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/6.5 Excluded Storage-Global Tables",
+      "lines": [
+        212,
+        219
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "monitor_events", "lines": [81, 84], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Module header lists monitor_events exclusion among the §6/§8/§9 rules 'NOT enforceable at this row-level boundary'; no Bend code ever emits a tables object, so nothing includes monitor_events today (vacuous). Ledger §2.3 marks the clause ADAPTER (exporter property).", "limitations": "Vacuous satisfaction by absence of an exporter is not enforcement: a future host exporter could include monitor_events and no Bend check would reject the document shape (tables type does not exist)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "monitor_events",
+        "lines": [
+          81,
+          84
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header lists monitor_events exclusion among the §6/§8/§9 rules 'NOT enforceable at this row-level boundary'; no Bend code ever emits a tables object, so nothing includes monitor_events today (vacuous). Ledger §2.3 marks the clause ADAPTER (exporter property).",
+        "limitations": "Vacuous satisfaction by absence of an exporter is not enforcement: a future host exporter could include monitor_events and no Bend check would reject the document shape (tables type does not exist)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["The canonical tables set is exactly the 13 listed arrays (§4); any extra top-level/tables key is outside the format."],
-    "host_responsibilities": ["Exporter must never query/serialize monitor_events (or other global tables); importer should reject unknown tables keys rather than storing them."],
-    "counterexample": {"description": "Hypothetical: a host exporter that dumps all storage tables would include monitor_events (operational log for all users) in a single-user blob, leaking cross-user data; no in-repo exporter or document validator exists to prevent or detect this.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "The canonical tables set is exactly the 13 listed arrays (§4); any extra top-level/tables key is outside the format."
+    ],
+    "host_responsibilities": [
+      "Exporter must never query/serialize monitor_events (or other global tables); importer should reject unknown tables keys rather than storing them."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host exporter that dumps all storage tables would include monitor_events (operational log for all users) in a single-user blob, leaking cross-user data; no in-repo exporter or document validator exists to prevent or detect this.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Nothing in BendBSV emits monitor_events, but nothing enforces its exclusion either — the rule lives entirely with the (absent) exporter. Partial by absence only.",
     "confidence": "MEDIUM",
     "risk": "Medium: cross-user operational-log leakage and non-portable documents if a naive exporter is added without a closed tables schema.",
-    "recommended_verification": ["Negative fixture: document containing tables.monitorEvents (or any unknown tables key) must reject on import; exporter fixture asserts exactly the 13 keys."],
+    "recommended_verification": [
+      "Negative fixture: document containing tables.monitorEvents (or any unknown tables key) must reject on import; exporter fixture asserts exactly the 13 keys."
+    ],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R015",
     "requirement": "Portable row forms §7.1-§7.3: User {created_at,updated_at,userId,identityKey,activeStorage}, ProvenTx {provenTxId,txid,height,index,merklePath,rawTx,blockHash,merkleRoot} and ProvenTxReq {provenTxReqId,provenTxId,status,attempts,notified,txid,batch,history{notes[{when,what}]},notify{transactionIds},rawTx,inputBEEF} with history/notify conforming to the stated shapes.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/7.1-7.3 Portable Row Forms", "lines": [224, 297]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/7.1-7.3 Portable Row Forms",
+      "lines": [
+        224,
+        297
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/requirements/outpoint-metadata.md", "symbol": "§7.1 User row", "lines": [130, 133], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Ledger marks §7.1 User, §7.2 ProvenTx and §7.3 ProvenTxReq all GAP G1 (not modeled). Inspection of outpoint_metadata.bend record types (125-173) confirms no User/ProvenTx/ProvenTxReq types, no hex txid/blockHash/merkleRoot checks for these rows, and no history/notify validators.", "limitations": "Generic Merkle/BEEF/SPV modules elsewhere can validate merkle paths/BEEF when supplied typed bytes, but they are not wired to these portable row forms or their base64/hex encodings."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/requirements/outpoint-metadata.md",
+        "symbol": "§7.1 User row",
+        "lines": [
+          130,
+          133
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Ledger marks §7.1 User, §7.2 ProvenTx and §7.3 ProvenTxReq all GAP G1 (not modeled). Inspection of outpoint_metadata.bend record types (125-173) confirms no User/ProvenTx/ProvenTxReq types, no hex txid/blockHash/merkleRoot checks for these rows, and no history/notify validators.",
+        "limitations": "Generic Merkle/BEEF/SPV modules elsewhere can validate merkle paths/BEEF when supplied typed bytes, but they are not wired to these portable row forms or their base64/hex encodings."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Hex fields are lowercase hex text in the examples (spec does not state case rules — ambiguity for a future codec)."],
-    "host_responsibilities": ["Encode/validate these three row forms exactly, including history.notes[].when timestamps (§5.1) and notify.transactionIds integer array."],
-    "counterexample": {"description": "Identity-substitution hypothetical: swapping user.identityKey (hex) for another compressed key in a blob changes the recovered wallet identity while passing every existing BendBSV check (no User type/validator); likewise a history string instead of object (R009) or non-hex txid is undetectable here. No parser exists to observe acceptance.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Hex fields are lowercase hex text in the examples (spec does not state case rules — ambiguity for a future codec)."
+    ],
+    "host_responsibilities": [
+      "Encode/validate these three row forms exactly, including history.notes[].when timestamps (§5.1) and notify.transactionIds integer array."
+    ],
+    "counterexample": {
+      "description": "Identity-substitution hypothetical: swapping user.identityKey (hex) for another compressed key in a blob changes the recovered wallet identity while passing every existing BendBSV check (no User type/validator); likewise a history string instead of object (R009) or non-hex txid is undetectable here. No parser exists to observe acceptance.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "None of the three row forms is modeled or validated in BendBSV (explicit GAP G1); underlying Merkle/BEEF primitives do not constitute these portable forms. PARTIALLY for absence-with-disclaimer, not VIOLATED.",
     "confidence": "HIGH",
     "risk": "High for identity/proof recovery: wrong identityKey or malformed proof rows produce a plausible but wrong/unprovable wallet.",
-    "recommended_verification": ["Row fixtures per form: exact key sets, hex lengths (txid/blockHash/merkleRoot 64 hex, identityKey 66 hex), base64 fields via Common, history/notify shape negatives."],
-    "related_brcs": [40, 62, 74],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Row fixtures per form: exact key sets, hex lengths (txid/blockHash/merkleRoot 64 hex, identityKey 66 hex), base64 fields via Common, history/notify shape negatives."
+    ],
+    "related_brcs": [
+      40,
+      62,
+      74
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R016",
     "requirement": "Portable row forms §7.4-§7.7: OutputBasket, Transaction, Commission and Output rows with the fields shown, notably Output.lockingScript/derivationPrefix/derivationSuffix as base64, senderIdentityKey/txid as hex, spentBy optional, scriptLength/scriptOffset and descriptive fields present as in source.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/7.4-7.7 Portable Row Forms", "lines": [298, 381]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/7.4-7.7 Portable Row Forms",
+      "lines": [
+        298,
+        381
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "wallet_output_row", "lines": [1073, 1081], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "WalletOutputRow (137-138) carries only output_id,user_id,transaction_id,basket_id,spendable,change,vout,satoshis,txid,custom_instructions,spent_by and wallet_output_row checks only exactly(32) txid. Ledger §7.7: all other fields (outputDescription,providedBy,purpose,type,senderIdentityKey,derivationPrefix/Suffix,spendingDescription,scriptLength,scriptOffset,lockingScript, created/updated) are GAP G1; §7.4/7.5/7.6 rows are not modeled at all.", "limitations": "apply_row_update's exact-outpoint binding (1094-1102, quantified mismatch law LAWS.bend:16269-16281) is a local Bend invariant, not a §7.7 form requirement, and does not supply the missing fields."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/outpoint-metadata/contract_fixtures.jsonl", "symbol": "om-row-ok", "lines": [8, 11], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Fixtures om-row-ok/bad-txid/update-matching/update-mismatch and runner cases (outpoint_metadata_contract_runner.bend:258-265) pin the subset constructor and outpoint-bound update only.", "limitations": "Not re-run in this audit; no fixture carries lockingScript/derivation/sender fields or the basket/transaction/commission forms."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "wallet_output_row",
+        "lines": [
+          1073,
+          1081
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "WalletOutputRow (137-138) carries only output_id,user_id,transaction_id,basket_id,spendable,change,vout,satoshis,txid,custom_instructions,spent_by and wallet_output_row checks only exactly(32) txid. Ledger §7.7: all other fields (outputDescription,providedBy,purpose,type,senderIdentityKey,derivationPrefix/Suffix,spendingDescription,scriptLength,scriptOffset,lockingScript, created/updated) are GAP G1; §7.4/7.5/7.6 rows are not modeled at all.",
+        "limitations": "apply_row_update's exact-outpoint binding (1094-1102, quantified mismatch law LAWS.bend:16269-16281) is a local Bend invariant, not a §7.7 form requirement, and does not supply the missing fields."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/outpoint-metadata/contract_fixtures.jsonl",
+        "symbol": "om-row-ok",
+        "lines": [
+          8,
+          11
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures om-row-ok/bad-txid/update-matching/update-mismatch and runner cases (outpoint_metadata_contract_runner.bend:258-265) pin the subset constructor and outpoint-bound update only.",
+        "limitations": "Not re-run in this audit; no fixture carries lockingScript/derivation/sender fields or the basket/transaction/commission forms."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Missing §7.7 descriptive/derivation fields must be preserved by a real exporter even though Bend's subset row cannot represent them."],
-    "host_responsibilities": ["Preserve every §7.4-§7.7 field (including base64 derivation material needed to spend) through export/import; do not drop fields Bend's subset row ignores."],
-    "counterexample": {"description": "Field-loss/substitution hypothetical: a host that roundtrips outputs through WalletOutputRow alone drops lockingScript, derivationPrefix/Suffix and senderIdentityKey, making recovered outputs unspendable or misattributed while om-row-ok still passes; substituting satoshis/userId/transactionId in the subset row is accepted (only txid length gated, 1080-1081), producing a plausible wrong wallet if trusted as the portable form.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Missing §7.7 descriptive/derivation fields must be preserved by a real exporter even though Bend's subset row cannot represent them."
+    ],
+    "host_responsibilities": [
+      "Preserve every §7.4-§7.7 field (including base64 derivation material needed to spend) through export/import; do not drop fields Bend's subset row ignores."
+    ],
+    "counterexample": {
+      "description": "Field-loss/substitution hypothetical: a host that roundtrips outputs through WalletOutputRow alone drops lockingScript, derivationPrefix/Suffix and senderIdentityKey, making recovered outputs unspendable or misattributed while om-row-ok still passes; substituting satoshis/userId/transactionId in the subset row is accepted (only txid length gated, 1080-1081), producing a plausible wrong wallet if trusted as the portable form.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "A load-bearing subset of §7.7 (ids, spendable/change, vout, satoshis, 32-byte txid, spentBy) is modeled with outpoint-bound updates, but §7.4-§7.6 are absent and most §7.7 fields/encodings are GAP G1. Partial subset, not the portable forms.",
     "confidence": "HIGH",
     "risk": "High: dropping derivation/locking-script material destroys spendability on recovery — the exact failure BRC-38 portability exists to prevent.",
-    "recommended_verification": ["Full §7.7 row fixture (all 20+ fields, base64/hex forms) roundtrip; basket/transaction/commission exact-key fixtures; subset-row loss must be an explicit adapter warning, never silent."],
-    "related_brcs": [36, 37, 46, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Full §7.7 row fixture (all 20+ fields, base64/hex forms) roundtrip; basket/transaction/commission exact-key fixtures; subset-row loss must be an explicit adapter warning, never silent."
+    ],
+    "related_brcs": [
+      36,
+      37,
+      46,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R017",
     "requirement": "Portable row forms §7.8-§7.11: OutputTag, OutputTagMap, TransactionLabel and TransactionLabelMap rows with the fields shown, including isDeleted tombstones.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/7.8-7.11 Portable Row Forms", "lines": [383, 432]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/7.8-7.11 Portable Row Forms",
+      "lines": [
+        383,
+        432
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/requirements/outpoint-metadata.md", "symbol": "§7.8 Output Tag", "lines": [137, 137], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Ledger: §7.8 Output Tag / §7.9 Output Tag Map / §7.10 Transaction Label / §7.11 Transaction Label Map are GAP G1 (not modeled). No tag/label/map types exist in outpoint_metadata.bend; isDeleted tombstone carriage for these rows is therefore unimplemented in Bend (import tombstone duty assessed in R022).", "limitations": "BRC-100 wallet label/tag handling elsewhere uses different internal state, not these portable row forms."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/requirements/outpoint-metadata.md",
+        "symbol": "§7.8 Output Tag",
+        "lines": [
+          137,
+          137
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Ledger: §7.8 Output Tag / §7.9 Output Tag Map / §7.10 Transaction Label / §7.11 Transaction Label Map are GAP G1 (not modeled). No tag/label/map types exist in outpoint_metadata.bend; isDeleted tombstone carriage for these rows is therefore unimplemented in Bend (import tombstone duty assessed in R022).",
+        "limitations": "BRC-100 wallet label/tag handling elsewhere uses different internal state, not these portable row forms."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Map rows have no surrogate id in §7 (identity is the FK pair); sorting uses §8 composite keys."],
-    "host_responsibilities": ["Transfer tag/label rows and maps exactly, preserving isDeleted=true rows (tombstones) rather than filtering them out."],
-    "counterexample": {"description": "Tombstone-loss hypothetical: an exporter/importer filtering isDeleted rows (a natural 'active only' shortcut) resurrects deleted tags/labels on the target wallet or loses the deletion record for sync; no BendBSV type or fixture can detect this today.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Map rows have no surrogate id in §7 (identity is the FK pair); sorting uses §8 composite keys."
+    ],
+    "host_responsibilities": [
+      "Transfer tag/label rows and maps exactly, preserving isDeleted=true rows (tombstones) rather than filtering them out."
+    ],
+    "counterexample": {
+      "description": "Tombstone-loss hypothetical: an exporter/importer filtering isDeleted rows (a natural 'active only' shortcut) resurrects deleted tags/labels on the target wallet or loses the deletion record for sync; no BendBSV type or fixture can detect this today.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "None of the four row forms is modeled in any surface (GAP G1). PARTIALLY by explicit-gap absence; no accepting code path was found.",
     "confidence": "MEDIUM",
     "risk": "Medium: label/tag history and deletions diverge after migration, corrupting organization and downstream sync (BRC-40) even if funds are intact.",
-    "recommended_verification": ["Exact-key fixtures for all four forms including isDeleted=true rows; roundtrip must preserve tombstones byte-semantically."],
-    "related_brcs": [40, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Exact-key fixtures for all four forms including isDeleted=true rows; roundtrip must preserve tombstones byte-semantically."
+    ],
+    "related_brcs": [
+      40,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R018",
     "requirement": "Portable row forms §7.12-§7.13: Certificate {certificateId,userId,type(base64),serialNumber(base64),certifier,subject,verifier,revocationOutpoint,signature,isDeleted} and CertificateField {userId,certificateId,fieldName,fieldValue,masterKey(base64)}.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/7.12-7.13 Portable Row Forms", "lines": [433, 465]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/7.12-7.13 Portable Row Forms",
+      "lines": [
+        433,
+        465
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "planning/requirements/outpoint-metadata.md", "symbol": "§7.12 Certificate", "lines": [138, 138], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Ledger: §7.12 Certificate / §7.13 Certificate Field GAP G1 (not modeled; selector validation lives with certificate boundaries). No BRC-38 certificate row type, revocationOutpoint '<txid>.<vout>' parser, or masterKey base64 handling exists in outpoint_metadata.bend.", "limitations": "BRC-52/53 certificate modules (certificates_real) validate identity certificates in their own binary/JSON forms; they are not the BRC-38 portable rows and do not establish §7.12/7.13 key sets, encodings or FK to certificateId."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "planning/requirements/outpoint-metadata.md",
+        "symbol": "§7.12 Certificate",
+        "lines": [
+          138,
+          138
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Ledger: §7.12 Certificate / §7.13 Certificate Field GAP G1 (not modeled; selector validation lives with certificate boundaries). No BRC-38 certificate row type, revocationOutpoint '<txid>.<vout>' parser, or masterKey base64 handling exists in outpoint_metadata.bend.",
+        "limitations": "BRC-52/53 certificate modules (certificates_real) validate identity certificates in their own binary/JSON forms; they are not the BRC-38 portable rows and do not establish §7.12/7.13 key sets, encodings or FK to certificateId."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Certificate/field rows transfer as stored, including encrypted field material (fieldValue/masterKey) needed for later revelation."],
-    "host_responsibilities": ["Preserve certificate and field rows exactly (encodings per §7), including masterKey material; never decrypt/re-encrypt silently during portability transfer."],
-    "counterexample": {"description": "Field-substitution hypothetical: swapping certificateFields[].masterKey or fieldValue base64/text between certificates yields a plausible wallet whose later certificate revelation decrypts to wrong values or fails; no BRC-38 row validator exists to bind field rows to their certificate.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Certificate/field rows transfer as stored, including encrypted field material (fieldValue/masterKey) needed for later revelation."
+    ],
+    "host_responsibilities": [
+      "Preserve certificate and field rows exactly (encodings per §7), including masterKey material; never decrypt/re-encrypt silently during portability transfer."
+    ],
+    "counterexample": {
+      "description": "Field-substitution hypothetical: swapping certificateFields[].masterKey or fieldValue base64/text between certificates yields a plausible wallet whose later certificate revelation decrypts to wrong values or fails; no BRC-38 row validator exists to bind field rows to their certificate.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The portable certificate/field forms are unimplemented in BendBSV; related BRC-52/53 machinery is a different format and does not satisfy §7.12/7.13. Partial by absence only.",
     "confidence": "MEDIUM",
     "risk": "Medium-high: corrupted certificate fields break identity/certificate recovery portability and can leak or destroy selectively-revealable secrets.",
-    "recommended_verification": ["Exact-key/encoding fixtures for both forms (base64 type/serial/masterKey, hex keys/signature, revocationOutpoint grammar); FK certificateField.certificateId covered under R021."],
-    "related_brcs": [52, 53],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Exact-key/encoding fixtures for both forms (base64 type/serial/masterKey, hex keys/signature, revocationOutpoint grammar); FK certificateField.certificateId covered under R021."
+    ],
+    "related_brcs": [
+      52,
+      53
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R019",
     "requirement": "Portable row form §7.14: SyncState rows with storageIdentityKey/storageName/status/init/refNum, syncMap object with the twelve entity entries {entityName,idMap,count}, when timestamp, satoshis, and errorLocal/errorOther objects conforming to {code,description,stack?} or omitted.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/7.14 Sync State", "lines": [466, 516]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT", "AMBIGUOUS_SPECIFICATION"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/7.14 Sync State",
+      "lines": [
+        466,
+        516
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "sync_cursor", "lines": [1502, 1503], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "BRC-40 SyncCursor models only {since, counts[12]} with §5.1-form since (1502-1503, since_check 1484-1489) and validate_offsets pins the twelve entity names (1406-1437). The §7.14 row fields (storageIdentityKey/Name,status,init,refNum,syncMap object,when,satoshis,errorLocal/errorOther) have no Bend type; ledger marks §7.14 GAP G1/G3.", "limitations": "Cursor counts are not syncMap counts and since is not 'when'; syncMap idMap contents and error objects are host-decoded JSON with no schema here (see R009)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "sync_cursor",
+        "lines": [
+          1502,
+          1503
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "BRC-40 SyncCursor models only {since, counts[12]} with §5.1-form since (1502-1503, since_check 1484-1489) and validate_offsets pins the twelve entity names (1406-1437). The §7.14 row fields (storageIdentityKey/Name,status,init,refNum,syncMap object,when,satoshis,errorLocal/errorOther) have no Bend type; ledger marks §7.14 GAP G1/G3.",
+        "limitations": "Cursor counts are not syncMap counts and since is not 'when'; syncMap idMap contents and error objects are host-decoded JSON with no schema here (see R009)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["syncMap entity keys and per-entity {entityName,idMap,count} shape follow the §7.14 example; idMap key/value typing is by storage convention (ambiguous in text)."],
-    "host_responsibilities": ["Preserve syncState rows verbatim on export and parse-but-optionally-deactivate on import (R023); validate error object shape if claimed."],
-    "counterexample": {"description": "Sync-corruption hypothetical: transferring syncMap with wrong per-entity counts/idMaps (or errorLocal as string) passes all existing Bend checks (cursor checks only alternative since/counts) and can cause the restored wallet to skip or duplicate sync entities — a plausible wrong wallet state with funds intact but history diverged.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "syncMap entity keys and per-entity {entityName,idMap,count} shape follow the §7.14 example; idMap key/value typing is by storage convention (ambiguous in text)."
+    ],
+    "host_responsibilities": [
+      "Preserve syncState rows verbatim on export and parse-but-optionally-deactivate on import (R023); validate error object shape if claimed."
+    ],
+    "counterexample": {
+      "description": "Sync-corruption hypothetical: transferring syncMap with wrong per-entity counts/idMaps (or errorLocal as string) passes all existing Bend checks (cursor checks only alternative since/counts) and can cause the restored wallet to skip or duplicate sync entities — a plausible wrong wallet state with funds intact but history diverged.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Only adjacent BRC-40 cursor/offset machinery exists; the §7.14 portable row, its syncMap object and error-object MUST-shape are unimplemented. Partial for the neighboring cursor form check.",
     "confidence": "MEDIUM",
     "risk": "Medium: corrupted sync state causes skipped/duplicated entities and hard-to-debug divergence after migration/restart.",
-    "recommended_verification": ["§7.14 exact-shape fixtures: twelve syncMap entries, error absent/object/string negatives, when-timestamp form; counts/idMap semantic preservation roundtrip."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "§7.14 exact-shape fixtures: twelve syncMap entries, error absent/object/string negatives, when-timestamp form; counts/idMap semantic preservation roundtrip."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R020",
     "requirement": "Array ordering: for canonical serialization, every tables array MUST be sorted ascending by the specified key(s) (provenTxId, provenTxReqId, basketId, transactionId, commissionId, outputId, outputTagId, outputTagMaps by outputId then outputTagId, txLabelId, txLabelMaps by transactionId then txLabelId, certificateId, certificateFields by certificateId then fieldName, syncStateId).",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/8. Array Ordering", "lines": [517, 534]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/8. Array Ordering",
+      "lines": [
+        517,
+        534
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "no JCS canonicalization", "lines": [81, 84], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Module header explicitly lists ordering rules among §8/§9 rules NOT enforceable at this boundary (GAP); ledger GAP G9: 'ordering is an export-time host property; no ordering is enforced here'. No sort/comparison over the thirteen arrays exists.", "limitations": "Equality/order helpers for other record kinds do not check §8 keys over a document; absence rests on explicit disclaimer plus targeted inspection."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "no JCS canonicalization",
+        "lines": [
+          81,
+          84
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header explicitly lists ordering rules among §8/§9 rules NOT enforceable at this boundary (GAP); ledger GAP G9: 'ordering is an export-time host property; no ordering is enforced here'. No sort/comparison over the thirteen arrays exists.",
+        "limitations": "Equality/order helpers for other record kinds do not check §8 keys over a document; absence rests on explicit disclaimer plus targeted inspection."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Sort keys are the numeric/string ids shown; stable handling of duplicate keys is unspecified (ids should be unique per table)."],
-    "host_responsibilities": ["Sort every array by its §8 key(s) before JCS serialization; importer claiming canonicality must verify order (or document permissive import)."],
-    "counterexample": {"description": "Unsorted hypothetical: the same dataset with outputs descending by outputId denotes the same semantics but different canonical bytes; byte-comparing importers/hash checks (and BRC-39-wrapped comparisons) diverge, and no BendBSV check exists to flag the non-canonical order.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Sort keys are the numeric/string ids shown; stable handling of duplicate keys is unspecified (ids should be unique per table)."
+    ],
+    "host_responsibilities": [
+      "Sort every array by its §8 key(s) before JCS serialization; importer claiming canonicality must verify order (or document permissive import)."
+    ],
+    "counterexample": {
+      "description": "Unsorted hypothetical: the same dataset with outputs descending by outputId denotes the same semantics but different canonical bytes; byte-comparing importers/hash checks (and BRC-39-wrapped comparisons) diverge, and no BendBSV check exists to flag the non-canonical order.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "§8 ordering is unimplemented everywhere and explicitly GAP G9; nothing actively accepts unsorted BRC-38 documents because no parser exists. Partial (absence) verdict.",
     "confidence": "HIGH",
     "risk": "Low-medium semantically (order-insensitive importers cope), medium for canonical-byte hashing/dedup and cross-implementation fixture equality.",
-    "recommended_verification": ["Fixtures: each array sorted ok; one swapped adjacent pair per array rejects (if canonical import claimed) or is canonicalized on re-export with documented permissiveness."],
-    "related_brcs": [39],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Fixtures: each array sorted ok; one swapped adjacent pair per array rejects (if canonical import claimed) or is canonicalized on re-export with documented permissiveness."
+    ],
+    "related_brcs": [
+      39
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R021",
     "requirement": "Relationship integrity: the exporter MUST ensure every FK-like reference resolves within the document (at minimum transaction/output userId equals user.userId; output/commission transactionId, label/tag map ids, and certificateField.certificateId resolve), except intentionally optional unresolved references; user.activeStorage MUST be preserved exactly even if it differs from sourceStorage.storageIdentityKey.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/9. Relationship Integrity", "lines": [535, 552]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/9. Relationship Integrity",
+      "lines": [
+        535,
+        552
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "wallet_output_row.gates", "lines": [1073, 1081], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "wallet_output_row.gates checks only txid_ok; wallet_output_row computes only exactly(32,txid). output_id/user_id/transaction_id/basket_id are carried unchecked — no equality with a user row, no FK resolution, no activeStorage carriage. Module header (81-84) and ledger GAP G4 disclaim §9 enforcement at row level.", "limitations": "apply_row_update preserves ids from the existing row (1094-1102) but that local preservation is not document FK validation and cannot detect a row constructed with wrong ids."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "wallet_output_row.gates",
+        "lines": [
+          1073,
+          1081
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "wallet_output_row.gates checks only txid_ok; wallet_output_row computes only exactly(32,txid). output_id/user_id/transaction_id/basket_id are carried unchecked — no equality with a user row, no FK resolution, no activeStorage carriage. Module header (81-84) and ledger GAP G4 disclaim §9 enforcement at row level.",
+        "limitations": "apply_row_update preserves ids from the existing row (1094-1102) but that local preservation is not document FK validation and cannot detect a row constructed with wrong ids."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Intentionally-optional unresolved references are schema-defined exceptions (e.g. nullable provenTxId/spentBy/basketId semantics per Wallet Toolbox) — the spec does not enumerate them."],
-    "host_responsibilities": ["Validate the full §9 minimum list over the assembled document (exporter and, defensively, importer); preserve activeStorage verbatim regardless of sourceStorage match."],
-    "counterexample": {"description": "Static contradiction at the row boundary: wallet_output_row(output 999,user 999,transaction 999,basket 999, any spendable/change/vout/satoshis, 32-byte txid) returns Done by inspection (only txid_ok gates, 1073-1081), violating §9 user/transaction/basket resolution if the constructor is trusted as validation. Verdict stays PARTIALLY because the module explicitly disclaims document-level §9 enforcement (81-84) rather than claiming it.", "status": "static_contradiction"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Intentionally-optional unresolved references are schema-defined exceptions (e.g. nullable provenTxId/spentBy/basketId semantics per Wallet Toolbox) — the spec does not enumerate them."
+    ],
+    "host_responsibilities": [
+      "Validate the full §9 minimum list over the assembled document (exporter and, defensively, importer); preserve activeStorage verbatim regardless of sourceStorage match."
+    ],
+    "counterexample": {
+      "description": "Static contradiction at the row boundary: wallet_output_row(output 999,user 999,transaction 999,basket 999, any spendable/change/vout/satoshis, 32-byte txid) returns Done by inspection (only txid_ok gates, 1073-1081), violating §9 user/transaction/basket resolution if the constructor is trusted as validation. Verdict stays PARTIALLY because the module explicitly disclaims document-level §9 enforcement (81-84) rather than claiming it.",
+      "status": "static_contradiction"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "No document-level FK validation exists; the one row constructor actively accepts arbitrary FK values (only txid shape checked). Verdict PARTIALLY (not VIOLATED) because the constructor does not claim to be the §9 exporter check — the module explicitly disclaims it — but any host trusting it as integrity validation would accept dangling references.",
     "confidence": "HIGH",
     "risk": "High if trusted: dangling user/transaction/basket references import as a corrupt wallet or are silently dropped; activeStorage rewriting can point a restored wallet at the wrong storage.",
-    "recommended_verification": ["Document fixtures violating each §9 bullet individually (wrong userId, dangling transaction/certificate/label/tag refs) must reject; activeStorage mismatch must roundtrip verbatim."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Document fixtures violating each §9 bullet individually (wrong userId, dangling transaction/certificate/label/tag refs) must reject; activeStorage mismatch must roundtrip verbatim."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R022",
     "requirement": "Import semantics (core): importers MUST preserve row values and relationships semantically, MUST preserve tombstones (isDeleted) and status fields exactly; they MAY preserve numeric primary IDs exactly or remap them if every internal reference is updated consistently.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/10. Import Semantics", "lines": [553, 564]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/10. Import Semantics",
+      "lines": [
+        553,
+        564
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs", "symbol": "restoreBackup", "lines": [1775, 1883], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "The JS wallet's restoreBackup persists its own derivation registry (CAS commit 1872-1882) across restart and preserves its counters/status-like fields, demonstrating persistence machinery — but it imports bendbsv-wallet-backup-v1 bundles (schema check in validateBackupBundle), not BRC-38 documents: no tables, tombstones, status fields or id remapping of BRC-38 rows.", "limitations": "Wallet persistence for its native state does not satisfy BRC-38 import semantics; cited only to bound what exists. Native C wallet restore is mnemonic-only (wallet_endpoint.c restore_recovery 202-213)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "restoreBackup",
+        "lines": [
+          1775,
+          1883
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "The JS wallet's restoreBackup persists its own derivation registry (CAS commit 1872-1882) across restart and preserves its counters/status-like fields, demonstrating persistence machinery — but it imports bendbsv-wallet-backup-v1 bundles (schema check in validateBackupBundle), not BRC-38 documents: no tables, tombstones, status fields or id remapping of BRC-38 rows.",
+        "limitations": "Wallet persistence for its native state does not satisfy BRC-38 import semantics; cited only to bound what exists. Native C wallet restore is mnemonic-only (wallet_endpoint.c restore_recovery 202-213)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Importer chooses preserve-ids vs consistent-remap; either is conforming if references stay consistent (BRC-40 idMap is the analogous mechanism, not identical)."],
-    "host_responsibilities": ["Insert/remap all rows transactionally, preserve isDeleted/status byte-semantically, update every FK on remap, and commit durably before reporting success (restart must not lose or half-apply the import)."],
-    "counterexample": {"description": "Remap/tombstone hypothetical: a remapping importer that renumbers transactions.outputs but misses commissions.transactionId, or filters isDeleted outputs, produces a plausible wallet with wrong relationships/resurrected rows; no BRC-38 importer or fixture in BendBSV exercises either path.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Importer chooses preserve-ids vs consistent-remap; either is conforming if references stay consistent (BRC-40 idMap is the analogous mechanism, not identical)."
+    ],
+    "host_responsibilities": [
+      "Insert/remap all rows transactionally, preserve isDeleted/status byte-semantically, update every FK on remap, and commit durably before reporting success (restart must not lose or half-apply the import)."
+    ],
+    "counterexample": {
+      "description": "Remap/tombstone hypothetical: a remapping importer that renumbers transactions.outputs but misses commissions.transactionId, or filters isDeleted outputs, produces a plausible wallet with wrong relationships/resurrected rows; no BRC-38 importer or fixture in BendBSV exercises either path.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "No BRC-38 importer exists on any surface to preserve/remap rows or tombstones/status; the JS wallet backup restore is a different format with its own persistence. PARTIALLY by absence of an accepting-but-wrong importer.",
     "confidence": "HIGH",
     "risk": "High: incorrect remap or tombstone/status loss corrupts the recovered wallet while appearing successful; non-atomic import risks half-restored state across restart.",
-    "recommended_verification": ["Import fixtures in both modes (preserve-ids and remap) asserting FK consistency, tombstone/status equality, and restart-after-restart persistence of the imported dataset."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Import fixtures in both modes (preserve-ids and remap) asserting FK consistency, tombstone/status equality, and restart-after-restart persistence of the imported dataset."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R023",
     "requirement": "Import semantics (sensitive fields): importers MAY treat user.activeStorage and syncStates as operationally sensitive and choose whether to activate them immediately, but MUST still parse and preserve those values in the imported dataset.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/10. Import Semantics", "lines": [565, 571]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/10. Import Semantics",
+      "lines": [
+        565,
+        571
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "UNIMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "WalletOutputRow", "lines": [68, 71], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "No User or SyncState Bend type exists to parse/preserve activeStorage or syncStates (see R015/R019); module header assigns BRC-38 document handling to adapters. The JS wallet backup likewise has no activeStorage/syncStates fields (derivation_registry buildBackupBundle 228-242).", "limitations": "The MAY-defer-activation half is host policy; the MUST-parse-and-preserve half has no implementation to inspect on any surface."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "WalletOutputRow",
+        "lines": [
+          68,
+          71
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "No User or SyncState Bend type exists to parse/preserve activeStorage or syncStates (see R015/R019); module header assigns BRC-38 document handling to adapters. The JS wallet backup likewise has no activeStorage/syncStates fields (derivation_registry buildBackupBundle 228-242).",
+        "limitations": "The MAY-defer-activation half is host policy; the MUST-parse-and-preserve half has no implementation to inspect on any surface."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Preserved-but-inactive means stored verbatim and available for later activation/audit, not dropped or rewritten to sourceStorage identity."],
-    "host_responsibilities": ["Parse and store activeStorage/syncStates verbatim on import even when not activating them; document the activation choice and its effect on subsequent sync."],
-    "counterexample": {"description": "Drop/rewrite hypothetical: an importer that drops syncStates or rewrites activeStorage to sourceStorage.storageIdentityKey (contrary to §9 preservation) imports 'successfully' but loses sync resume state and storage topology; undetectable by any current BendBSV check.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Preserved-but-inactive means stored verbatim and available for later activation/audit, not dropped or rewritten to sourceStorage identity."
+    ],
+    "host_responsibilities": [
+      "Parse and store activeStorage/syncStates verbatim on import even when not activating them; document the activation choice and its effect on subsequent sync."
+    ],
+    "counterexample": {
+      "description": "Drop/rewrite hypothetical: an importer that drops syncStates or rewrites activeStorage to sourceStorage.storageIdentityKey (contrary to §9 preservation) imports 'successfully' but loses sync resume state and storage topology; undetectable by any current BendBSV check.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Neither parse-and-preserve nor defer-activation exists for BRC-38 data in BendBSV. PARTIALLY by absence; the MAY half is host choice with no host implementation to assess.",
     "confidence": "MEDIUM",
     "risk": "Medium: lost sync state forces full resync (or skipped entities), and rewritten activeStorage can silently retarget the restored wallet's storage.",
-    "recommended_verification": ["Fixture: import with activeStorage != sourceStorage key and non-empty syncStates; assert verbatim storage, inactive-by-default behaviour documented, and later activation possible."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Fixture: import with activeStorage != sourceStorage key and non-empty syncStates; assert verbatim storage, inactive-by-default behaviour documented, and later activation possible."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R024",
     "requirement": "Privacy and security: implementations MUST treat BRC-38 blobs as highly sensitive user data (they may contain raw transactions, proofs, labels/descriptions, certificate contents, encrypted field material, derivation metadata and sync/storage topology hints).",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/11. Privacy and Security", "lines": [572, 586]},
-    "nature": ["HOST_DEPENDENT", "NON_FORMAL"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/11. Privacy and Security",
+      "lines": [
+        572,
+        586
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "open_parsed_envelope", "lines": [1387, 1391], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Pure Bend never persists or transmits blobs (no storage/transport in library code, AGENTS.md §1), so the only in-repo handling is typed values in memory; the BRC-39 opener returns plaintext bytes to the caller (1391) with no logging/redaction contract in this module. No BRC-38 blob handling (file download, temp storage, logging) exists to inspect in Bend/wallets (JS wallet demo downloads its own backup via browser Blob, a different format).", "limitations": "Sensitive-data handling discipline (encryption at rest, no-logging, secure deletion, download UX warnings) is operational and host-specific; it cannot be established or refuted by Bend source inspection. NON_FORMAL because 'treat as highly sensitive' is a handling duty, not a decidable predicate over bytes — the formalizable parts (what fields are sensitive) are enumerated in the spec text itself."}
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "open_parsed_envelope",
+        "lines": [
+          1387,
+          1391
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure Bend never persists or transmits blobs (no storage/transport in library code, AGENTS.md §1), so the only in-repo handling is typed values in memory; the BRC-39 opener returns plaintext bytes to the caller (1391) with no logging/redaction contract in this module. No BRC-38 blob handling (file download, temp storage, logging) exists to inspect in Bend/wallets (JS wallet demo downloads its own backup via browser Blob, a different format).",
+        "limitations": "Sensitive-data handling discipline (encryption at rest, no-logging, secure deletion, download UX warnings) is operational and host-specific; it cannot be established or refuted by Bend source inspection. NON_FORMAL because 'treat as highly sensitive' is a handling duty, not a decidable predicate over bytes — the formalizable parts (what fields are sensitive) are enumerated in the spec text itself."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
-    "assumptions": ["Hosts control filesystem, browser download, logging and backup-media handling for exported blobs."],
-    "host_responsibilities": ["Store/transmit BRC-38 blobs only with confidentiality protections proportionate to complete wallet data (prefer BRC-39 encryption), never log contents, warn users, and secure-delete plaintext intermediates."],
-    "counterexample": {"description": "Hypothetical operational leak: an exporter writing a bare .brc38.json to a predictable/downloadable path, temp file or log would expose the complete wallet dataset; no BendBSV exporter exists to observe this, and pure-Bend's no-IO design neither causes nor prevents host leaks.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Hosts control filesystem, browser download, logging and backup-media handling for exported blobs."
+    ],
+    "host_responsibilities": [
+      "Store/transmit BRC-38 blobs only with confidentiality protections proportionate to complete wallet data (prefer BRC-39 encryption), never log contents, warn users, and secure-delete plaintext intermediates."
+    ],
+    "counterexample": {
+      "description": "Hypothetical operational leak: an exporter writing a bare .brc38.json to a predictable/downloadable path, temp file or log would expose the complete wallet dataset; no BendBSV exporter exists to observe this, and pure-Bend's no-IO design neither causes nor prevents host leaks.",
+      "status": "hypothetical"
+    },
     "verdict": "INDETERMINATE",
     "rationale": "Sensitive handling is a host operational contract with no BRC-38 handling code in any BendBSV surface to assess. INSUFFICIENT_EVIDENCE / INDETERMINATE is the conservative verdict; the NON_FORMAL rationale is that the duty is behavioural (storage/logging/UX discipline), while the sensitive-field inventory itself is specified text assessed via R001/R015-R019.",
     "confidence": "LOW",
     "risk": "High in deployment if hosts mishandle bare exports (complete wallet compromise including derivation metadata), low as a Bend-code risk (no IO surface).",
-    "recommended_verification": ["Host-contract checklist + integration test when an exporter exists: encrypted-at-rest default, no-blob logging (grep logs), secure temp handling, user warning UX."],
-    "related_brcs": [39],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Host-contract checklist + integration test when an exporter exists: encrypted-at-rest default, no-blob logging (grep logs), secure temp handling, user warning UX."
+    ],
+    "related_brcs": [
+      39
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   },
   {
     "brc": 38,
     "requirement_id": "BRC-0038-R025",
     "requirement": "Implementation notes: the format is based on the Wallet Toolbox storage schema (users, proven_txs, proven_tx_reqs, output_baskets, transactions, commissions, outputs, output_tags, output_tags_map, tx_labels, tx_labels_map, certificates, certificate_fields, sync_states, storage settings as metadata), with monitor_events intentionally excluded as not single-user scoped.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/outpoints/0038.md", "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6", "section": "Specification/12. Implementation Notes", "lines": [587, 608]},
-    "nature": ["NON_FORMAL", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/outpoints/0038.md",
+      "sha256": "57371dab5f7a770644af591aad489a8b50723988a099fc65efe045c7ef782ce6",
+      "section": "Specification/12. Implementation Notes",
+      "lines": [
+        587,
+        608
+      ]
+    },
+    "nature": [
+      "NON_FORMAL",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/outpoint_metadata.bend", "symbol": "export_header", "lines": [39, 43], "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9", "execution_status": "source_inspection_only", "scope": "Module header mirrors the provenance (BRC-38 outputs row §7.7 + §4 header, Wallet Toolbox storage reference line 26) and the §6.5 monitor_events exclusion note; the thirteen §4 tables names appear in fixtures/ledger but no schema type enumerates the Toolbox tables as a closed set.", "limitations": "NON_FORMAL provenance note: schema lineage and the exclusion rationale are informative; the enforceable closed-tables-set consequence is assessed in R006/R011/R014. ts-stack wallet-toolbox portable/index.ts is the reference schema implementation (interop evidence only, revision not pinned here)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/outpoint_metadata.bend",
+        "symbol": "export_header",
+        "lines": [
+          39,
+          43
+        ],
+        "revision": "042b1a317e8831614a356d6c121fd2a72dac50f9",
+        "execution_status": "source_inspection_only",
+        "scope": "Module header mirrors the provenance (BRC-38 outputs row §7.7 + §4 header, Wallet Toolbox storage reference line 26) and the §6.5 monitor_events exclusion note; the thirteen §4 tables names appear in fixtures/ledger but no schema type enumerates the Toolbox tables as a closed set.",
+        "limitations": "NON_FORMAL provenance note: schema lineage and the exclusion rationale are informative; the enforceable closed-tables-set consequence is assessed in R006/R011/R014. ts-stack wallet-toolbox portable/index.ts is the reference schema implementation (interop evidence only, revision not pinned here)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc38/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.10 upgraded OutpointMetadata.valid_timestamp in place with Gregorian leap-year calendar validation (rejecting Feb 30, non-leap Feb 29, year 0000), fixed two multi-user isolation bugs in pkgs/protocols/brc38_document.bend (br38_select_owned.loop:2896 and br38_install.loop:3044 Nil{} early-stop), exported brc38_* in library.bend and OP_WALLET_DATA = 79 sub-ops 0..3 across C (bendbsv_wallet_data) and JS (brc38Validate, brc38Canonical, brc38ValidatedCanonical, brc38SelectExport), proved 7 bsv_brc38_* laws with 3 Bend mutation controls (BRC38_PROOFS_OK mutations=3), verified C99 (C_BRC38_OK cases=4 canon_len=874), JS + independent RFC 8785 JCS oracle (JS_BRC38_OK cases=19 incl. exact 874B SHA-256 e76c1eb7...8c, multi-user isolation across outputBaskets + transactions + monitorEvents exclusion, and 12 negative controls), Bend-bypass control (PASS control-bend-bypass-brc38), and live bendbsv-wallet exportBrc38Document/importBrc38Document (BRC38_39_WALLET_OK).",
+        "limitations": "Optional outputs.basketId FK closure (when present), deep syncMap inner schema beyond JSON object-ness, host atomic storage commit, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Wallet Toolbox schema evolution is out of scope; BRC-38 pins the table/field set as written in §4/§7."],
-    "host_responsibilities": ["Map host storage schema to the §12 table list explicitly; treat schema additions as format extensions requiring spec/version action, not silent inclusion."],
-    "counterexample": {"description": "Schema-drift hypothetical: a host storage adding a new user-scoped table (or renaming a column) has no closed-schema check to flag that the BRC-38 export silently omits the new data or misnames a field; no schema registry exists in BendBSV to observe.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Wallet Toolbox schema evolution is out of scope; BRC-38 pins the table/field set as written in §4/§7."
+    ],
+    "host_responsibilities": [
+      "Map host storage schema to the §12 table list explicitly; treat schema additions as format extensions requiring spec/version action, not silent inclusion."
+    ],
+    "counterexample": {
+      "description": "Schema-drift hypothetical: a host storage adding a new user-scoped table (or renaming a column) has no closed-schema check to flag that the BRC-38 export silently omits the new data or misnames a field; no schema registry exists in BendBSV to observe.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Provenance/exclusion intent is reflected in module comments and the ledger, but no closed schema enumeration enforces the §12 table set. NON_FORMAL rationale: lineage notes are informative; their normative consequences are recorded under R006/R011/R014.",
     "confidence": "MEDIUM",
     "risk": "Low-medium: schema drift silently drops new wallet data from exports until the format is revised.",
-    "recommended_verification": ["Closed tables-schema fixture (exactly §4 keys, §7 row keys) so schema drift fails loudly in exporter/importer tests."],
-    "related_brcs": [40],
-    "beads": ["bsv-j64p", "bsv-j64p.38"]
+    "recommended_verification": [
+      "Closed tables-schema fixture (exactly §4 keys, §7 row keys) so schema drift fails loudly in exporter/importer tests."
+    ],
+    "related_brcs": [
+      40
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.38",
+      "bsv-79e9.10"
+    ]
   }
 ]

@@ -1,5 +1,6 @@
 import Base
 import ./canonical_headers.bend as Canonical
+import ./spine_e_bridge.bend as SpineE
 import ../../pkgs/primitives/cursor.bend as Cursor
 import ../../pkgs/primitives/validated.bend as Validated
 import ../../pkgs/primitives/hash.bend as Hash
@@ -2427,6 +2428,17 @@ def op_spv_known(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
+def dispatch_op.spine_e(+op: U32, args: +List<+List<U32>>, b78: Bool, b79: Bool, b80: Bool) -> +List<U32>:
+  match b78 b79 b80:
+    case True{} _ _:
+      SpineE.op_vault154(args)
+    case _ True{} _:
+      SpineE.op_wallet_data(args)
+    case _ _ True{}:
+      SpineE.op_gasp76(args)
+    case _ _ _:
+      dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+
 def dispatch_op.bump(+op: U32, args: +List<+List<U32>>, b70: Bool, b77: Bool) -> +List<U32>:
   match b70 b77:
     case True{} _:
@@ -2434,7 +2446,7 @@ def dispatch_op.bump(+op: U32, args: +List<+List<U32>>, b70: Bool, b77: Bool) ->
     case _ True{}:
       op_spv_known(args)
     case _ _:
-      dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
+      dispatch_op.spine_e(op, args, U32.is_eq(op, 78), U32.is_eq(op, 79), U32.is_eq(op, 80))
 
 def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b29: Bool, b30: Bool) -> +List<U32>:
   match b27 b28 b29 b30:

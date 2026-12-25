@@ -357,3 +357,79 @@ export interface TscVerifiedResult {
 }
 
 export declare function verifyTscProof(proof: Uint8Array, options: TscVerifyOptions): ConsumerResult<{ verified: TscVerifiedResult }>;
+
+export type Vault154LifecycleStatus = 'active' | 'sunset' | 'retired';
+export declare function vault154CheckInfo(name: string, authMethods: string[]): ConsumerResult;
+export declare function vault154CheckEnroll(lifecycleStatus: Vault154LifecycleStatus, share: string): ConsumerResult;
+export declare function vault154CheckRetrieve(lifecycleStatus: Vault154LifecycleStatus, options?: { retireAtEpoch?: bigint | null; nowEpoch?: bigint }): ConsumerResult<{ allowed: true }>;
+export declare function vault154CheckDepositPlan(origins: string[], shares: string[]): ConsumerResult;
+
+export declare function brc38Validate(document: string | Uint8Array): ConsumerResult;
+export declare function brc38Canonical(document: string | Uint8Array): ConsumerResult<{ canonical: string; bytes: Uint8Array }>;
+export declare function brc38ValidatedCanonical(document: string | Uint8Array): ConsumerResult<{ canonical: string; bytes: Uint8Array }>;
+export declare function brc38SelectExport(sourceSnapshot: string | Uint8Array, userId: number | bigint): ConsumerResult<{ canonical: string; bytes: Uint8Array }>;
+
+export interface Brc39Header {
+  version: number;
+  innerFormat: number;
+  kdfType: number;
+  saltLength: number;
+  nonceLength: number;
+  parallelism: number;
+  hashLength: number;
+  iterations: number;
+  memoryKiB: number;
+  salt: Uint8Array;
+  nonce: Uint8Array;
+}
+
+export declare function brc39ParseHeader(envelopeBytes: Uint8Array): ConsumerResult<{ header: Brc39Header }>;
+export declare function brc39SealEnvelope(options: {
+  plaintext: string | Uint8Array;
+  key: Uint8Array;
+  salt: Uint8Array;
+  nonce: Uint8Array;
+  iterations?: number;
+  memoryKiB?: number;
+  parallelism?: number;
+  validateBrc38?: boolean;
+}): ConsumerResult<{ envelope: Uint8Array }>;
+export declare function brc39OpenEnvelope(envelopeBytes: Uint8Array, key: Uint8Array, options?: { validateBrc38?: boolean }): ConsumerResult<{ plaintext: Uint8Array }>;
+
+export declare function brc40ValidateOffsets(names: string[]): ConsumerResult;
+export declare function brc40AdvanceCycle(options: {
+  since?: string | null;
+  counts: number[];
+  entityEmptyStates: boolean[];
+  cycleMaxUpdated?: string | null;
+}): ConsumerResult<{ complete: boolean; counts: number[]; since: string | null }>;
+export declare function brc40IdMapAdvance(options: {
+  existingLocalId?: number | bigint | null;
+  producerId: number | bigint;
+  localId: number | bigint;
+}): ConsumerResult<{ producerId: bigint; localId: bigint }>;
+
+export declare function gaspValidateInv(options: {
+  txid: Uint8Array;
+  vout: number;
+  rawTx?: Uint8Array | null;
+  proofKind?: number;
+  proofBytes?: Uint8Array | null;
+  metadataHash?: Uint8Array | null;
+  spent?: Array<{ txid: Uint8Array; vout: number; metadataHash: Uint8Array }>;
+}): ConsumerResult;
+export declare function gaspNextStep(hasTx: boolean, metadataMatches: boolean): ConsumerResult<{ decision: 'NoAction' | 'RequestTransaction' | 'RequestMetadata' }>;
+export declare function gaspScanInv(options: {
+  txid: Uint8Array;
+  vout: number;
+  rawTx: Uint8Array;
+  proofKind: 1 | 2;
+  proofBytes: Uint8Array;
+  baseHeight?: bigint;
+  anchor?: { height: bigint; id: Uint8Array } | null;
+  headers?: Uint8Array[];
+  flags?: number;
+  scriptWork?: number;
+  minimumFee?: bigint;
+  finality?: { height: bigint; medianTimePast: bigint } | null;
+}): ConsumerResult<{ outcome: 'Accepted' }>;

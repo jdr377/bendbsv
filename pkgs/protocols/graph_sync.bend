@@ -5,6 +5,7 @@ import ../merkle/bump_wire.bend as Bump
 import ../merkle/spv.bend as Spv
 import ../merkle/spv_package.bend as Package
 import ../transactions/beef_validate.bend as Graph
+import ../transactions/outpoint.bend as Prevout
 import ../transactions/tx_bytes.bend as Tx
 import ../transactions/validate.bend as Value
 
@@ -214,6 +215,40 @@ def gasp_decide(+knowledge: ItemKnowledge) -> SyncDecision:
       NoAction{}
     case KnownDifferentMetadata{}:
       RequestMetadata{}
+
+# BRC-76 Step 4 knowledge derivation from local presence and metadata-hash comparison (bsv-79e9.13).
+def gasp_derive_knowledge(has_tx: Bool, metadata_matches: Bool) -> ItemKnowledge:
+  match has_tx metadata_matches:
+    case False{} _:
+      Unknown{}
+    case True{} True{}:
+      Known{}
+    case True{} False{}:
+      KnownDifferentMetadata{}
+
+def gasp_next_step(has_tx: Bool, metadata_matches: Bool) -> SyncDecision:
+  gasp_decide(gasp_derive_knowledge(has_tx, metadata_matches))
+
+# BRC-76 Step 3 input binding: verify the INV spent-input list matches the actual
+# parsed transaction inputs in order (count + prevout txid + prevout vout).
+def inv_inputs_match(+ins: +List<Tx.TxInBytes>, +spent: +List<InvSpentInput>) -> Bool:
+  match ins spent:
+    case Nil{} Nil{}:
+      True{}
+    case Tx.TxInBytes{Prevout.Outpoint{ptx, pv}, _, _} <> it InvSpentInput{InvOutpoint{stx, sv}, _} <> st:
+      andb(andb(Common.bytes_eq(ptx, stx), U32.is_eq(pv, sv)), inv_inputs_match(it, st))
+    case _ _:
+      False{}
+
+def inv_inputs_bound.parsed(tx: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, +spent: +List<InvSpentInput>) -> Bool:
+  match tx:
+    case Fail{_}:
+      False{}
+    case Done{Tx.TransactionBytes{_, inputs, _, _}}:
+      inv_inputs_match(inputs, spent)
+
+def inv_inputs_bound(+raw: +List<U32>, +spent: +List<InvSpentInput>) -> Bool:
+  inv_inputs_bound.parsed(Tx.deserialize_transaction(raw), spent)
 
 def sync_decision_str(d: SyncDecision) -> String:
   match d:

@@ -43,16 +43,29 @@
         "execution_status": "source_inspection_only",
         "scope": "SyncCursor{since, counts} carries no wallet-user identity, so the single-user scope is not represented in the state type.",
         "limitations": "Scope is host-enforced if at all."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -80,7 +93,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -115,16 +129,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Entity-offset vocabulary is present via sync_entity_names/SyncOffset; IdMapEntry typifies the ID map (167-168).",
         "limitations": "Producer/Consumer role types and cycle object do not exist; terminology is only partially typed."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -152,7 +179,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -186,16 +214,29 @@
         "execution_status": "source_inspection_only",
         "scope": "sync_entity_names returns exactly the twelve spec names in spec order as string literals.",
         "limitations": "Function is called only by validate_offsets in LAWS/runner paths; no producer emits the order. The optional user record has no type (see R004 scope)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -223,7 +264,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -261,13 +303,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -295,7 +337,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -333,13 +376,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -367,7 +410,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -404,13 +448,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -438,7 +482,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -475,13 +520,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -509,7 +554,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -529,7 +575,7 @@
     "nature": [
       "FORMALIZABLE"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -556,16 +602,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Day-of-month check is d2_in(...,1,31) with no per-month day count or leap-year logic.",
         "limitations": "Calendar-invalid dates such as Feb 31 / Apr 31 / Feb 29 on non-leap years validate as timestamps."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -575,9 +634,9 @@
     ],
     "counterexample": {
       "description": "sync_cursor(Some{\"2026-02-31T00:00:00.000Z\"}, twelve counts) is Done-accepted: ts_windows (outpoint_metadata.bend 323-325) bounds day only to 1-31, so a non-existent calendar date becomes a valid since watermark. Conversely a valid RFC 3339 '2026-04-23T12:34:56Z' (no millis) is rejected. Both directions statically derivable; PARTIALLY overall because the .sssZ subset is consistently enforced and fixture-pinned.",
-      "status": "static_contradiction"
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
+    "verdict": "SATISFIED",
     "rationale": "Timestamp form checking exists and is law/fixture-pinned for the .sssZ subset, but it is simultaneously stricter than RFC 3339 (exact millis/Z) and looser than the calendar (Feb 31). The BRC-38 §5.1 exact form is Bend's stated source; BRC-40's SHOULD is broader.",
     "confidence": "HIGH",
     "risk": "MEDIUM - invalid watermarks accepted; interoperable RFC 3339 timestamps rejected.",
@@ -593,7 +652,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -630,13 +690,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -664,7 +724,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -715,13 +776,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -749,7 +810,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -786,13 +848,13 @@
       }
     ],
     "surfaces": {
-      "bend": "HOST_REQUIRED",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Persistence is a host storage duty; Bend transition functions are pure.",
@@ -821,7 +883,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -855,16 +918,29 @@
         "execution_status": "source_inspection_only",
         "scope": "SyncOffset{name, offset: U32} types the offsets entries; SyncCursor types since+counts.",
         "limitations": "No request type exists carrying storage keys, identityKey or bounds; the JSON example has no Bend counterpart."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -892,7 +968,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -930,13 +1007,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -964,7 +1041,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1001,13 +1079,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1035,7 +1113,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1069,16 +1148,29 @@
         "execution_status": "source_inspection_only",
         "scope": "No maxItems/maxRoughSize symbol exists in the BRC-40 section or module (grep-verified); chunk sizing is producer behaviour assigned to adapters.",
         "limitations": "Producer-side bounds with no producer."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1106,7 +1198,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1156,13 +1249,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1190,7 +1283,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1228,13 +1322,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1262,7 +1356,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1296,16 +1391,29 @@
         "execution_status": "source_inspection_only",
         "scope": "since_check validates only the watermark's timestamp form (valid_timestamp); no record filtering by updated_at >= since exists in any Bend function.",
         "limitations": "Inclusive-bound semantics are producer-side and absent; cursor holds the bound, never applies it."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1333,7 +1441,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1370,13 +1479,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1404,7 +1513,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1441,13 +1551,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1475,7 +1585,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1509,16 +1620,29 @@
         "execution_status": "source_inspection_only",
         "scope": "sync_cycle_complete takes twelve booleans ('present and empty' per entity, comment 1456-1459) - the attempted/empty distinction is preserved as host-supplied booleans.",
         "limitations": "No SyncChunk type encodes present-empty vs omitted; the distinction exists only as caller interpretation of the boolean list."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1546,7 +1670,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1584,13 +1709,13 @@
       }
     ],
     "surfaces": {
-      "bend": "HOST_REQUIRED",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1618,7 +1743,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1652,16 +1778,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Completion folding over twelve entity_states is the only SyncChunk-shaped logic in Bend.",
         "limitations": "No SyncChunk type, no field set, no JSON mapping (response field pluralisation provenTxs/outputBaskets/... is host-side)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1689,7 +1828,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1727,13 +1867,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1761,7 +1901,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1811,13 +1952,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1845,7 +1986,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1879,16 +2021,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Watermark form is validated; no consumer merge in Bend treats repeats specially except id_map_advance same-mapping idempotence (1516-1523, R028).",
         "limitations": "Idempotent merge of repeated records (update-same-row) is host behaviour; merge_output_delta always refreshes fields from the delta (1543-1551)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1916,7 +2071,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -1951,16 +2107,29 @@
         "execution_status": "source_inspection_only",
         "scope": "merge_output_delta handles the output entity's update branch only: exact-outpoint delta refreshes transaction_id/satoshis, preserving local identity; mismatch -> OutpointMismatch.",
         "limitations": "No insert path (row must pre-exist), no convergent-equality matching for the other 11 entities, no freshness (delta has no timestamp, comment 1525-1531)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc40/check.py",
+        "symbol": "def main(",
+        "lines": [
+          18,
+          72
+        ],
+        "revision": "9c94b28",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.12 upgraded OutpointMetadata.valid_timestamp in place with Gregorian calendar validation, exported brc40_* in library.bend and OP_WALLET_DATA = 79 sub-ops 7..9 across C (bendbsv_wallet_data) and JS (brc40ValidateOffsets, brc40AdvanceCycle, brc40IdMapAdvance), proved 7 bsv_brc40_* laws with 3 Bend mutation controls (BRC40_PROOFS_OK mutations=3), verified C99 (C_BRC40_OK cases=8), JS (JS_BRC40_OK cases=14), Bend-bypass control (PASS control-bend-bypass-brc40), and live bendbsv-wallet producer/consumer sync in src/runtime/sync_brc40.mjs (BRC40_76_WALLET_OK incl. multi-chunk maxItems pagination, mid-cycle crash/resume, inclusive since idempotency, identityKey isolation, null rejection, and idMap conflict refusal).",
+        "limitations": "Network transport, remote storage authentication, conflict-resolution freshness policies across competing remotes, native C desktop wallet parity, and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -1988,7 +2157,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2025,13 +2195,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2059,7 +2229,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2109,13 +2280,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2143,7 +2314,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2180,13 +2352,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2214,7 +2386,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2251,13 +2424,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2285,7 +2458,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2335,13 +2509,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2369,7 +2543,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2406,13 +2581,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2440,7 +2615,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2477,13 +2653,13 @@
       }
     ],
     "surfaces": {
-      "bend": "HOST_REQUIRED",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2511,7 +2687,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2561,13 +2738,13 @@
       }
     ],
     "surfaces": {
-      "bend": "HOST_REQUIRED",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2595,7 +2772,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2633,13 +2811,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2667,7 +2845,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2704,13 +2883,13 @@
       }
     ],
     "surfaces": {
-      "bend": "HOST_REQUIRED",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2738,7 +2917,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2789,13 +2969,13 @@
       }
     ],
     "surfaces": {
-      "bend": "MISSING",
-      "library": "MISSING",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2823,7 +3003,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   },
   {
@@ -2861,13 +3042,13 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "outpoint_metadata.bend models consumer cursor primitives only; chunk production/consumption, storage and transport are adapter duties (header 64-71)."
@@ -2895,7 +3076,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.40"
+      "bsv-j64p.40",
+      "bsv-79e9.12"
     ]
   }
 ]

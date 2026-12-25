@@ -28,6 +28,7 @@ import ../script/binary.bend as ScriptBin
 import ../script/templates_extra.bend as TemplatesExtra
 import ./common.bend as Common
 import ./overlay_sessions.bend as Sessions
+import ./recovery.bend as Recovery
 
 type BackupLifecycleStatus is Data:
   StatusActive{}
@@ -268,6 +269,138 @@ def retrieve_response_ok(+r: RetrieveResponse) -> Bool:
   match r:
     case RetrieveResponse{share, enrolled_at}:
       andb(string_nonempty(share), string_nonempty(enrolled_at))
+
+# BRC-154 end-to-end pure decisions (bsv-79e9.9):
+#   - R007/R009: /info check honoring `role` as SHOULD (not hardened to MUST)
+#     and rejecting services whose sole authMethods are root-derived circular keys.
+#   - R008: lifecycle retrieve check honoring both `retired` and `now >= retireAt`.
+#   - R004/R012: enroll check composing `lifecycle_allows_enroll` + `Recovery.decode_backup`.
+#   - R002/R003: deposit plan check allowing empty lists, enforcing distinct origins,
+#     at most 1 share per origin, and valid BRC-140 share payloads (never raw keys/mnemonics).
+type Vault154Error is Data:
+  VaultBadInfo{}
+  VaultCircularAuth{}
+  VaultLifecycleRefused{}
+  VaultInvalidShare{}
+  VaultDuplicateOrigin{}
+  VaultShareOriginOverflow{}
+
+def brc154_is_circular_auth_method(+m: String) -> Bool:
+  or_bool(
+    or_bool(s_eq(m, "brc140-sig"), or_bool(s_eq(m, "brc140-key"), s_eq(m, "brc140-signature"))),
+    or_bool(s_eq(m, "root-sig"), or_bool(s_eq(m, "root-key"), s_eq(m, "root-signature"))))
+
+def brc154_methods_nonempty(+ms: +List<String>) -> Bool:
+  match ms:
+    case Nil{}:
+      True{}
+    case +h <> t:
+      andb(string_nonempty(h), brc154_methods_nonempty(t))
+
+def brc154_has_usable_auth(+ms: +List<String>) -> Bool:
+  match ms:
+    case Nil{}:
+      False{}
+    case +h <> t:
+      or_bool(Bool.not(brc154_is_circular_auth_method(h)), brc154_has_usable_auth(t))
+
+def brc154_info_check.go(name_ok: Bool, list_nonempty: Bool, items_ok: Bool, usable: Bool) -> Result<&2, &2, Vault154Error, Unit>:
+  match name_ok list_nonempty items_ok usable:
+    case False{} _ _ _:
+      Fail{VaultBadInfo{}}
+    case True{} False{} _ _:
+      Fail{VaultBadInfo{}}
+    case True{} True{} False{} _:
+      Fail{VaultBadInfo{}}
+    case True{} True{} True{} False{}:
+      Fail{VaultCircularAuth{}}
+    case True{} True{} True{} True{}:
+      Done{Unit{}}
+
+def brc154_list_nonempty(+xs: +List<String>) -> Bool:
+  match xs:
+    case Nil{}: False{}
+    case _ <> _: True{}
+
+def brc154_info_check(+name: String, +auth_methods: +List<String>) -> Result<&2, &2, Vault154Error, Unit>:
+  brc154_info_check.go(string_nonempty(name), brc154_list_nonempty(auth_methods), brc154_methods_nonempty(auth_methods), brc154_has_usable_auth(auth_methods))
+
+def brc154_retire_not_passed(+retire_at: Maybe<&2, U64.U64>, +now: U64.U64) -> Bool:
+  match retire_at:
+    case None{}:
+      True{}
+    case Some{t}:
+      Common.u64_lt(now, t)
+
+def brc154_lifecycle_allows_retrieve_at(+s: BackupLifecycleStatus, +retire_at: Maybe<&2, U64.U64>, +now: U64.U64) -> Bool:
+  match s:
+    case StatusRetired{}:
+      False{}
+    case StatusActive{}:
+      brc154_retire_not_passed(retire_at, now)
+    case StatusSunset{}:
+      brc154_retire_not_passed(retire_at, now)
+
+def brc154_enroll_share_res(r: Result<&2, &2, Recovery.ShareError, Recovery.Backup140>) -> Result<&2, &2, Vault154Error, Unit>:
+  match r:
+    case Done{_}:
+      Done{Unit{}}
+    case Fail{_}:
+      Fail{VaultInvalidShare{}}
+
+def brc154_enroll_check.go(allowed: Bool, +share: String) -> Result<&2, &2, Vault154Error, Unit>:
+  match allowed:
+    case False{}:
+      Fail{VaultLifecycleRefused{}}
+    case True{}:
+      brc154_enroll_share_res(Recovery.decode_backup(share))
+
+def brc154_enroll_check(+s: BackupLifecycleStatus, +share: String) -> Result<&2, &2, Vault154Error, Unit>:
+  brc154_enroll_check.go(lifecycle_allows_enroll(s), share)
+
+def brc154_str_in(+x: String, +xs: +List<String>) -> Bool:
+  match xs:
+    case Nil{}:
+      False{}
+    case +h <> t:
+      or_bool(s_eq(x, h), brc154_str_in(x, t))
+
+def brc154_origins_unique(+xs: +List<String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case +h <> t:
+      andb(string_nonempty(h), andb(Bool.not(brc154_str_in(h, t)), brc154_origins_unique(t)))
+
+def brc154_share_decoded_ok(r: Result<&2, &2, Recovery.ShareError, Recovery.Backup140>) -> Bool:
+  match r:
+    case Done{_}:
+      True{}
+    case Fail{_}:
+      False{}
+
+def brc154_shares_valid(+xs: +List<String>) -> Bool:
+  match xs:
+    case Nil{}:
+      True{}
+    case +h <> t:
+      andb(brc154_share_decoded_ok(Recovery.decode_backup(h)), brc154_shares_valid(t))
+
+def brc154_deposit_plan.go(unique_ok: Bool, fits_ok: Bool, shares_ok: Bool) -> Result<&2, &2, Vault154Error, Unit>:
+  match unique_ok fits_ok shares_ok:
+    case False{} _ _:
+      Fail{VaultDuplicateOrigin{}}
+    case True{} False{} _:
+      Fail{VaultShareOriginOverflow{}}
+    case True{} True{} False{}:
+      Fail{VaultInvalidShare{}}
+    case True{} True{} True{}:
+      Done{Unit{}}
+
+def brc154_deposit_plan_ok(+origins: +List<String>, +shares: +List<String>) -> Result<&2, &2, Vault154Error, Unit>:
+  +o_len = List.length(&2, String, origins)
+  +s_len = List.length(&2, String, shares)
+  brc154_deposit_plan.go(brc154_origins_unique(origins), le_nat(s_len, o_len), brc154_shares_valid(shares))
 
 # --------------------------------------------------------------------------
 # BRC-188: account descriptor layout, v3 marker position, core widths

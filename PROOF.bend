@@ -98,7 +98,7 @@ import ./pkgs/wallet/certificate_lifecycle.bend as CertLife
 import ./pkgs/crypto/brc42_contract.bend as Bkds
 import ./pkgs/protocols/brc29_encoding.bend as Brc29Enc
 import ./pkgs/wallet/permissions116.bend as WP116
-# ==============================================================================
+import ./pkgs/protocols/brc38_document.bend as Brc38Doc
 # This file provides the constructive mathematical proofs satisfying every law
 # declared in LAWS.bend.
 # Run `bend PROOF.bend` or `bend PROOF.bend --verdict` to verify all proofs.
@@ -13267,4 +13267,130 @@ def Laws.bsv_brc157_recorded_width_honored(width, key):
   {==}
 
 def Laws.bsv_brc157_fallback_width_boundaries():
+  {==}
+
+def Laws.bsv_brc154_info_bad_name_rejected(list_nonempty, items_ok, usable):
+  match list_nonempty items_ok usable:
+    case True{} True{} True{}: {==}
+    case True{} True{} False{}: {==}
+    case True{} False{} True{}: {==}
+    case True{} False{} False{}: {==}
+    case False{} True{} True{}: {==}
+    case False{} True{} False{}: {==}
+    case False{} False{} True{}: {==}
+    case False{} False{} False{}: {==}
+
+def Laws.bsv_brc154_info_empty_auth_rejected(name):
+  match name:
+    case SNil{}: {==}
+    case SCon{_, _}: {==}
+
+def Laws.bsv_brc154_info_circular_sole_auth_rejected():
+  {==}
+
+def Laws.bsv_brc154_enroll_sunset_rejected(share):
+  {==}
+
+def Laws.bsv_brc154_enroll_retired_rejected(share):
+  {==}
+
+def Laws.bsv_brc154_retrieve_retired_rejected(ret, now):
+  {==}
+
+def Laws.bsv_brc154_deposit_plan_duplicate_origin_rejected(fits_ok, shares_ok):
+  match fits_ok shares_ok:
+    case True{} True{}: {==}
+    case True{} False{}: {==}
+    case False{} True{}: {==}
+    case False{} False{}: {==}
+
+def Laws.bsv_brc154_deposit_plan_empty_allowed():
+  {==}
+
+def Laws.bsv_brc38_timestamp_feb30_rejected():
+  {==}
+
+def Laws.bsv_brc38_timestamp_nonleap_feb29_rejected():
+  {==}
+
+def Laws.bsv_brc38_timestamp_leap_feb29_accepted():
+  {==}
+
+def Laws.bsv_brc38_timestamp_year0000_rejected():
+  {==}
+
+def Laws.bsv_brc38_secret_key_detected():
+  {==}
+
+def Laws.bsv_brc38_import_plan_validation_error_propagates(err, doc):
+  {==}
+
+def Laws.bsv_brc38_import_plan_parse_error_rejected(err):
+  {==}
+
+def Laws.bsv_brc39_seal_header_vector1_exact():
+  {==}
+
+def Laws.bsv_brc39_seal_bad_salt_rejected(err, r_n, r_z, r_f, r_b, k_ok, pt, key, salt, nonce, sl, nl, it, mk, par):
+  {==}
+
+def Laws.bsv_brc39_seal_bounds_rejected(err, k_ok, pt, key, salt, nonce, sl, nl, it, mk, par):
+  {==}
+
+def Laws.bsv_brc39_seal_bad_key_len_rejected(pt, key, salt, nonce, sl, nl, it, mk, par):
+  {==}
+
+def Laws.bsv_brc39_seal_doc_invalid_brc38_rejected(err, pt, key, salt, nonce, it, mk, par):
+  {==}
+
+def Laws.bsv_brc39_open_doc_envelope_error_propagates(err):
+  {==}
+
+def Laws.bsv_brc39_open_doc_invalid_brc38_rejected(err, pt):
+  {==}
+
+def Laws.bsv_brc40_entity_names_count_12():
+  {==}
+
+def Laws.bsv_brc40_empty_offsets_rejected():
+  {==}
+
+def Laws.bsv_brc40_cursor_bad_calendar_since_rejected():
+  {==}
+
+def Laws.bsv_brc40_incomplete_cycle_retains_cursor(since, counts, cmax):
+  {==}
+
+def Laws.bsv_brc40_complete_none_resets_counts(since, counts):
+  {==}
+
+def Laws.bsv_brc40_id_map_same_accepted(pid, lid):
+  {==}
+
+def Laws.bsv_brc40_id_map_conflict_rejected(pid, lid):
+  {==}
+
+def Laws.bsv_brc76_next_step_missing_tx_requests_tx(meta_ok):
+  match meta_ok:
+    case True{}: {==}
+    case False{}: {==}
+
+def Laws.bsv_brc76_next_step_known_matching_no_action():
+  {==}
+
+def Laws.bsv_brc76_next_step_known_diff_meta_requests_meta():
+  {==}
+
+def Laws.bsv_brc76_scan_unbound_bump_rejected(bump, view):
+  {==}
+
+def Laws.bsv_brc76_scan_failed_package_rejected(err, id):
+  {==}
+
+def Laws.bsv_brc76_scan_txid_mismatch_rejected(proof, id, view, policy):
+  match proof:
+    case Gs.MinedBump{_}: {==}
+    case Gs.AtomicAncestry{_}: {==}
+
+def Laws.bsv_brc76_inv_inputs_bound_parse_fail_false(err, spent):
   {==}

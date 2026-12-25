@@ -77,6 +77,9 @@ const OP_TSC_VERIFY = 29;
 const OP_TX_FRAME = 30;
 const OP_BUMP = 70;
 const OP_SPV_KNOWN = 77;
+const OP_VAULT154 = 78;
+const OP_WALLET_DATA = 79;
+const OP_GASP76 = 80;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -165,6 +168,9 @@ function domainStatusAllowed(op, code) {
       || op === OP_HEADER_CHAIN_VERIFY_MAINNET_BATCH) {
     return code === 3 || code === 4 || code === 9 || code === 24 || code === 29;
   }
+  if (op === OP_VAULT154) return code === 29 || code === 37;
+  if (op === OP_WALLET_DATA) return code === 24 || code === 25 || code === 29 || code === 35;
+  if (op === OP_GASP76) return code === 9 || code === 29;
   return false;
 }
 
@@ -1289,4 +1295,318 @@ export function verifyTscProof(proof, options) {
       merkleRoot: r.payload.slice(72, 104),
     },
   };
+}
+
+/* --- Spine E Waves 2c-3b: BRC-154 (OP 78), BRC-38/39/40 (OP 79), BRC-76 (OP 80) --- */
+
+function lifecycleCode(status) {
+  if (status === 'active') return 0;
+  if (status === 'sunset') return 1;
+  if (status === 'retired') return 2;
+  return -1;
+}
+
+export function vault154CheckInfo(name, authMethods) {
+  if (typeof name !== 'string' || !Array.isArray(authMethods) || authMethods.length > 64) return failed(1);
+  const fields = [new Uint8Array([0]), utf8Enc.encode(name)];
+  for (const m of authMethods) {
+    if (typeof m !== 'string') return failed(1);
+    fields.push(utf8Enc.encode(m));
+  }
+  const r = callBridge(OP_VAULT154, fields);
+  return r.ok ? { status: 'ok' } : r.res;
+}
+
+export function vault154CheckEnroll(lifecycleStatus, share) {
+  const lc = lifecycleCode(lifecycleStatus);
+  if (lc < 0 || typeof share !== 'string') return failed(1);
+  const r = callBridge(OP_VAULT154, [new Uint8Array([1]), new Uint8Array([lc]), utf8Enc.encode(share)]);
+  return r.ok ? { status: 'ok' } : r.res;
+}
+
+export function vault154CheckRetrieve(lifecycleStatus, { retireAtEpoch = null, nowEpoch = 0n } = {}) {
+  const lc = lifecycleCode(lifecycleStatus);
+  const hasRet = retireAtEpoch !== null && retireAtEpoch !== undefined;
+  if (lc < 0 || !isU64(nowEpoch) || (hasRet && !isU64(retireAtEpoch))) return failed(1);
+  const r = callBridge(OP_VAULT154, [
+    new Uint8Array([2]),
+    new Uint8Array([lc, hasRet ? 1 : 0]),
+    u64Bytes(hasRet ? retireAtEpoch : 0n),
+    u64Bytes(nowEpoch),
+  ]);
+  return r.ok ? { status: 'ok', allowed: true } : r.res;
+}
+
+export function vault154CheckDepositPlan(origins, shares) {
+  if (!Array.isArray(origins) || !Array.isArray(shares) || origins.length > 64 || shares.length > 64) return failed(1);
+  const fields = [new Uint8Array([3]), new Uint8Array([origins.length])];
+  for (const o of origins) {
+    if (typeof o !== 'string') return failed(1);
+    fields.push(utf8Enc.encode(o));
+  }
+  for (const s of shares) {
+    if (typeof s !== 'string') return failed(1);
+    fields.push(utf8Enc.encode(s));
+  }
+  const r = callBridge(OP_VAULT154, fields);
+  return r.ok ? { status: 'ok' } : r.res;
+}
+
+export function brc38Validate(document) {
+  const bytes = typeof document === 'string' ? utf8Enc.encode(document) : document;
+  if (!isBytes(bytes)) return failed(1);
+  if (bytes.length > limits.receiptBytes) return failed(17);
+  const r = callBridge(OP_WALLET_DATA, [new Uint8Array([0]), bytes]);
+  return r.ok ? { status: 'ok' } : r.res;
+}
+
+export function brc38Canonical(document) {
+  const bytes = typeof document === 'string' ? utf8Enc.encode(document) : document;
+  if (!isBytes(bytes)) return failed(1);
+  if (bytes.length > limits.receiptBytes) return failed(17);
+  const r = callBridge(OP_WALLET_DATA, [new Uint8Array([1]), bytes]);
+  if (!r.ok) return r.res;
+  const text = decodeUtf8(r.payload);
+  return text !== null ? { status: 'ok', canonical: text, bytes: r.payload } : runtimeFailed();
+}
+
+export function brc38ValidatedCanonical(document) {
+  const bytes = typeof document === 'string' ? utf8Enc.encode(document) : document;
+  if (!isBytes(bytes)) return failed(1);
+  if (bytes.length > limits.receiptBytes) return failed(17);
+  const r = callBridge(OP_WALLET_DATA, [new Uint8Array([2]), bytes]);
+  if (!r.ok) return r.res;
+  const text = decodeUtf8(r.payload);
+  return text !== null ? { status: 'ok', canonical: text, bytes: r.payload } : runtimeFailed();
+}
+
+export function brc38SelectExport(sourceSnapshot, userId) {
+  const bytes = typeof sourceSnapshot === 'string' ? utf8Enc.encode(sourceSnapshot) : sourceSnapshot;
+  if (!isBytes(bytes)) return failed(1);
+  if (bytes.length > limits.receiptBytes) return failed(17);
+  const idBig = typeof userId === 'number' && Number.isInteger(userId) ? BigInt(userId) : userId;
+  if (typeof idBig !== 'bigint') return failed(1);
+  const neg = idBig < 0n ? 1 : 0;
+  const mag = neg ? -idBig : idBig;
+  if (!isU64(mag)) return failed(1);
+  const r = callBridge(OP_WALLET_DATA, [new Uint8Array([3]), bytes, new Uint8Array([neg]), u64Bytes(mag)]);
+  if (!r.ok) return r.res;
+  const text = decodeUtf8(r.payload);
+  return text !== null ? { status: 'ok', canonical: text, bytes: r.payload } : runtimeFailed();
+}
+
+export function brc39ParseHeader(envelopeBytes) {
+  if (!isBytes(envelopeBytes)) return failed(1);
+  if (envelopeBytes.length > limits.receiptBytes) return failed(17);
+  const r = callBridge(OP_WALLET_DATA, [new Uint8Array([4]), envelopeBytes]);
+  if (!r.ok) return r.res;
+  if (r.payload.length < 15) return runtimeFailed();
+  const saltLength = r.payload[3];
+  const nonceLength = r.payload[4];
+  if (r.payload.length !== 15 + saltLength + nonceLength) return runtimeFailed();
+  return {
+    status: 'ok',
+    header: {
+      version: r.payload[0],
+      innerFormat: r.payload[1],
+      kdfType: r.payload[2],
+      saltLength,
+      nonceLength,
+      parallelism: r.payload[5],
+      hashLength: r.payload[6],
+      iterations: readU32LE(r.payload, 7),
+      memoryKiB: readU32LE(r.payload, 11),
+      salt: r.payload.slice(15, 15 + saltLength),
+      nonce: r.payload.slice(15 + saltLength),
+    },
+  };
+}
+
+export function brc39SealEnvelope({
+  plaintext,
+  key,
+  salt,
+  nonce,
+  iterations = 7,
+  memoryKiB = 131072,
+  parallelism = 1,
+  validateBrc38 = true,
+} = {}) {
+  const pt = typeof plaintext === 'string' ? utf8Enc.encode(plaintext) : plaintext;
+  if (!isBytes(pt) || !isBytes(key) || !isBytes(salt) || !isBytes(nonce)
+      || !isU32(iterations) || !isU32(memoryKiB) || !isU8(parallelism)
+      || typeof validateBrc38 !== 'boolean') return failed(1);
+  if (pt.length > limits.receiptBytes) return failed(17);
+  const params = new Uint8Array(10);
+  const dv = new DataView(params.buffer);
+  dv.setUint32(0, iterations, true);
+  dv.setUint32(4, memoryKiB, true);
+  params[8] = parallelism;
+  params[9] = validateBrc38 ? 1 : 0;
+  const r = callBridge(OP_WALLET_DATA, [new Uint8Array([5]), pt, key, salt, nonce, params]);
+  return r.ok ? { status: 'ok', envelope: r.payload } : r.res;
+}
+
+export function brc39OpenEnvelope(envelopeBytes, key, { validateBrc38 = true } = {}) {
+  if (!isBytes(envelopeBytes) || !isBytes(key) || typeof validateBrc38 !== 'boolean') return failed(1);
+  if (envelopeBytes.length > limits.receiptBytes) return failed(17);
+  const r = callBridge(OP_WALLET_DATA, [new Uint8Array([6]), envelopeBytes, key, new Uint8Array([validateBrc38 ? 1 : 0])]);
+  return r.ok ? { status: 'ok', plaintext: r.payload } : r.res;
+}
+
+export function brc40ValidateOffsets(names) {
+  if (!Array.isArray(names) || names.length === 0 || names.length > 32) return failed(1);
+  const fields = [new Uint8Array([7])];
+  for (const n of names) {
+    if (typeof n !== 'string') return failed(1);
+    fields.push(utf8Enc.encode(n));
+  }
+  const r = callBridge(OP_WALLET_DATA, fields);
+  return r.ok ? { status: 'ok' } : r.res;
+}
+
+export function brc40AdvanceCycle({
+  since = null,
+  counts,
+  entityEmptyStates,
+  cycleMaxUpdated = null,
+} = {}) {
+  if ((since !== null && typeof since !== 'string')
+      || (cycleMaxUpdated !== null && typeof cycleMaxUpdated !== 'string')
+      || !Array.isArray(counts) || counts.length !== 12
+      || !Array.isArray(entityEmptyStates) || entityEmptyStates.length !== 12) return failed(1);
+  const countsBuf = new Uint8Array(48);
+  const dv = new DataView(countsBuf.buffer);
+  for (let i = 0; i < 12; i++) {
+    if (!isU32(counts[i])) return failed(1);
+    dv.setUint32(i * 4, counts[i], true);
+  }
+  const statesBuf = new Uint8Array(12);
+  for (let i = 0; i < 12; i++) {
+    if (typeof entityEmptyStates[i] !== 'boolean') return failed(1);
+    statesBuf[i] = entityEmptyStates[i] ? 1 : 0;
+  }
+  const r = callBridge(OP_WALLET_DATA, [
+    new Uint8Array([8]),
+    since !== null ? utf8Enc.encode(since) : new Uint8Array(0),
+    countsBuf,
+    statesBuf,
+    cycleMaxUpdated !== null ? utf8Enc.encode(cycleMaxUpdated) : new Uint8Array(0),
+  ]);
+  if (!r.ok) return r.res;
+  if (r.payload.length < 49) return runtimeFailed();
+  const complete = r.payload[0] === 1;
+  const outCounts = [];
+  for (let i = 0; i < 12; i++) outCounts.push(readU32LE(r.payload, 1 + i * 4));
+  const sinceBytes = r.payload.slice(49);
+  const outSince = sinceBytes.length === 0 ? null : decodeUtf8(sinceBytes);
+  if (sinceBytes.length > 0 && outSince === null) return runtimeFailed();
+  return { status: 'ok', complete, counts: outCounts, since: outSince };
+}
+
+export function brc40IdMapAdvance({ existingLocalId = null, producerId, localId } = {}) {
+  const hasEx = existingLocalId !== null && existingLocalId !== undefined;
+  const p = typeof producerId === 'number' ? BigInt(producerId) : producerId;
+  const l = typeof localId === 'number' ? BigInt(localId) : localId;
+  const e = hasEx ? (typeof existingLocalId === 'number' ? BigInt(existingLocalId) : existingLocalId) : 0n;
+  if (!isU64(p) || !isU64(l) || !isU64(e)) return failed(1);
+  const r = callBridge(OP_WALLET_DATA, [
+    new Uint8Array([9]),
+    new Uint8Array([hasEx ? 1 : 0]),
+    u64Bytes(e),
+    u64Bytes(p),
+    u64Bytes(l),
+  ], 16);
+  if (!r.ok) return r.res;
+  return { status: 'ok', producerId: readU64LE(r.payload, 0), localId: readU64LE(r.payload, 8) };
+}
+
+export function gaspValidateInv({
+  txid,
+  vout,
+  rawTx = null,
+  proofKind = 0,
+  proofBytes = null,
+  metadataHash = null,
+  spent = [],
+} = {}) {
+  if (!isBytes(txid) || !isU32(vout)
+      || (rawTx !== null && !isBytes(rawTx))
+      || !isU8(proofKind)
+      || (proofBytes !== null && !isBytes(proofBytes))
+      || (metadataHash !== null && !isBytes(metadataHash))
+      || !Array.isArray(spent)) return failed(1);
+  const spentBuf = new Uint8Array(spent.length * 68);
+  const dv = new DataView(spentBuf.buffer);
+  for (let i = 0; i < spent.length; i++) {
+    const item = spent[i];
+    if (!item || !isBytes(item.txid, 32) || !isU32(item.vout) || !isBytes(item.metadataHash, 32)) return failed(1);
+    spentBuf.set(item.txid, i * 68);
+    dv.setUint32(i * 68 + 32, item.vout, true);
+    spentBuf.set(item.metadataHash, i * 68 + 36);
+  }
+  const r = callBridge(OP_GASP76, [
+    new Uint8Array([0]),
+    txid,
+    u32Bytes(vout),
+    rawTx ?? new Uint8Array(0),
+    new Uint8Array([proofKind]),
+    proofBytes ?? new Uint8Array(0),
+    metadataHash ?? new Uint8Array(0),
+    spentBuf,
+  ]);
+  return r.ok ? { status: 'ok' } : r.res;
+}
+
+export function gaspNextStep(hasTx, metadataMatches) {
+  if (typeof hasTx !== 'boolean' || typeof metadataMatches !== 'boolean') return failed(1);
+  const r = callBridge(OP_GASP76, [new Uint8Array([1]), new Uint8Array([hasTx ? 1 : 0, metadataMatches ? 1 : 0])], 1);
+  if (!r.ok) return r.res;
+  const names = ['NoAction', 'RequestTransaction', 'RequestMetadata'];
+  const decision = names[r.payload[0]];
+  return decision ? { status: 'ok', decision } : runtimeFailed();
+}
+
+export function gaspScanInv({
+  txid,
+  vout,
+  rawTx,
+  proofKind,
+  proofBytes,
+  baseHeight = 0n,
+  anchor = null,
+  headers = [],
+  flags = 0,
+  scriptWork = 4096,
+  minimumFee = 0n,
+  finality = null,
+} = {}) {
+  if (!isBytes(txid, 32) || !isU32(vout) || !isBytes(rawTx)
+      || (proofKind !== 1 && proofKind !== 2) || !isBytes(proofBytes)
+      || !isU64(baseHeight)
+      || (anchor !== null && (!isU64(anchor.height) || !isBytes(anchor.id, 32)))
+      || !Array.isArray(headers) || !isU32(flags) || flags > 63
+      || !isU32(scriptWork) || !isU64(minimumFee)
+      || (finality !== null && (!isU64(finality.height) || !isU64(finality.medianTimePast)))) return failed(1);
+  for (const h of headers) if (!isBytes(h, 80)) return failed(1);
+  const meta = new Uint8Array(6);
+  meta.set([0, Number(anchor !== null), Number(finality !== null), flags]);
+  new DataView(meta.buffer).setUint16(4, scriptWork, true);
+  const r = callBridge(OP_GASP76, [
+    new Uint8Array([2]),
+    txid,
+    u32Bytes(vout),
+    rawTx,
+    new Uint8Array([proofKind]),
+    proofBytes,
+    meta,
+    u64Bytes(baseHeight),
+    u64Bytes(anchor?.height ?? 0n),
+    anchor?.id ?? new Uint8Array(32),
+    u64Bytes(minimumFee),
+    u64Bytes(finality?.height ?? 0n),
+    u64Bytes(finality?.medianTimePast ?? 0n),
+    ...headers,
+  ]);
+  return r.ok ? { status: 'ok', outcome: 'Accepted' } : r.res;
 }
