@@ -702,7 +702,7 @@ export function encodeInternalizeSpecs(specs) {
       throw new TypeError('invalid internalize output spec');
     }
     w.u32(sp.outputIndex);
-    if (sp.protocol === 'wallet-payment') {
+    if (sp.protocol === 'wallet-payment' || sp.protocol === 'wallet payment') {
       if (typeof sp.derivationPrefix !== 'string' || typeof sp.derivationSuffix !== 'string' ||
           !isBytes(sp.senderIdentityKey, 33)) {
         throw new TypeError('invalid wallet-payment remittance');
@@ -711,7 +711,7 @@ export function encodeInternalizeSpecs(specs) {
       w.blob(utf8Enc.encode(sp.derivationPrefix));
       w.blob(utf8Enc.encode(sp.derivationSuffix));
       w.blob(sp.senderIdentityKey);
-    } else if (sp.protocol === 'basket-insertion') {
+    } else if (sp.protocol === 'basket-insertion' || sp.protocol === 'basket insertion') {
       const basket = toBytes(sp.basket);
       if (!isBytes(basket)) throw new TypeError('invalid basket-insertion remittance');
       w.u8(1);

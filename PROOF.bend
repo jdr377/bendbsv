@@ -11479,7 +11479,7 @@ def Laws.bsv_plan_brc43_policy_normalized(level, peer):
 def Laws.bsv_plan_wallet_brc100_engine_draft_mismatch(st, args, view, policy, pd, perm):
   {==}
 
-def Laws.bsv_plan_wallet_brc100_engine_missing_output(head, tail, ordered):
+def Laws.bsv_plan_wallet_brc100_engine_missing_output(head, tail, specs, ordered):
   {==}
 
 def Laws.bsv_av1e_brc100_empty_create():
@@ -12946,4 +12946,31 @@ def Laws.bsv_brc116_cert_manifest_exact_set_rejects_strict_subset():
   {==}
 
 def Laws.bsv_brc116_empty_origin_denied_ledger_unchanged(kind_ok, lvl_ok, cp_ok, m, op, priv, seek, adm, sdis, grp, pact, grants, events, now, reg, ledger, wl, man):
+  {==}
+
+def Laws.bsv_brc100_invalid_request_preserves_state_no_events(diag, priv, iv, st, view, pol, fund, outs, acts, perm, req, host):
+  {==}
+
+def Laws.bsv_brc100_denied_decision_preserves_state_no_events(reason, priv, iv, st, view, pol, fund, outs, acts, perm, req, host):
+  {==}
+
+def Laws.bsv_brc100_discovery_seek_defaults_false():
+  {==}
+
+def Laws.bsv_brc100_root_linkage_unconditionally_refused(priv, iv, st, view, pol, fund, outs, acts, perm, ppriv, reply, args):
+  {==}
+
+def Laws.bsv_brc100_host_reply_absent_fails_closed_unsupported(req, st):
+  {==}
+
+def Laws.bsv_brc100_host_reply_mismatch_rejected(valid, resp, st):
+  match valid:
+    case Fail{_}: {==}
+    case Done{True{}}: {==}
+    case Done{False{}}: {==}
+
+def Laws.bsv_brc100_wire100_unknown_call_code_zero_rejected(ext, bal, bs):
+  {==}
+
+def Laws.bsv_brc100_wire100_unknown_call_code_29_rejected(ext, bal, bs):
   {==}

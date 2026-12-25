@@ -5300,8 +5300,8 @@
               "type": "law",
               "id": "bsv_plan_wallet_brc100_engine_missing_output",
               "scope": "validation",
-              "statement_sha256": "0897993ce0899bfa395ef5d4987dbc29d4d9f77181d45b9298b2defaf264ebff",
-              "statement_bytes": 337,
+              "statement_sha256": "86b106e01ce0bd06abf29819adee21a6f14708b712d523bf12872b787540fb9d",
+              "statement_bytes": 391,
               "proof_ref": "PROOF.bend:Laws.bsv_plan_wallet_brc100_engine_missing_output"
             },
             {

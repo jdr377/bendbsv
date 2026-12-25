@@ -16250,9 +16250,9 @@ law bsv_plan_wallet_brc100_engine_draft_mismatch:
 law bsv_plan_wallet_brc100_engine_missing_output:
   for head: Interface100.CreateActionOutput
   for tail: +List<Interface100.CreateActionOutput>
+  for +specs: +List<Actions100.DraftOutputSpec>
   for ordered: Bool
-  {Interface100.match_outputs(Con{head, tail}, Some{Nil{}}, ordered) == False{} : Bool}
-
+  {Interface100.match_outputs(Con{head, tail}, Some{Nil{}}, specs, ordered) == False{} : Bool}
 # BRC-100 createAction success cannot omit both a TXID and a signable transaction.
 law bsv_av1e_brc100_empty_create:
   {Interface100.create_result_shape(None{}, None{}, None{}) == False{} : Bool}
@@ -18902,3 +18902,88 @@ law bsv_brc116_empty_origin_denied_ledger_unchanged:
   for +wl: +List<Perms.WhitelistEntry>
   for +man: Maybe<&2, WP116.ManifestPermissions>
   {WP116.evaluate_brc116.s1(True{}, kind_ok, lvl_ok, cp_ok, WP116.Brc116Request{Nil{}, m, op, priv, seek, adm, sdis, grp, pact, grants, events, now, reg, ledger, wl, man}) == WP116.Brc116Outcome{WP.PermitDenied{"missing origin"}, WP116.RouteNone{}, ledger} : WP116.Brc116Outcome}
+
+# ==============================================================================
+# BRC-100 Unified Wallet Interface & Wallet Wire ABI (bsv-av1e.66)
+# Pinned ReferenceRepos/BRCs/wallet/0100.md
+# SHA-256 103d315771e1469af17681c137e0a96d4b0a2206fceb8d90044064c7ec1d39b6
+# ==============================================================================
+
+law bsv_brc100_invalid_request_preserves_state_no_events:
+  # BRC-100 Validation & Errors (0100.md:301-332). Any request failing validation returns ERR_INVALID_ARGS, preserves exact WalletState, and emits zero events.
+  for diag: Common.Diagnostic
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +pol: SpvPackage.PackagePolicy
+  for +fund: Maybe<&2, Interface100.ActionDraftContext>
+  for +outs: +List<WQ.OutputRow>
+  for +acts: +List<WQ.ActionRow>
+  for +perm: WP.WalletDecision
+  for +req: Interface100.Request
+  for host: Interface100.HostAdapter
+  {Interface100.execute_engine_with_host.validated(Fail{diag}, Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, req, host) == Interface100.engine_err(st, "ERR_INVALID_ARGS", "request failed BRC-100 interface validation") : Interface100.EngineOutcome}
+
+law bsv_brc100_denied_decision_preserves_state_no_events:
+  # BRC-100 Permission & Refusal (0100.md:333-344). Any denied permission decision returns ERR_PERMISSION_DENIED, preserves exact WalletState, and emits zero events.
+  for reason: String
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +pol: SpvPackage.PackagePolicy
+  for +fund: Maybe<&2, Interface100.ActionDraftContext>
+  for +outs: +List<WQ.OutputRow>
+  for +acts: +List<WQ.ActionRow>
+  for +perm: WP.WalletDecision
+  for req: Interface100.Request
+  for host: Interface100.HostAdapter
+  {Interface100.execute_engine_with_host.gate(WP.PermitDenied{reason}, Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, req, host) == Interface100.engine_err(st, "ERR_PERMISSION_DENIED", "wallet permission denied by policy") : Interface100.EngineOutcome}
+
+law bsv_brc100_discovery_seek_defaults_false:
+  # BRC-100 calls 21/22 (0100.md:1398,1441,2402,2443). Omitted seekPermission on discovery methods defaults to Some{False{}} (suppressing prompting).
+  {Interface100.discovery_seek(None{}) == Some{False{}} : Maybe<&2, Bool>}
+
+law bsv_brc100_root_linkage_unconditionally_refused:
+  # BRC-100 call 9 / BRC-44 boundary (0100.md:1011). Counterparty root key linkage revelation is unconditionally refused with ERR_NOT_PERMITTED and unchanged WalletState.
+  for +priv: +List<U32>
+  for +iv: +List<U32>
+  for +st: Actions100.WalletState
+  for +view: Spv.ChainView
+  for +pol: SpvPackage.PackagePolicy
+  for +fund: Maybe<&2, Interface100.ActionDraftContext>
+  for +outs: +List<WQ.OutputRow>
+  for +acts: +List<WQ.ActionRow>
+  for +perm: WP.WalletDecision
+  for +ppriv: Maybe<&2, +List<U32>>
+  for +reply: Maybe<&2, Interface100.Response>
+  for +args: Interface100.RevealCounterpartyKeyLinkageArgs
+  {Interface100.execute_engine_with_host.admit(False{}, Interface100.WalletEngineContext{priv, iv, st, view, pol, fund, outs, acts, perm}, Interface100.HostAdapter{ppriv, reply}, Interface100.ReqRevealCounterpartyKeyLinkage{args}) == Interface100.engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids counterparty root key linkage revelation because it exposes the payment namespace") : Interface100.EngineOutcome}
+
+law bsv_brc100_host_reply_absent_fails_closed_unsupported:
+  # BRC-100 host boundary (calls 17-28). Absent host adapter reply fails closed to RespUnsupported with original WalletState and zero events.
+  for req: Interface100.Request
+  for +st: Actions100.WalletState
+  {Interface100.dispatch_host_reply(req, None{}, st) == Interface100.engine_ok(st, Interface100.RespUnsupported{"method requires a wallet host adapter outside pure interface100 engine"}, Nil{}) : Interface100.EngineOutcome}
+
+law bsv_brc100_host_reply_mismatch_rejected:
+  # BRC-100 host boundary. A host reply that does not match the requested method variant is rejected with ERR_HOST_RESPONSE regardless of response validity.
+  for valid: Result<&2, &2, Common.Diagnostic, Bool>
+  for +resp: Interface100.Response
+  for +st: Actions100.WalletState
+  {Interface100.host_reply_checked(valid, False{}, resp, st) == Interface100.engine_err(st, "ERR_HOST_RESPONSE", "wallet host returned invalid or mismatched response") : Interface100.EngineOutcome}
+
+law bsv_brc100_wire100_unknown_call_code_zero_rejected:
+  # BRC-100 Wallet Wire ABI (0100.md:1574). Call code 0 is outside the 1..28 domain and fails closed with WireUnknownCallCode for any payload.
+  for ext: Bool
+  for bal: Bool
+  for +bs: +List<U32>
+  {Wire100.canonical_roundtrip_response(0, ext, bal, bs) == Fail{Wire100Base.WireUnknownCallCode{}} : Result<&2, &2, Wire100Base.WireError, Wire100.CanonicalResponseOut>}
+
+law bsv_brc100_wire100_unknown_call_code_29_rejected:
+  # BRC-100 Wallet Wire ABI (0100.md:1574). Call code 29 is outside the 1..28 domain and fails closed with WireUnknownCallCode for any payload.
+  for ext: Bool
+  for bal: Bool
+  for +bs: +List<U32>
+  {Wire100.canonical_roundtrip_response(29, ext, bal, bs) == Fail{Wire100Base.WireUnknownCallCode{}} : Result<&2, &2, Wire100Base.WireError, Wire100.CanonicalResponseOut>}

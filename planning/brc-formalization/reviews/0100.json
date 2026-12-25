@@ -57,6 +57,19 @@
         "execution_status": "source_inspection_only",
         "scope": "listOutputs encodingExtension is opt-in (legacy default) rather than silently changing layout.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -91,7 +104,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -1477,6 +1491,32 @@
         "execution_status": "source_inspection_only",
         "scope": "Extension failure() builds {status:'error',code,description} WalletErrors with length-normalized descriptions.",
         "limitations": "Wallet-repo source inspection only this audit (absolute path under E:/bendbsv-wallet at 992d7e1); no execution run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/proofs.py",
+        "symbol": "main",
+        "lines": [
+          1,
+          100
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "8 quantified bsv_brc100_* laws checked via proof_groups.py plus 4 type-correct mutation controls.",
+        "limitations": "Lean 4.34 kernel --verdict on group_154 is maintainer-owned."
       }
     ],
     "surfaces": {
@@ -1509,7 +1549,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -1570,6 +1611,32 @@
         "execution_status": "source_inspection_only",
         "scope": "Quantified: failed validation under execute_with_host preserves wallet state and spend ledger with zero events.",
         "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend proof presence spot-checked for the brc100/wire100 groups but proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/proofs.py",
+        "symbol": "main",
+        "lines": [
+          1,
+          100
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "8 quantified bsv_brc100_* laws checked via proof_groups.py plus 4 type-correct mutation controls.",
+        "limitations": "Lean 4.34 kernel --verdict on group_154 is maintainer-owned."
       }
     ],
     "surfaces": {
@@ -1602,7 +1669,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -2332,6 +2400,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Extension validates tx bytes, remittance exclusivity, basket rules, tags and the 1000-byte customInstructions cap; seekPermission=false is refused (approval always required).",
         "limitations": "Wallet-repo source inspection only this audit (absolute path under E:/bendbsv-wallet at 992d7e1); no execution run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -2370,7 +2451,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4207,6 +4289,19 @@
         "execution_status": "source_inspection_only",
         "scope": "JS consumer exposes wire request canonicalization (call code + originator length â‰¤250 checked).",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -4242,7 +4337,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4302,6 +4398,32 @@
         "execution_status": "source_inspection_only",
         "scope": "Request-body dispatch keyed by the decoded method for all 28 codes.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/proofs.py",
+        "symbol": "main",
+        "lines": [
+          1,
+          100
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "8 quantified bsv_brc100_* laws checked via proof_groups.py plus 4 type-correct mutation controls.",
+        "limitations": "Lean 4.34 kernel --verdict on group_154 is maintainer-owned."
       }
     ],
     "surfaces": {
@@ -4332,7 +4454,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4488,6 +4611,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Empty (0-length) stack trace round-trips distinctly from absent.",
         "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend proof presence spot-checked for the brc100/wire100 groups but proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -4518,7 +4654,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4669,6 +4806,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Call-3 codec (VarInt-length reference per pinned spec; ts-stack divergence noted in prior review).",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -4700,7 +4850,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4774,6 +4925,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Ext1 requires the -1 acknowledgement; missing ack fails.",
         "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend proof presence spot-checked for the brc100/wire100 groups but proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -4809,7 +4973,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4869,6 +5034,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Call-14 request codec (hmac+data order pinned).",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -4902,7 +5080,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4963,6 +5142,19 @@
         "execution_status": "source_inspection_only",
         "scope": "JS certificate bridge frame limits/selectors for C/JS certificate ops (sampled head).",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -4996,7 +5188,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -5069,6 +5262,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Trailing bytes after an empty success body are rejected.",
         "limitations": "Law statement inspected in LAWS.bend; paired PROOF.bend proof presence spot-checked for the brc100/wire100 groups but proofs were not re-run this audit, so this is not claimed as independently re-verified PROVED/KERNEL evidence."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          145
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-100 verification: 0100-check.py (28 methods), compiled interface100 (395 fixtures), C+JS Wallet Wire ABI (125 cases across calls 1..28), unmodified bendbsv-wallet afea188 (0100-client, run_all, test_brc100_outputs), normative InternalizeOutput protocol strings, and Bend-bypass controls.",
+        "limitations": "Offline verification only; live broadcast, remote discovery (calls 21-22), standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
@@ -5099,7 +5305,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {

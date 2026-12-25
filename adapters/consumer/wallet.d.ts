@@ -231,14 +231,14 @@ export interface InputSpend {
 export type InternalizeSpec =
   | {
       outputIndex: number;
-      protocol: 'wallet-payment';
+      protocol: 'wallet payment' | 'wallet-payment';
       derivationPrefix: string;
       derivationSuffix: string;
       senderIdentityKey: Uint8Array;
     }
   | {
       outputIndex: number;
-      protocol: 'basket-insertion';
+      protocol: 'basket insertion' | 'basket-insertion';
       basket: Uint8Array | string;
       customInstructions?: Uint8Array | string | null;
       tags?: Array<Uint8Array | string>;
