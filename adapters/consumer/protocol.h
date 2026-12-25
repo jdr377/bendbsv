@@ -89,7 +89,10 @@ enum {
     OP_BRC2 = 72,
     /* BRC-103 mutual authentication & certificate exchange (bsv-av1e.62):
        sub-ops 0..9 over AST1 state. */
-    OP_BRC103 = 73
+    OP_BRC103 = 73,
+    /* BRC-104 HTTP transport for BRC-103 mutual authentication (bsv-av1e.63):
+       sub-ops 0..3 over AST1 state. */
+    OP_BRC104 = 74
 };
 
 enum {
@@ -160,7 +163,8 @@ static inline int valid_wallet_op(uint8_t op) {
         || op == OP_WALLET_RECEIVE_GAP
         || op == OP_BRC3
         || op == OP_BRC2
-        || op == OP_BRC103;
+        || op == OP_BRC103
+        || op == OP_BRC104;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {
@@ -231,7 +235,7 @@ static inline int domain_status(uint8_t op, uint8_t code) {
     if (op == OP_BRC3 || op == OP_BRC2)
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_AUTH_FAILED
             || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
-    if (op == OP_BRC103)
+    if (op == OP_BRC103 || op == OP_BRC104)
         return code == BENDBSV_UNTRUSTED_ANCHOR || code == BENDBSV_MISSING_DEPENDENCY
             || code == BENDBSV_RESOURCE_LIMIT || code == BENDBSV_CRYPTO_INVALID
             || code == BENDBSV_AUTH_FAILED || code == BENDBSV_INVALID_FORMAT

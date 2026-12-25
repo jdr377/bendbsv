@@ -12860,3 +12860,29 @@ def Laws.bsv_brc103_cert_req_bad_sig_rejected(st, sess, tm, pp, mn, req):
 
 def Laws.bsv_brc103_cert_resp_unknown_revocation_rejected(cert, tid, entries, pp, pol, priv):
   {==}
+
+def Laws.bsv_brc104_nonempty_path_preserved(b, rest):
+  {==}
+
+def Laws.bsv_brc104_nonempty_opt_bytes_len_prefixed(b, t):
+  {==}
+
+def Laws.bsv_brc104_req_preimage_invalid_rejected(req):
+  match req:
+    case Auth.HttpRequestAuth{_, _, _, _, _, _}: {==}
+
+def Laws.bsv_brc104_resp_preimage_invalid_rejected(resp):
+  match resp:
+    case Auth.HttpResponseAuth{_, _, _, _}: {==}
+
+def Laws.bsv_brc104_parse_req_trailing_rejected(body, b, tail, rid, m, p, q, hs):
+  {==}
+
+def Laws.bsv_brc104_parse_resp_trailing_rejected(body, b, tail, rid, st, hs):
+  {==}
+
+def Laws.bsv_brc104_parse_resp_bad_status_rejected(rid, st, rest):
+  {==}
+
+def Laws.bsv_brc104_verify_http_req_bad_preimage_fails(e, st, tm, priv, req, ver, pp, mn, yn, sig):
+  {==}

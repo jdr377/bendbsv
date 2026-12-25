@@ -11,7 +11,7 @@
   },
   "exports": {
     "js": [".", "./consumer", "./wallet", "./capabilities.json"],
-    "c_symbol_count": 174,
+    "c_symbol_count": 176,
     "c_session_api": true,
     "c_workers": ["libexec/bendbsv-worker", "libexec/bendbsv-wallet-worker"]
   },
@@ -88,8 +88,8 @@
     "wallet": {
       "subpath": "./wallet",
       "worker": "libexec/bendbsv-wallet-worker",
-      "opcodes": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 69, 71, 72, 73],
-      "brcs": ["BRC-2", "BRC-3", "BRC-29", "BRC-43", "BRC-44", "BRC-46", "BRC-52", "BRC-67", "BRC-73", "BRC-77", "BRC-78", "BRC-95", "BRC-100", "BRC-103", "BRC-155", "BRC-207"],
+      "opcodes": [32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 69, 71, 72, 73, 74],
+      "brcs": ["BRC-2", "BRC-3", "BRC-29", "BRC-43", "BRC-44", "BRC-46", "BRC-52", "BRC-67", "BRC-73", "BRC-77", "BRC-78", "BRC-95", "BRC-100", "BRC-103", "BRC-104", "BRC-155", "BRC-207"],
       "c_symbols": [
         "bendbsv_brc43_derive",
         "bendbsv_brc3_create_signature", "bendbsv_brc3_verify_signature",
@@ -108,7 +108,7 @@
         "bendbsv_wallet_receive_decide", "bendbsv_wallet_receive_finish",
         "bendbsv_wallet_receive_prune", "bendbsv_wallet_receive_deep_resurrect",
         "bendbsv_wallet_receive_recover", "bendbsv_wallet_receive_gap",
-        "bendbsv_brc103"
+        "bendbsv_brc103", "bendbsv_brc104"
       ]
     }
   },

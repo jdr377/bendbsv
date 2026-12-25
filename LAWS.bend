@@ -18663,3 +18663,74 @@ law bsv_brc103_cert_resp_unknown_revocation_rejected:
   for +pol: AuthReal.CertificatePolicy
   for +priv: +List<U32>
   {AuthReal.verify_one_cert.trust(CertificatesReal.UnknownRevocation{}, cert, tid, entries, pp, pol, priv) == Fail{AuthReal.UnknownCertificateRevocation{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.VerifiedCertificate>}
+
+# ==============================================================================
+# BRC-104 — HTTP Transport for BRC-103 Mutual Authentication (bsv-av1e.63)
+# Pinned ReferenceRepos/BRCs/peer-to-peer/0104.md
+# SHA-256 0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f
+# ==============================================================================
+
+law bsv_brc104_nonempty_path_preserved:
+  # BRC-104 R014 (0104.md:166-167). Any non-empty request path is preserved verbatim by http_signing_path.
+  for +b: U32
+  for +rest: +List<U32>
+  {Auth.http_signing_path(b <> rest) == b <> rest : +List<U32>}
+
+law bsv_brc104_nonempty_opt_bytes_len_prefixed:
+  # BRC-104 R015/R016 (0104.md:171-186). Any present non-empty optional query or body is length-prefixed rather than -1.
+  for +b: U32
+  for +t: +List<U32>
+  {AuthReal.encode_optional_bytes(Some{b <> t}) == AuthReal.encode_len_prefixed(b <> t) : +List<U32>}
+
+law bsv_brc104_req_preimage_invalid_rejected:
+  # BRC-104 R017 (0104.md:192-201). Any invalid HTTP request frame fails preimage encoding closed with InvalidHttpFrame.
+  for +req: Auth.HttpRequestAuth
+  {AuthReal.encode_http_request_preimage.go(False{}, req) == Fail{AuthReal.InvalidHttpFrame{}} : Result<&2, &2, AuthReal.AuthRealError, +List<U32>>}
+
+law bsv_brc104_resp_preimage_invalid_rejected:
+  # BRC-104 R018 (0104.md:207-212). Any invalid HTTP response frame fails preimage encoding closed with InvalidHttpFrame.
+  for +resp: Auth.HttpResponseAuth
+  {AuthReal.encode_http_response_preimage.go(False{}, resp) == Fail{AuthReal.InvalidHttpFrame{}} : Result<&2, &2, AuthReal.AuthRealError, +List<U32>>}
+
+law bsv_brc104_parse_req_trailing_rejected:
+  # BRC-104 R017 (0104.md:192-201). Any trailing bytes after a parsed HTTP request preimage fail closed with InvalidHttpFrame.
+  for +body: Maybe<&2, +List<U32>>
+  for +b: U32
+  for +tail: +List<U32>
+  for +rid: +List<U32>
+  for +m: +List<U32>
+  for +p: +List<U32>
+  for +q: Maybe<&2, +List<U32>>
+  for +hs: +List<Auth.AuthHeader>
+  {AuthReal.parse_http_request_preimage.finish(Done{AuthReal.ParsedOptBytes{body, Cursor.Cursor{b <> tail}}}, rid, m, p, q, hs) == Fail{AuthReal.InvalidHttpFrame{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.ParsedHttpRequest>}
+
+law bsv_brc104_parse_resp_trailing_rejected:
+  # BRC-104 R018 (0104.md:207-212). Any trailing bytes after a parsed HTTP response preimage fail closed with InvalidHttpFrame.
+  for +body: Maybe<&2, +List<U32>>
+  for +b: U32
+  for +tail: +List<U32>
+  for +rid: +List<U32>
+  for +st: U32
+  for +hs: +List<Auth.AuthHeader>
+  {AuthReal.parse_http_response_preimage.finish(Done{AuthReal.ParsedOptBytes{body, Cursor.Cursor{b <> tail}}}, rid, st, hs) == Fail{AuthReal.InvalidHttpFrame{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.ParsedHttpResponse>}
+
+law bsv_brc104_parse_resp_bad_status_rejected:
+  # BRC-104 R018 (0104.md:207-212). Out-of-range HTTP status code fails response preimage parsing closed with InvalidHttpFrame.
+  for +rid: +List<U32>
+  for +st: U32
+  for +rest: Cursor.Cursor
+  {AuthReal.parse_http_response_preimage.status_ok(False{}, rid, st, rest) == Fail{AuthReal.InvalidHttpFrame{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.ParsedHttpResponse>}
+
+law bsv_brc104_verify_http_req_bad_preimage_fails:
+  # BRC-104 R017 (0104.md:192-201). HTTP request verification propagates any preimage-encoding failure before touching BRC-103 verification.
+  for e: AuthReal.AuthRealError
+  for +st: AuthReal.AuthState
+  for +tm: AuthReal.TimePolicy
+  for +priv: +List<U32>
+  for +req: Auth.HttpRequestAuth
+  for +ver: +List<U32>
+  for +pp: +List<U32>
+  for +mn: +List<U32>
+  for +yn: +List<U32>
+  for +sig: +List<U32>
+  {AuthReal.verify_http_request.pre(Fail{e}, st, tm, priv, req, ver, pp, mn, yn, sig) == Fail{e} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.AuthenticatedHttpRequest>}

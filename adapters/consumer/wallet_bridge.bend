@@ -4661,6 +4661,7 @@ def op_brc2(args: +List<+List<U32>>) -> +List<U32>:
 
 def wallet_eval(fields: +List<+List<U32>>) -> +List<U32>:
   match fields:
+    case [66, 83, 86, 74] <> args: AuthBridge.call_brc104(args)
     case [66, 83, 86, 73] <> args: AuthBridge.call_brc103(args)
     case [66, 83, 86, 72] <> args: op_brc2(args)
     case [66, 83, 86, 71] <> args: op_brc3(args)

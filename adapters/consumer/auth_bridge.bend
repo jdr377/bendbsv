@@ -3,6 +3,7 @@ import ../../pkgs/primitives/u64.bend as U64
 import ../../pkgs/primitives/cursor.bend as Cursor
 import ../../pkgs/primitives/compactsize.bend as CompactSize
 import ../../pkgs/protocols/certificates_real.bend as Cert
+import ../../pkgs/protocols/auth.bend as Auth
 import ../../pkgs/protocols/auth_real.bend as AuthReal
 
 # ==============================================================================
@@ -826,5 +827,156 @@ def call_brc103(args: +List<+List<U32>>) -> +List<U32>:
       bytes_reply(sub_recv_general(st, tm, priv, ver, peer_pub, mn, yn, payload, sig))
     case [[9], st, sn, rev]:
       bytes_reply(sub_set_rev_view(st, sn, rev))
+    case _:
+      [1]
+
+# ==============================================================================
+# BRC-104 HTTP transport bridge (OP_BRC104 = 74, bsv-av1e.63)
+# Exposes signed HTTP request/response preimage framing, verification, and
+# canonical signed-header projection over AST1 AuthState.
+# ==============================================================================
+
+type HeaderOneOut is Data:
+  HeaderOneOut{hdr: Auth.AuthHeader, rest: Cursor.Cursor}
+
+def hdr_one_val(h: HeaderOneOut) -> Auth.AuthHeader:
+  match h:
+    case HeaderOneOut{hdr, _}: hdr
+
+def hdr_one_rest(h: HeaderOneOut) -> Cursor.Cursor:
+  match h:
+    case HeaderOneOut{_, rest}: rest
+
+def rd_one_hdr.val(name: +List<U32>, ex: Cursor.CursorExact) -> Result<&2, &2, AuthReal.AuthRealError, HeaderOneOut>:
+  match ex:
+    case Cursor.CursorExact{val, rest}: Done{HeaderOneOut{Auth.AuthHeader{name, val}, rest}}
+
+def rd_one_hdr.key(ex: Cursor.CursorExact) -> Result<&2, &2, AuthReal.AuthRealError, HeaderOneOut>:
+  match ex:
+    case Cursor.CursorExact{name, rest}:
+      Result.bind(&2, &2, AuthReal.AuthRealError, Cursor.CursorExact, HeaderOneOut, rd_blob(4096, rest), ex2 => rd_one_hdr.val(name, ex2))
+
+def rd_one_hdr(cur: Cursor.Cursor) -> Result<&2, &2, AuthReal.AuthRealError, HeaderOneOut>:
+  Result.bind(&2, &2, AuthReal.AuthRealError, Cursor.CursorExact, HeaderOneOut, rd_blob(64, cur), rd_one_hdr.key)
+
+def rd_headers.loop(fuel: Nat, cur: Cursor.Cursor, acc: +List<Auth.AuthHeader>) -> Result<&2, &2, AuthReal.AuthRealError, +List<Auth.AuthHeader>>:
+  match fuel:
+    case 0n:
+      match cur:
+        case Cursor.Cursor{Nil{}}: Done{List.reverse(&2, Auth.AuthHeader, acc)}
+        case _: Fail{AuthReal.InvalidHttpFrame{}}
+    case 1n+p:
+      do Result<&2, &2, AuthReal.AuthRealError, +List<Auth.AuthHeader>>:
+        +one : HeaderOneOut <- rd_one_hdr(cur)
+        more : +List<Auth.AuthHeader> <- rd_headers.loop(p, hdr_one_rest(one), hdr_one_val(one) <> acc)
+        return more
+
+def rd_headers.go(c: Cursor.CursorU32) -> Result<&2, &2, AuthReal.AuthRealError, +List<Auth.AuthHeader>>:
+  match c:
+    case Cursor.CursorU32{count, rest}:
+      rd_headers.loop(U32.to_nat(count), rest, Nil{})
+
+def parse_headers(bs: +List<U32>) -> Result<&2, &2, AuthReal.AuthRealError, +List<Auth.AuthHeader>>:
+  match bs:
+    case Nil{}: Done{Nil{}}
+    case _: Result.bind(&2, &2, AuthReal.AuthRealError, Cursor.CursorU32, +List<Auth.AuthHeader>, rd_varint(256, Cursor.Cursor{bs}), rd_headers.go)
+
+def enc_headers.go(hs: +List<Auth.AuthHeader>) -> +List<U32>:
+  match hs:
+    case Nil{}: Nil{}
+    case Auth.AuthHeader{name, val} <> t:
+      append(framed(Auth.lowercase_bytes(name)), append(framed(val), enc_headers.go(t)))
+
+def enc_headers(+hs: +List<Auth.AuthHeader>) -> +List<U32>:
+  append(varint_nat(List.length(&2, Auth.AuthHeader, hs)), enc_headers.go(hs))
+
+def opt_from_flag(flag: +List<U32>, bs: +List<U32>) -> Result<&2, &2, AuthReal.AuthRealError, Maybe<&2, +List<U32>>>:
+  match flag:
+    case [0]: Done{None{}}
+    case [1]: Done{Some{bs}}
+    case _: Fail{AuthReal.InvalidHttpFrame{}}
+
+def parse_status_u32(bs: +List<U32>) -> Result<&2, &2, AuthReal.AuthRealError, U32>:
+  match bs:
+    case [a, b, c, d]: Done{read_u32_le(a, b, c, d)}
+    case _: Fail{AuthReal.InvalidHttpFrame{}}
+
+def enc_sign_http_req_out(out: AuthReal.SignedHttpRequest, +signed_hdrs: +List<Auth.AuthHeader>) -> +List<U32>:
+  match out:
+    case AuthReal.SignedHttpRequest{next_st, AuthReal.GeneralMsg{ver, lpub, mn, yn, _, sig}, preimage}:
+      append(framed(enc_state(next_st)), append(framed(ver), append(lpub, append(mn, append(yn, append(framed(sig), append(framed(preimage), framed(enc_headers(signed_hdrs)))))))))
+
+def enc_verify_http_req_out(out: AuthReal.AuthenticatedHttpRequest) -> +List<U32>:
+  match out:
+    case AuthReal.AuthenticatedHttpRequest{next_st, pp, Auth.HttpRequestAuth{_, _, path, _, hdrs, _}}:
+      +signed_path = Auth.http_signing_path(path)
+      +signed_hdrs = Auth.http_included_headers(hdrs, False{})
+      append(framed(enc_state(next_st)), append(pp, append(framed(signed_path), framed(enc_headers(signed_hdrs)))))
+
+def enc_sign_http_resp_out(out: AuthReal.SignedHttpResponse, +signed_hdrs: +List<Auth.AuthHeader>) -> +List<U32>:
+  match out:
+    case AuthReal.SignedHttpResponse{next_st, AuthReal.GeneralMsg{ver, lpub, mn, yn, _, sig}, preimage}:
+      append(framed(enc_state(next_st)), append(framed(ver), append(lpub, append(mn, append(yn, append(framed(sig), append(framed(preimage), framed(enc_headers(signed_hdrs)))))))))
+
+def enc_verify_http_resp_out(out: AuthReal.AuthenticatedHttpResponse) -> +List<U32>:
+  match out:
+    case AuthReal.AuthenticatedHttpResponse{next_st, pp, Auth.HttpResponseAuth{_, status, hdrs, _}}:
+      +signed_hdrs = Auth.http_included_headers(hdrs, True{})
+      append(framed(enc_state(next_st)), append(pp, append(u32_le(status), framed(enc_headers(signed_hdrs)))))
+
+def sub_sign_http_req(st_bs: +List<U32>, time_bs: +List<U32>, priv: +List<U32>, sn: +List<U32>, mn: +List<U32>, req_id: +List<U32>, method: +List<U32>, path: +List<U32>, qf: +List<U32>, qb: +List<U32>, hdrs_bs: +List<U32>, bf: +List<U32>, bb: +List<U32>) -> Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+  do Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+    st : AuthReal.AuthState <- parse_state(st_bs)
+    tm : AuthReal.TimePolicy <- parse_time(time_bs)
+    q : Maybe<&2, +List<U32>> <- opt_from_flag(qf, qb)
+    +hdrs : +List<Auth.AuthHeader> <- parse_headers(hdrs_bs)
+    b : Maybe<&2, +List<U32>> <- opt_from_flag(bf, bb)
+    req : Auth.HttpRequestAuth = Auth.HttpRequestAuth{req_id, method, path, q, hdrs, b}
+    out : AuthReal.SignedHttpRequest <- AuthReal.sign_http_request(st, tm, priv, sn, mn, req)
+    return enc_sign_http_req_out(out, Auth.http_included_headers(hdrs, False{}))
+
+def sub_verify_http_req(st_bs: +List<U32>, time_bs: +List<U32>, priv: +List<U32>, ver: +List<U32>, pp: +List<U32>, mn: +List<U32>, yn: +List<U32>, sig: +List<U32>, req_id: +List<U32>, method: +List<U32>, path: +List<U32>, qf: +List<U32>, qb: +List<U32>, hdrs_bs: +List<U32>, bf: +List<U32>, bb: +List<U32>) -> Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+  do Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+    st : AuthReal.AuthState <- parse_state(st_bs)
+    tm : AuthReal.TimePolicy <- parse_time(time_bs)
+    q : Maybe<&2, +List<U32>> <- opt_from_flag(qf, qb)
+    hdrs : +List<Auth.AuthHeader> <- parse_headers(hdrs_bs)
+    b : Maybe<&2, +List<U32>> <- opt_from_flag(bf, bb)
+    req : Auth.HttpRequestAuth = Auth.HttpRequestAuth{req_id, method, path, q, hdrs, b}
+    out : AuthReal.AuthenticatedHttpRequest <- AuthReal.verify_http_request(st, tm, priv, req, ver, pp, mn, yn, sig)
+    return enc_verify_http_req_out(out)
+
+def sub_sign_http_resp(st_bs: +List<U32>, time_bs: +List<U32>, priv: +List<U32>, sn: +List<U32>, mn: +List<U32>, req_id: +List<U32>, status_bs: +List<U32>, hdrs_bs: +List<U32>, bf: +List<U32>, bb: +List<U32>) -> Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+  do Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+    st : AuthReal.AuthState <- parse_state(st_bs)
+    tm : AuthReal.TimePolicy <- parse_time(time_bs)
+    status : U32 <- parse_status_u32(status_bs)
+    +hdrs : +List<Auth.AuthHeader> <- parse_headers(hdrs_bs)
+    b : Maybe<&2, +List<U32>> <- opt_from_flag(bf, bb)
+    resp : Auth.HttpResponseAuth = Auth.HttpResponseAuth{req_id, status, hdrs, b}
+    out : AuthReal.SignedHttpResponse <- AuthReal.sign_http_response(st, tm, priv, sn, mn, resp)
+    return enc_sign_http_resp_out(out, Auth.http_included_headers(hdrs, True{}))
+
+def sub_verify_http_resp(st_bs: +List<U32>, time_bs: +List<U32>, priv: +List<U32>, ver: +List<U32>, pp: +List<U32>, mn: +List<U32>, yn: +List<U32>, sig: +List<U32>, exp_req_id: +List<U32>, req_id: +List<U32>, status_bs: +List<U32>, hdrs_bs: +List<U32>, bf: +List<U32>, bb: +List<U32>) -> Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+  do Result<&2, &2, AuthReal.AuthRealError, +List<U32>>:
+    st : AuthReal.AuthState <- parse_state(st_bs)
+    tm : AuthReal.TimePolicy <- parse_time(time_bs)
+    status : U32 <- parse_status_u32(status_bs)
+    hdrs : +List<Auth.AuthHeader> <- parse_headers(hdrs_bs)
+    b : Maybe<&2, +List<U32>> <- opt_from_flag(bf, bb)
+    resp : Auth.HttpResponseAuth = Auth.HttpResponseAuth{req_id, status, hdrs, b}
+    out : AuthReal.AuthenticatedHttpResponse <- AuthReal.verify_http_response(st, tm, priv, exp_req_id, resp, ver, pp, mn, yn, sig)
+    return enc_verify_http_resp_out(out)
+
+def call_brc104(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case [[0], st, tm, priv, sn, mn, req_id, method, path, qf, qb, hdrs, bf, bb]:
+      bytes_reply(sub_sign_http_req(st, tm, priv, sn, mn, req_id, method, path, qf, qb, hdrs, bf, bb))
+    case [[1], st, tm, priv, ver, pp, mn, yn, sig, req_id, method, path, qf, qb, hdrs, bf, bb]:
+      bytes_reply(sub_verify_http_req(st, tm, priv, ver, pp, mn, yn, sig, req_id, method, path, qf, qb, hdrs, bf, bb))
+    case [[2], st, tm, priv, sn, mn, req_id, status_bs, hdrs, bf, bb]:
+      bytes_reply(sub_sign_http_resp(st, tm, priv, sn, mn, req_id, status_bs, hdrs, bf, bb))
+    case [[3], st, tm, priv, ver, pp, mn, yn, sig, exp_rid, req_id, status_bs, hdrs, bf, bb]:
+      bytes_reply(sub_verify_http_resp(st, tm, priv, ver, pp, mn, yn, sig, exp_rid, req_id, status_bs, hdrs, bf, bb))
     case _:
       [1]

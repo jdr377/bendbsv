@@ -4,21 +4,79 @@
     "requirement_id": "BRC-0104-R001",
     "requirement": "Prerequisite and precedence: implementers MUST implement or rely on BRC-103 handshake, message types and signature logic; BRC-103 is authoritative over BRC-104 on conflicts in handshake semantics and certificate exchange, and BRC-104 only wraps BRC-103 messages in HTTP.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "3. Relationship to BRC-103", "lines": [32, 35]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "3. Relationship to BRC-103",
+      "lines": [
+        32,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def initiate_handshake", "lines": [867, 875], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "BRC-103 client initiation creates a typed session and initialRequest with the pinned header comment that BRC text wins over SDK behaviour (lines 18-27).", "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def receive_general_message", "lines": [1383, 1386], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "General-message receipt is the BRC-103 transition (version, identity key, nonces, payload, signature) that BRC-104 HTTP verification delegates to.", "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def default_version", "lines": [301, 303], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Outgoing version is the BRC-103 example string 0.1, while receive-side version_ok (lines 362-363) accepts any 1..32 printable UTF-8 string.", "limitations": "Version acceptance set is not pinned to 0.1 in Bend; see ambiguity noted in rationale."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def initiate_handshake",
+        "lines": [
+          867,
+          875
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "BRC-103 client initiation creates a typed session and initialRequest with the pinned header comment that BRC text wins over SDK behaviour (lines 18-27).",
+        "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_general_message",
+        "lines": [
+          1383,
+          1386
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "General-message receipt is the BRC-103 transition (version, identity key, nonces, payload, signature) that BRC-104 HTTP verification delegates to.",
+        "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def default_version",
+        "lines": [
+          301,
+          303
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Outgoing version is the BRC-103 example string 0.1, while receive-side version_ok (lines 362-363) accepts any 1..32 printable UTF-8 string.",
+        "limitations": "Version acceptance set is not pinned to 0.1 in Bend; see ambiguity noted in rationale."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host implements HTTP binding for BRC-103 messages (JSON bodies, headers, status codes); Bend provides only typed BRC-103 transitions and preimage verification.",
       "Host supplies session state, clocks, entropy and persistence for handshake nonces; Bend checks nonce length and replay against supplied state only."
     ],
-    "counterexample": {"description": "Hypothetical: a peer presenting version string 9.9 (or 1.0) with a valid signature is accepted by version_ok, so version negotiation is not enforced to the BRC-103 example 0.1; signature still gates acceptance, so this is an interop ambiguity, not a static contradiction.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a peer presenting version string 9.9 (or 1.0) with a valid signature is accepted by version_ok, so version negotiation is not enforced to the BRC-103 example 0.1; signature still gates acceptance, so this is an interop ambiguity, not a static contradiction.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "AuthReal implements the BRC-103 typed state machine (initiate/receive initial, certificate request/response, send/receive general) with real ECDSA and treats pinned BRC text as normative. The HTTP wrapping required by BRC-104 does not exist in any shipped surface (see R003/R012), and version acceptance is any printable 1..32 bytes rather than a pinned string; BRC-104 examples show 1.0 while BRC-103 line 70 shows 0.1, a spec-internal conflict resolved by BRC-103 precedence in Bend's favour.",
     "confidence": "MEDIUM",
@@ -27,28 +85,81 @@
       "Record the chosen version acceptance set (0.1 only vs any printable) as a host contract and test a 1.0-version SDK peer end to end through a real HTTP adapter.",
       "If an HTTP adapter is added, retain a handshake transcript fixture driven through POST /.well-known/auth, not only typed transitions."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R002",
     "requirement": "Terminology: a BRC-103 message is initialRequest, initialResponse, certificateRequest, certificateResponse or general; non-general means the first four and general means the general message carrying a whole HTTP request/response under the authenticated session; x-bsv-auth- headers store BRC-103 parameters, x-bsv-payment optionally embeds payment data, and .well-known/auth is the canonical POST JSON path for non-general messages.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "4. Terminology & Definitions", "lines": [39, 45]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "4. Terminology & Definitions",
+      "lines": [
+        39,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "type HttpRequestAuth", "lines": [749, 753], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Typed HttpRequestAuth/HttpResponseAuth records carry request_id, method/path/query or status, headers and optional body; message-type distinction lives in AuthReal typed messages.", "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/http_payments.bend", "symbol": "x-bsv-payment-known-txids", "lines": [18, 23], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "x-bsv-payment challenge fields are modelled for BRC-105 in a separate module; that module states BRC-103/104 authentication does not run there.", "limitations": "Payment header presence is signed as an x-bsv- header when present in typed headers (R007), but no integrated 402-over-BRC-104 flow was found; source inspection only."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "type HttpRequestAuth",
+        "lines": [
+          749,
+          753
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Typed HttpRequestAuth/HttpResponseAuth records carry request_id, method/path/query or status, headers and optional body; message-type distinction lives in AuthReal typed messages.",
+        "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/http_payments.bend",
+        "symbol": "x-bsv-payment-known-txids",
+        "lines": [
+          18,
+          23
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "x-bsv-payment challenge fields are modelled for BRC-105 in a separate module; that module states BRC-103/104 authentication does not run there.",
+        "limitations": "Payment header presence is signed as an x-bsv- header when present in typed headers (R007), but no integrated 402-over-BRC-104 flow was found; source inspection only."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host maps wire message-type/JSON/header names to Bend typed values; Bend never parses x-bsv-auth-* header names, JSON messageType values, or the .well-known/auth path.",
       "Host decides when x-bsv-payment is present and supplies its exact bytes as a signed x-bsv- header value."
     ],
-    "counterexample": {"description": "Hypothetical: a host that maps any x-bsv-auth-message-type header value to a Bend transition without checking membership in the five BRC-103 types could dispatch a general payload as a certificate message; no such host mapping exists in-tree to confirm this, hence hypothetical.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a host that maps any x-bsv-auth-message-type header value to a Bend transition without checking membership in the five BRC-103 types could dispatch a general payload as a certificate message; no such host mapping exists in-tree to confirm this, hence hypothetical.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The five BRC-103 message kinds and the general/non-general split are represented as distinct Bend typed transitions, and x-bsv-payment survives signing as an ordinary x-bsv- header. But the wire names themselves (x-bsv-auth-* family, .well-known/auth, JSON messageType) appear only in comments, never as parsed/produced HTTP artefacts in Bend, adapters, or either wallet.",
     "confidence": "MEDIUM",
@@ -56,28 +167,81 @@
     "recommended_verification": [
       "When an HTTP adapter exists, add a mapping table test: each JSON messageType and each x-bsv-auth-* header name to exactly one Bend field, with unknown values rejected."
     ],
-    "related_brcs": [103, 105],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103,
+      105
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R003",
     "requirement": "Endpoint: implementations MUST define at least POST /.well-known/auth accepting a JSON BRC-103 AuthMessage of any non-general type, verify its BRC-103 signature, MAY respond with another non-general JSON message, and respond HTTP 4xx if the handshake is incomplete or invalid.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.1 HTTP Endpoints", "lines": [61, 65]},
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.1 HTTP Endpoints",
+      "lines": [
+        61,
+        65
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "No JSON parse or emit", "lines": [41, 47], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Auth module explicitly does no network and no JSON parse/emit; records are typed values and UTF-8 is a bytes-level boundary.", "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def receive_initial_request", "lines": [950, 953], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Server-side non-general processing exists only as a typed transition over InitialRequestMsg, which a host endpoint would call after JSON decoding.", "limitations": "No route, JSON codec, or HTTP status emission was found in adapters, CLI, or wallets by targeted search this audit (source_inspection_only); absence is scoped to searched trees."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "No JSON parse or emit",
+        "lines": [
+          41,
+          47
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Auth module explicitly does no network and no JSON parse/emit; records are typed values and UTF-8 is a bytes-level boundary.",
+        "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_initial_request",
+        "lines": [
+          950,
+          953
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Server-side non-general processing exists only as a typed transition over InitialRequestMsg, which a host endpoint would call after JSON decoding.",
+        "limitations": "No route, JSON codec, or HTTP status emission was found in adapters, CLI, or wallets by targeted search this audit (source_inspection_only); absence is scoped to searched trees."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host serves POST /.well-known/auth, parses the JSON AuthMessage, rejects unknown/extra fields per local policy, calls the Bend typed transitions, serializes any non-general reply as JSON, and maps failures to HTTP 4xx.",
       "Host persists AuthState returned by a successful transition atomically before treating the handshake step as consumed."
     ],
-    "counterexample": {"description": "Hypothetical host gap, by absence: no reachable surface in this repo serves /.well-known/auth, so a BRC-103 peer POSTing there receives nothing from BendBSV today; Bend typed transitions are fail-closed but unwired, hence PARTIAL/HOST_CONTRACT rather than a static contradiction in Bend logic.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical host gap, by absence: no reachable surface in this repo serves /.well-known/auth, so a BRC-103 peer POSTing there receives nothing from BendBSV today; Bend typed transitions are fail-closed but unwired, hence PARTIAL/HOST_CONTRACT rather than a static contradiction in Bend logic.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The cryptographic half (typed non-general transitions with signature, identity, nonce and certificate gates) is implemented in AuthReal. The HTTP endpoint itself - route, JSON body, 4xx on incomplete/invalid handshake - exists nowhere in Bend, the consumer adapters, the offline CLI, or either wallet (targeted searches for well-known/auth, x-bsv-auth and verify_http found no transport wiring outside Bend core and the CLI transcript lane).",
     "confidence": "MEDIUM",
@@ -86,28 +250,79 @@
       "Implement or qualify a host adapter serving POST /.well-known/auth with JSON round-trip and 4xx lane tests (invalid signature, replayed nonce, incomplete handshake).",
       "Document in host contracts that Bend alone does not define the endpoint."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R004",
     "requirement": "Other resource endpoints MAY handle general messages: the HTTP request body is the ordinary request body while signature, identityKey and other BRC-103 fields are placed in custom headers and an encoded payload.",
     "normative_strength": "MAY",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.1 HTTP Endpoints", "lines": [67, 68]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.1 HTTP Endpoints",
+      "lines": [
+        67,
+        68
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def sign_http_request", "lines": [1732, 1733], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Client general signing encodes the exact preimage and delegates to send_general_message; the resulting GeneralMsg fields are what a host places in headers.", "limitations": "Source inspection only this audit; no HTTP client/server exists in-tree to place those headers on a wire request."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_request", "lines": [1752, 1753], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Server general verification reconstructs the preimage from the presented typed request and runs receive_general_message.", "limitations": "Host must build the typed request from the actual wire request and headers; that mapping is not in Bend, adapters, or wallets."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def sign_http_request",
+        "lines": [
+          1732,
+          1733
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Client general signing encodes the exact preimage and delegates to send_general_message; the resulting GeneralMsg fields are what a host places in headers.",
+        "limitations": "Source inspection only this audit; no HTTP client/server exists in-tree to place those headers on a wire request."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_request",
+        "lines": [
+          1752,
+          1753
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Server general verification reconstructs the preimage from the presented typed request and runs receive_general_message.",
+        "limitations": "Host must build the typed request from the actual wire request and headers; that mapping is not in Bend, adapters, or wallets."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host routes general messages on ordinary paths, extracts x-bsv-auth-* headers, builds HttpRequestAuth from the actual method/path/query/headers/body, and only dispatches to the application after verify_http_request succeeds.",
       "Host ensures the wire body bytes it forwards to the application are byte-identical to the body bytes in the typed request that was verified."
     ],
-    "counterexample": {"description": "Hypothetical: a host that verifies one typed body but dispatches a re-serialized JSON body to the application would break the signed-bytes binding; Bend cannot detect this substitution, and no host dispatcher exists in-tree to exclude it.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a host that verifies one typed body but dispatches a re-serialized JSON body to the application would break the signed-bytes binding; Bend cannot detect this substitution, and no host dispatcher exists in-tree to exclude it.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "MAY-level capability is present at the typed layer (sign/verify general HTTP frames) and the offline CLI lane verifies a general request transcript from caller-supplied fields. No shipped HTTP server/client routes general messages on ordinary paths, so end-to-end MAY support is host-dependent and currently unwired.",
     "confidence": "MEDIUM",
@@ -115,30 +330,95 @@
     "recommended_verification": [
       "Host contract test: verify with body B, dispatch must receive exactly B (byte equality), including for JSON bodies parsed and re-emitted by a framework."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R005",
     "requirement": "Header conventions: x-bsv-auth-version (BRC-103 version string), x-bsv-auth-identity-key (33-byte compressed key, typically hex), x-bsv-auth-nonce and x-bsv-auth-your-nonce (32-byte ephemeral nonces), x-bsv-auth-signature (ECDSA hex), x-bsv-auth-request-id (client-generated 32-byte random ID, base64) correlating general request/response pairs, optional x-bsv-auth-message-type and optional x-bsv-auth-requested-certificates (JSON RequestedCertificateSet).",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.2 Header Conventions", "lines": [73, 79]},
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE", "AMBIGUOUS_SPECIFICATION"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.2 Header Conventions",
+      "lines": [
+        73,
+        79
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_request", "lines": [1752, 1753], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Version, peer_pub, msg_nonce, your_nonce and signature are separate typed byte-list parameters; header names and their hex/base64 encodings are not represented in Bend.", "limitations": "Source inspection only this audit; encodings are host duties, so wire-form conformance is unproven here."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def nonce_ok", "lines": [365, 366], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Nonces must be exactly 32 bytes; identity keys exactly 33 compressed bytes (lines 368-369).", "limitations": "Length/shape only; randomness and freshness of generation are host entropy duties."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "cli/verify.mjs", "symbol": "identity_key_hex", "lines": [655, 663], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "CLI auth lane expects hex-encoded identity key, nonces and signature in its JSON input, illustrating the host-side decoding Bend relies on.", "limitations": "CLI input format is not the HTTP header wire format; base64 request-id decoding is likewise a host duty with no Bend caller found."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_request",
+        "lines": [
+          1752,
+          1753
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Version, peer_pub, msg_nonce, your_nonce and signature are separate typed byte-list parameters; header names and their hex/base64 encodings are not represented in Bend.",
+        "limitations": "Source inspection only this audit; encodings are host duties, so wire-form conformance is unproven here."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def nonce_ok",
+        "lines": [
+          365,
+          366
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Nonces must be exactly 32 bytes; identity keys exactly 33 compressed bytes (lines 368-369).",
+        "limitations": "Length/shape only; randomness and freshness of generation are host entropy duties."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "cli/verify.mjs",
+        "symbol": "identity_key_hex",
+        "lines": [
+          655,
+          663
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "CLI auth lane expects hex-encoded identity key, nonces and signature in its JSON input, illustrating the host-side decoding Bend relies on.",
+        "limitations": "CLI input format is not the HTTP header wire format; base64 request-id decoding is likewise a host duty with no Bend caller found."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host encodes/decodes each header: hex for identity key and signature, the peer-agreed encoding for nonces, base64 for request-id (32 bytes after decoding), and JSON for requested-certificates when used.",
       "Host generates request-id and ephemeral nonces from fresh randomness; Bend checks only exact 32-byte length.",
       "Host must not invent x-bsv-auth-message-type header semantics; Bend has no typed handling for that header or for requested-certificates as a header."
     ],
-    "counterexample": {"description": "Hypothetical: a host that base64-decodes request-id leniently (accepting non-canonical padding or truncated values that still decode to 32 bytes the caller did not generate) weakens correlation; Bend sees only the decoded 32 bytes and cannot detect encoding laxity. No such host exists in-tree, hence hypothetical.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a host that base64-decodes request-id leniently (accepting non-canonical padding or truncated values that still decode to 32 bytes the caller did not generate) weakens correlation; Bend sees only the decoded 32 bytes and cannot detect encoding laxity. No such host exists in-tree, hence hypothetical.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "All six core parameters exist as typed Bend inputs with correct shapes (version printable, identity key 33-byte compressed, nonces/request-id exactly 32 bytes, DER signature verified cryptographically). The header wire forms themselves - names, hex/base64/JSON encodings, optional message-type and requested-certificates headers - have no Bend or adapter implementation; they are entirely host mapping, and the version example conflicts (0.1 in BRC-103 vs 1.0 examples here).",
     "confidence": "MEDIUM",
@@ -147,51 +427,209 @@
       "Publish a header mapping table (name, encoding, Bend parameter, length check) and test encode/decode round-trips against a ts-stack AuthFetch peer.",
       "Decide and document nonce header encoding explicitly, since BRC-104 text does not pin it."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R006",
     "requirement": "x-bsv-auth- headers MUST be excluded from the set of user-signed headers, because they are ephemeral parameters or carry the BRC-103 signature itself.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.2 Header Conventions", "lines": [81, 81]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.2 Header Conventions",
+      "lines": [
+        81,
+        81
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "def header_included_lower", "lines": [833, 839], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Inclusion predicate admits x-bsv- headers only when not prefixed x-bsv-auth-; authorization and client content-type are the only other inclusions.", "limitations": "Source inspection only this audit; prefix is x-bsv-auth- with trailing dash, matching the independent fixture oracle."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth-real/fixtures.jsonl", "symbol": "auth-http-req-preimage-get-empty-path", "lines": [2, 2], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "Fixture preimage excludes X-BSV-Auth-Fake and Accept while including Authorization and X-BSV-Custom.", "limitations": "Fixture located but not executed this audit; retained oracle is independent Python per fixture source."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth/contract_fixtures.jsonl", "symbol": "auth-headers-client-side", "lines": [19, 19], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "Header-selection fixture expects authorization, content-type, x-bsv-payment, x-bsv-request-id and no x-bsv-auth members.", "limitations": "Fixture located but not executed this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "def header_included_lower",
+        "lines": [
+          833,
+          839
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Inclusion predicate admits x-bsv- headers only when not prefixed x-bsv-auth-; authorization and client content-type are the only other inclusions.",
+        "limitations": "Source inspection only this audit; prefix is x-bsv-auth- with trailing dash, matching the independent fixture oracle."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-http-req-preimage-get-empty-path",
+        "lines": [
+          2,
+          2
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "Fixture preimage excludes X-BSV-Auth-Fake and Accept while including Authorization and X-BSV-Custom.",
+        "limitations": "Fixture located but not executed this audit; retained oracle is independent Python per fixture source."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth/contract_fixtures.jsonl",
+        "symbol": "auth-headers-client-side",
+        "lines": [
+          19,
+          19
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "Header-selection fixture expects authorization, content-type, x-bsv-payment, x-bsv-request-id and no x-bsv-auth members.",
+        "limitations": "Fixture located but not executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
-    "host_responsibilities": ["Host supplies the full presented header list to Bend; Bend alone decides the signed subset and excludes the auth family regardless of host-supplied values."],
-    "counterexample": {"description": "Not applicable on inspected typed path: a tampered x-bsv-auth-signature value is a verifier input compared cryptographically, and tampered excluded headers do not enter the preimage (fixture auth-http-nonwhitelisted-headers-ignored, line 15). No static bypass was found.", "status": "not_applicable"},
+    "host_responsibilities": [
+      "Host supplies the full presented header list to Bend; Bend alone decides the signed subset and excludes the auth family regardless of host-supplied values."
+    ],
+    "counterexample": {
+      "description": "Not applicable on inspected typed path: a tampered x-bsv-auth-signature value is a verifier input compared cryptographically, and tampered excluded headers do not enter the preimage (fixture auth-http-nonwhitelisted-headers-ignored, line 15). No static bypass was found.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Satisfied within the typed Bend domain: the inclusion predicate is a pure function that excludes every lowercased name with prefix x-bsv-auth-, and only the included subset is encoded into either preimage. A header literally named x-bsv-auth (no trailing dash) would be included as an x-bsv- header, consistent with the prefix reading used by the fixture oracle.",
     "confidence": "HIGH",
     "risk": "Low for the signed preimage; residual risk is hosts trusting excluded headers after verification (assessed in R022).",
-    "recommended_verification": ["Re-run auth-real HTTP preimage fixtures at this revision and retain the record to upgrade fixture evidence from TEST_PRESENT_UNCONFIRMED."],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "recommended_verification": [
+      "Re-run auth-real HTTP preimage fixtures at this revision and retain the record to upgrade fixture evidence from TEST_PRESENT_UNCONFIRMED."
+    ],
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R007",
     "requirement": "Signed whitelist: the general-message signature covers request method, request path and query string, whitelisted headers only (authorization on client and server, content-type client-only, any x-bsv- header except x-bsv-auth-...), and request body bytes; servers do not sign content-type because middleware may modify it.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.3 Signed Fields & Excluded Fields", "lines": [87, 94]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.3 Signed Fields & Excluded Fields",
+      "lines": [
+        87,
+        94
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "def header_included_lower", "lines": [833, 839], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "authorization always; content-type only when not serving; x-bsv- except x-bsv-auth-; all other names excluded.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def encode_http_request_preimage", "lines": [1455, 1464], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Request preimage encodes method, signing path, query, included headers (serving=False, so client content-type included) and body.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth-real/fixtures.jsonl", "symbol": "auth-http-resp-preimage-excludes-ct", "lines": [4, 4], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "Response preimage fixture drops Content-Type (with charset) and x-bsv-auth-sig, signing x-bsv-receipt, status and body.", "limitations": "Fixture located but not executed this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "def header_included_lower",
+        "lines": [
+          833,
+          839
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "authorization always; content-type only when not serving; x-bsv- except x-bsv-auth-; all other names excluded.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_http_request_preimage",
+        "lines": [
+          1455,
+          1464
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Request preimage encodes method, signing path, query, included headers (serving=False, so client content-type included) and body.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-http-resp-preimage-excludes-ct",
+        "lines": [
+          4,
+          4
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "Response preimage fixture drops Content-Type (with charset) and x-bsv-auth-sig, signing x-bsv-receipt, status and body.",
+        "limitations": "Fixture located but not executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
-    "host_responsibilities": ["Host presents header names/values exactly as on the wire (frameworks must not fold duplicates or trim signed values before Bend sees them) and applies the client/server role matching the encode serving flag."],
-    "counterexample": {"description": "Distinguishing cases are covered by located fixtures: altering a whitelisted x-bsv-payment value or adding server Content-Type must fail/succeed respectively per signature scope (fixtures lines 4, 14, 20); none were executed this audit, so no reproducible claim is made.", "status": "not_applicable"},
+    "host_responsibilities": [
+      "Host presents header names/values exactly as on the wire (frameworks must not fold duplicates or trim signed values before Bend sees them) and applies the client/server role matching the encode serving flag."
+    ],
+    "counterexample": {
+      "description": "Distinguishing cases are covered by located fixtures: altering a whitelisted x-bsv-payment value or adding server Content-Type must fail/succeed respectively per signature scope (fixtures lines 4, 14, 20); none were executed this audit, so no reproducible claim is made.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Satisfied within the typed domain: one shared inclusion predicate drives both request (client) and response (server) encoding, implementing the authorization/content-type-client-only/x-bsv-minus-auth whitelist and the server content-type exclusion rationale exactly. The CLI transcript lane exercises the request side only.",
     "confidence": "HIGH",
@@ -200,77 +638,265 @@
       "Retain executed records for header tamper lanes (whitelisted change fails, excluded change passes) at this revision.",
       "Differential-test header normalization against a ts-stack peer through a real HTTP stack."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R008",
     "requirement": "Excluded from the signature: non-whitelisted headers such as x-bsv-auth-*, accept, cookies and user-agent; implementers must not rely on excluded headers being authenticated.",
     "normative_strength": "MUST_NOT",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.3 Signed Fields & Excluded Fields", "lines": [96, 98]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.3 Signed Fields & Excluded Fields",
+      "lines": [
+        96,
+        98
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def encode_http_headers", "lines": [1433, 1435], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Only Auth.http_included_headers output is counted and encoded; the full presented list never enters the preimage.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth-real/fixtures.jsonl", "symbol": "auth-http-nonwhitelisted-headers-ignored", "lines": [15, 15], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "Injecting Accept and X-BSV-Auth-Extra in transit does not invalidate the client signature.", "limitations": "Fixture located but not executed this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_http_headers",
+        "lines": [
+          1433,
+          1435
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Only Auth.http_included_headers output is counted and encoded; the full presented list never enters the preimage.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-http-nonwhitelisted-headers-ignored",
+        "lines": [
+          15,
+          15
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "Injecting Accept and X-BSV-Auth-Extra in transit does not invalidate the client signature.",
+        "limitations": "Fixture located but not executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
-    "host_responsibilities": ["Host must treat every excluded header presented alongside a verified frame as unauthenticated attacker-controlled data (see R022)."],
-    "counterexample": {"description": "Not applicable inside Bend: excluded-header tampering cannot change the reconstructed preimage by construction (encode_http_headers encodes only the included subset). The residual host-trust risk is assessed separately in R022.", "status": "not_applicable"},
+    "host_responsibilities": [
+      "Host must treat every excluded header presented alongside a verified frame as unauthenticated attacker-controlled data (see R022)."
+    ],
+    "counterexample": {
+      "description": "Not applicable inside Bend: excluded-header tampering cannot change the reconstructed preimage by construction (encode_http_headers encodes only the included subset). The residual host-trust risk is assessed separately in R022.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Satisfied for the signature itself: excluded names (accept, cookie, user-agent, x-bsv-auth-*, any non-whitelisted name) are filtered before counting/encoding in both directions. Duplicate presented names are rejected outright by headers_no_dupes in the encoders, which is stricter than the text but fail-closed.",
     "confidence": "HIGH",
     "risk": "Low in Bend; see R022 for host-side trust in the returned full header list.",
-    "recommended_verification": ["Keep the injected-excluded-header fixture in the executed gate; add a cookie/user-agent variant."],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "recommended_verification": [
+      "Keep the injected-excluded-header fixture in the executed gate; add a cookie/user-agent variant."
+    ],
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R009",
     "requirement": "Included headers are ordered lexicographically by lowercase header name so client and server preimages match.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.3 Signed Fields & Excluded Fields", "lines": [105, 105]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.3 Signed Fields & Excluded Fields",
+      "lines": [
+        105,
+        105
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "def http_included_headers", "lines": [938, 940], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Signed subset is collected case-insensitively then insertion-sorted (sort_headers, lines 918-920) before encoding.", "limitations": "Source inspection only this audit; sort correctness for arbitrary inputs rests on located fixtures/laws, not a re-run proof claim here."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def encode_http_headers.loop", "lines": [1424, 1431], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Each encoded name is lowercased before its length-prefixed key and value are appended.", "limitations": "Text says order by lowercase name; Bend also lowercases the encoded key bytes, matching the SDK-style oracle fixtures."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "def http_included_headers",
+        "lines": [
+          938,
+          940
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Signed subset is collected case-insensitively then insertion-sorted (sort_headers, lines 918-920) before encoding.",
+        "limitations": "Source inspection only this audit; sort correctness for arbitrary inputs rests on located fixtures/laws, not a re-run proof claim here."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_http_headers.loop",
+        "lines": [
+          1424,
+          1431
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Each encoded name is lowercased before its length-prefixed key and value are appended.",
+        "limitations": "Text says order by lowercase name; Bend also lowercases the encoded key bytes, matching the SDK-style oracle fixtures."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
-    "host_responsibilities": ["Host may present headers in any order and case; Bend canonicalizes order and name case inside the preimage."],
-    "counterexample": {"description": "Not applicable on inspected path: presentation order cannot affect the preimage because http_included_headers sorts; duplicate lowercase names are rejected by headers_no_dupes rather than ordered ambiguously.", "status": "not_applicable"},
+    "host_responsibilities": [
+      "Host may present headers in any order and case; Bend canonicalizes order and name case inside the preimage."
+    ],
+    "counterexample": {
+      "description": "Not applicable on inspected path: presentation order cannot affect the preimage because http_included_headers sorts; duplicate lowercase names are rejected by headers_no_dupes rather than ordered ambiguously.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Satisfied within the typed domain: inclusion is case-insensitive, the subset is sorted by lowercased name, encoded keys are the lowercased names, and duplicates after lowercasing are rejected fail-closed. Fixture auth-http-req-preimage-post-query-body (line 3 of auth-real fixtures) pins content-type before x-bsv-payment regardless of presentation order.",
     "confidence": "MEDIUM",
     "risk": "Low: the only interpretation risk is whether peers sign original-case key bytes; Bend and the located Python oracle both sign lowercase keys, consistent with HTTP header normalization.",
-    "recommended_verification": ["Add a shuffled/case-varied header presentation fixture and retain its executed record."],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "recommended_verification": [
+      "Add a shuffled/case-varied header presentation fixture and retain its executed record."
+    ],
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R010",
     "requirement": "Client general flow: construct the request storing method, path, query, selected headers and body in the BRC-103 general payload, put identity key/version/nonce/signature in x-bsv-auth-* headers, send over standard HTTP, and decode the server general response (headers plus payload encoding status, headers and body).",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.4 Request/Response Flow for General Messages (client)", "lines": [111, 116]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.4 Request/Response Flow for General Messages (client)",
+      "lines": [
+        111,
+        116
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def sign_http_request", "lines": [1732, 1733], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Client signing encodes the preimage and returns SignedHttpRequest with next state, GeneralMsg and preimage for the host to place on the wire.", "limitations": "No HTTP client exists in-tree; field-to-header mapping and wire sending are host duties."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_response", "lines": [1793, 1796], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Client response decoding path verifies the echoed request-id against a caller-supplied expected id before signature verification.", "limitations": "Expected id tracking/consumption is host state; sign_http_request does not record outstanding request-ids in AuthState."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def sign_http_request",
+        "lines": [
+          1732,
+          1733
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Client signing encodes the preimage and returns SignedHttpRequest with next state, GeneralMsg and preimage for the host to place on the wire.",
+        "limitations": "No HTTP client exists in-tree; field-to-header mapping and wire sending are host duties."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_response",
+        "lines": [
+          1793,
+          1796
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Client response decoding path verifies the echoed request-id against a caller-supplied expected id before signature verification.",
+        "limitations": "Expected id tracking/consumption is host state; sign_http_request does not record outstanding request-ids in AuthState."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Client host generates fresh session/message nonces and a fresh 32-byte request-id per general request, maps GeneralMsg fields to x-bsv-auth-* headers (hex/base64 as agreed), sends the exact signed body bytes, and records the outstanding request-id.",
       "Client host consumes the expected request-id and persists the AuthState returned by a successful response verification atomically; Bend does neither automatically.",
       "Client host rejects responses whose status/headers/body differ from the verified AuthenticatedHttpResponse projection it acts on."
     ],
-    "counterexample": {"description": "Hypothetical: a client host that reuses one request-id for two outstanding general requests could accept a response to the wrong request if it also supplies that id as expected; Bend sign_http_request records no outstanding-id set, and no client host exists in-tree to confirm or exclude this.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a client host that reuses one request-id for two outstanding general requests could accept a response to the wrong request if it also supplies that id as expected; Bend sign_http_request records no outstanding-id set, and no client host exists in-tree to confirm or exclude this.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The cryptographic client steps are implemented (sign request, verify response with request-id correlation), but there is no HTTP client, header emission, outstanding-request tracking, or response-body handling in Bend, adapters, CLI, or either wallet. The wallet PeerTransport interface is a payment-envelope abstraction, not this flow.",
     "confidence": "MEDIUM",
@@ -278,30 +904,93 @@
     "recommended_verification": [
       "Host client contract: one outstanding request-id per in-flight general request, consumed on first matching verified response, with a wrong-id negative test through real HTTP."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R011",
     "requirement": "Server general flow: parse x-bsv-auth-* headers, construct the general message from the payload, verify the signature, handle the HTTP request in memory only if checks pass, then embed final status, headers and body in a new general message returned in x-bsv-auth-* headers plus binary payload in the same HTTP response.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.4 Request/Response Flow for General Messages (server)", "lines": [120, 124]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.4 Request/Response Flow for General Messages (server)",
+      "lines": [
+        120,
+        124
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_request", "lines": [1752, 1753], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Verification reconstructs the preimage and delegates to receive_general_message, whose gates are session lookup by your-nonce, time policy, identity pin, replay, ECDSA signature and certificate gate (lines 1327-1386).", "limitations": "Dispatch gating, header parsing and response writing are host duties; no HTTP server in-tree."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def sign_http_response", "lines": [1769, 1770], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Server response signing encodes the response preimage and returns SignedHttpResponse for host header emission.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sessions.bend", "symbol": "def verify_overlay_request", "lines": [3524, 3527], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "A production Bend caller wraps verify_http_request with additional session binding (peer, expiry, selection headers, body size, target) before use.", "limitations": "Overlay wrapper is still typed-only; it does not supply the missing HTTP server."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_request",
+        "lines": [
+          1752,
+          1753
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Verification reconstructs the preimage and delegates to receive_general_message, whose gates are session lookup by your-nonce, time policy, identity pin, replay, ECDSA signature and certificate gate (lines 1327-1386).",
+        "limitations": "Dispatch gating, header parsing and response writing are host duties; no HTTP server in-tree."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def sign_http_response",
+        "lines": [
+          1769,
+          1770
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Server response signing encodes the response preimage and returns SignedHttpResponse for host header emission.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def verify_overlay_request",
+        "lines": [
+          3524,
+          3527
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "A production Bend caller wraps verify_http_request with additional session binding (peer, expiry, selection headers, body size, target) before use.",
+        "limitations": "Overlay wrapper is still typed-only; it does not supply the missing HTTP server."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Server host parses headers, builds the typed request, calls verify_http_request, persists the returned AuthState (with consumed nonce) atomically, and only then dispatches to the application handler.",
       "Server host supplies current time, TTL and skew as TimePolicy and a fresh revocation view where certificates are required; Bend enforces the policy it is given but cannot source time or chain state.",
       "Server host packs its in-memory response status/headers/body into sign_http_response and emits the same bytes on the wire."
     ],
-    "counterexample": {"description": "Hypothetical replay window: a server host that dispatches the application request before persisting the returned AuthState, or crashes before persisting, lets the same signed request be replayed after restart; Bend returns the consumed-nonce state but cannot commit it. Receive also does not require the session is_authenticated flag (identity pin, signature and certificate gate still apply; send requires it, lines 1299-1306), so first-general-as-authentication relies on those gates.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical replay window: a server host that dispatches the application request before persisting the returned AuthState, or crashes before persisting, lets the same signed request be replayed after restart; Bend returns the consumed-nonce state but cannot commit it. Receive also does not require the session is_authenticated flag (identity pin, signature and certificate gate still apply; send requires it, lines 1299-1306), so first-general-as-authentication relies on those gates.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Server verification/signing exists as typed Bend transitions with session, time, identity, replay, signature and certificate gates in that order, and an overlay caller adds session binding on top. The actual HTTP server (header parsing, in-memory dispatch gating, response packing onto the wire) is absent from every shipped surface, and atomic state commit/dispatch ordering is a host duty Bend cannot enforce.",
     "confidence": "MEDIUM",
@@ -310,28 +999,80 @@
       "Crash-replay test at the host layer: verify, kill before/after commit, replay same request, require rejection or exactly-once dispatch.",
       "Assert in host tests that no application handler runs on any Fail result from verify_http_request."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R012",
     "requirement": "Non-general flow: initialRequest/initialResponse/certificateRequest/certificateResponse MUST be exchanged via POST /.well-known/auth with JSON bodies (version, messageType, identityKey, nonce(s), signature, ...), the server decodes and verifies and may reply with another JSON AuthMessage, and on success the client merges the result into BRC-103 session state.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.5 Request/Response Flow for Non-General Messages", "lines": [128, 153]},
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.5 Request/Response Flow for Non-General Messages",
+      "lines": [
+        128,
+        153
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def receive_initial_response", "lines": [1036, 1039], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Client merges a verified initialResponse into session state (peer nonce, identity, authenticated flag, certificate gate) as a typed transition.", "limitations": "JSON field names/encodings (messageType, initialNonce vs nonce) are host mapping; no JSON codec found."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "No JSON parse or emit", "lines": [41, 47], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "The auth boundary explicitly excludes JSON parsing/emission and network operation.", "limitations": "Source inspection only this audit; absence scoped to pkgs/auth*, adapters, cli, wallets searched."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_initial_response",
+        "lines": [
+          1036,
+          1039
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Client merges a verified initialResponse into session state (peer nonce, identity, authenticated flag, certificate gate) as a typed transition.",
+        "limitations": "JSON field names/encodings (messageType, initialNonce vs nonce) are host mapping; no JSON codec found."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "No JSON parse or emit",
+        "lines": [
+          41,
+          47
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "The auth boundary explicitly excludes JSON parsing/emission and network operation.",
+        "limitations": "Source inspection only this audit; absence scoped to pkgs/auth*, adapters, cli, wallets searched."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host serializes/deserializes the JSON AuthMessage shapes in section 6.5, including messageType dispatch and nonce/identity/signature encodings, and merges returned Bend state into its persistent session store on success only.",
       "Host rejects unknown messageType values and malformed JSON before calling Bend transitions."
     ],
-    "counterexample": {"description": "Hypothetical host gap, by absence: no shipped surface performs the JSON POST exchange, so non-general HTTP handshake cannot be completed against BendBSV today despite typed transitions existing; fail-closed but unwired, hence not a static contradiction.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical host gap, by absence: no shipped surface performs the JSON POST exchange, so non-general HTTP handshake cannot be completed against BendBSV today despite typed transitions existing; fail-closed but unwired, hence not a static contradiction.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Typed non-general transitions (initiate, receive initial request/response, certificate request/response) implement the BRC-103 semantics that section 6.5 transports, including state merge on success. The JSON wire format, endpoint, and messageType dispatch are entirely absent from production code in all surfaces searched.",
     "confidence": "MEDIUM",
@@ -339,28 +1080,80 @@
     "recommended_verification": [
       "JSON round-trip fixtures for all four non-general shapes through a host adapter, cross-checked with a ts-stack peer."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R013",
     "requirement": "Authentication failure handling: if handshake or signature fails the server MUST return 401 Unauthorized (or another suitable 4xx) with a JSON error body, and MAY return 400 Bad Request for invalid user data.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.6 Authentication Failure Handling", "lines": [157, 158]},
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.6 Authentication Failure Handling",
+      "lines": [
+        157,
+        158
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "type AuthRealError", "lines": [54, 76], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Typed failure taxonomy (InvalidSignature, ReplayedNonce, SessionExpired, InvalidHttpFrame, ResourceLimit, ...) exists for a host to map to HTTP statuses.", "limitations": "No HTTP status/JSON mapping exists in Bend, adapters, CLI HTTP (none), or wallets; CLI outcomes are offline tags, not HTTP responses."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "cli/verify_core.bend", "symbol": "def auth_error_outcome", "lines": [848, 855], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Offline CLI maps auth errors to invalid/missing-context/resource-limit outcome tags, showing the error surface a host would translate.", "limitations": "CLI is a file verifier (cli/README lines 387-398), not an HTTP server; its tags are not 401/400 responses."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "type AuthRealError",
+        "lines": [
+          54,
+          76
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Typed failure taxonomy (InvalidSignature, ReplayedNonce, SessionExpired, InvalidHttpFrame, ResourceLimit, ...) exists for a host to map to HTTP statuses.",
+        "limitations": "No HTTP status/JSON mapping exists in Bend, adapters, CLI HTTP (none), or wallets; CLI outcomes are offline tags, not HTTP responses."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "cli/verify_core.bend",
+        "symbol": "def auth_error_outcome",
+        "lines": [
+          848,
+          855
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Offline CLI maps auth errors to invalid/missing-context/resource-limit outcome tags, showing the error surface a host would translate.",
+        "limitations": "CLI is a file verifier (cli/README lines 387-398), not an HTTP server; its tags are not 401/400 responses."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Server host maps every Bend Fail (and JSON/field validation failure) to 401 or another 4xx with a JSON error body, and 400 for invalid user data, never dispatching the application handler on failure.",
       "Host must not leak which gate failed beyond what local policy allows; Bend error tags are internal inputs to that policy."
     ],
-    "counterexample": {"description": "Hypothetical: an unwired host that returns 200 with an error string, or a 500 stack page, on InvalidSignature would violate section 6.6; no host exists in-tree to confirm, and Bend itself only returns typed Fail values, hence hypothetical rather than VIOLATED.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: an unwired host that returns 200 with an error string, or a 500 stack page, on InvalidSignature would violate section 6.6; no host exists in-tree to confirm, and Bend itself only returns typed Fail values, hence hypothetical rather than VIOLATED.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend fail-closed typed errors provide everything a host needs to emit correct 4xx responses, and the offline CLI demonstrates an analogous outcome mapping. No HTTP status emission exists anywhere searched, so section 6.6 is currently a host contract with no implementing host.",
     "confidence": "MEDIUM",
@@ -368,53 +1161,199 @@
     "recommended_verification": [
       "Adapter tests: each auth failure class yields the chosen 4xx JSON body and no application side effect."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R014",
     "requirement": "Path encoding: if path has a value it must be serialized as UTF-8 bytes with a length prefix; if path is empty it must default to / serialized as UTF-8 bytes with a length prefix.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.7.1 Path Encoding Rules", "lines": [166, 167]},
-    "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.7.1 Path Encoding Rules",
+      "lines": [
+        166,
+        167
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "def http_signing_path", "lines": [774, 780], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Empty path is signed as single byte 47 (/); non-empty path passes through unchanged.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def encode_len_prefixed", "lines": [1412, 1413], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Path (after defaulting) is CompactSize length-prefixed in encode_http_request_preimage.go line 1461.", "limitations": "Bend checks path length at most 2048 and byte values (bytes_ok), but does not validate UTF-8 well-formedness; that is a host input duty."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "def http_signing_path",
+        "lines": [
+          774,
+          780
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Empty path is signed as single byte 47 (/); non-empty path passes through unchanged.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_len_prefixed",
+        "lines": [
+          1412,
+          1413
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Path (after defaulting) is CompactSize length-prefixed in encode_http_request_preimage.go line 1461.",
+        "limitations": "Bend checks path length at most 2048 and byte values (bytes_ok), but does not validate UTF-8 well-formedness; that is a host input duty."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
-    "host_responsibilities": ["Host supplies path as UTF-8 bytes (percent-encoding handling included) and respects Bend's 2048-byte path cap or pre-validates longer paths as a local policy rejection."],
-    "counterexample": {"description": "Hypothetical interop gap: a host supplying non-UTF-8 path bytes (e.g. raw 0xFF) passes Bend byte checks and signs a preimage no UTF-8 peer would produce; verification then fails closed at the peer, so this is a partial-conformance gap, not an acceptance bypass.", "status": "hypothetical"},
+    "host_responsibilities": [
+      "Host supplies path as UTF-8 bytes (percent-encoding handling included) and respects Bend's 2048-byte path cap or pre-validates longer paths as a local policy rejection."
+    ],
+    "counterexample": {
+      "description": "Hypothetical interop gap: a host supplying non-UTF-8 path bytes (e.g. raw 0xFF) passes Bend byte checks and signs a preimage no UTF-8 peer would produce; verification then fails closed at the peer, so this is a partial-conformance gap, not an acceptance bypass.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Length-prefixing and the empty-to-/ default are implemented exactly and pinned by the GET empty-path fixture. UTF-8 validity is not checked in Bend (only byte range and length), and a stricter-than-spec 2048-byte cap applies, so full section 6.7.1 conformance is partly a host duty.",
     "confidence": "MEDIUM",
     "risk": "Low-medium: fail-closed interop mismatches rather than forgery; document the cap and UTF-8 duty.",
-    "recommended_verification": ["Add non-UTF-8 path rejection at the host boundary and a longer-than-2048 path policy test."],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "recommended_verification": [
+      "Add non-UTF-8 path rejection at the host boundary and a longer-than-2048 path policy test."
+    ],
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R015",
     "requirement": "Query encoding and absent-field sentinel: if query parameters are present the entire query string including the leading ? must be serialized as UTF-8 bytes with a length prefix; if none are present a length of -1 must be specified in the payload.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.7.2 Query Parameter Encoding Rules", "lines": [171, 172]},
-    "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.7.2 Query Parameter Encoding Rules",
+      "lines": [
+        171,
+        172
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def encode_optional_bytes", "lines": [1415, 1422], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "None and present-empty query/body encode as varint_minus_one (nine 0xFF bytes, lines 384-386); present non-empty values are length-prefixed.", "limitations": "UTF-8 well-formedness of query bytes is not validated in Bend; present-empty and absent are deliberately conflated, matching the located fixture oracle."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def query_valid", "lines": [1437, 1446], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "A present non-empty query must start with byte 63 (?), be at most 2048 bytes, and contain byte values.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_auth_real_http_query_missing_qmark_rejected", "lines": [12456, 12458], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Closed law: a query without leading ? is rejected by encode_http_request_preimage with InvalidHttpFrame.", "limitations": "Law statement inspected, not re-run; closed single-case law, not a quantified query-validity theorem."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_optional_bytes",
+        "lines": [
+          1415,
+          1422
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "None and present-empty query/body encode as varint_minus_one (nine 0xFF bytes, lines 384-386); present non-empty values are length-prefixed.",
+        "limitations": "UTF-8 well-formedness of query bytes is not validated in Bend; present-empty and absent are deliberately conflated, matching the located fixture oracle."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def query_valid",
+        "lines": [
+          1437,
+          1446
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "A present non-empty query must start with byte 63 (?), be at most 2048 bytes, and contain byte values.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_auth_real_http_query_missing_qmark_rejected",
+        "lines": [
+          12456,
+          12458
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: a query without leading ? is rejected by encode_http_request_preimage with InvalidHttpFrame.",
+        "limitations": "Law statement inspected, not re-run; closed single-case law, not a quantified query-validity theorem."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host supplies the query including its leading ? as UTF-8 bytes, or absent/empty for the -1 sentinel, and respects the 2048-byte cap as local policy.",
       "Host must not pass a bare query without ?; Bend rejects that case."
     ],
-    "counterexample": {"description": "Hypothetical parser canonicality gap: the unauthenticated parser accepts a length-0 present query (varint 0) as Some-empty, which re-encodes as -1 rather than round-tripping byte-exact; verification re-encodes from typed values so a peer signature over varint-0 would fail closed, not bypass. Parser is unauthenticated-only (lines 243-260).", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical parser canonicality gap: the unauthenticated parser accepts a length-0 present query (varint 0) as Some-empty, which re-encodes as -1 rather than round-tripping byte-exact; verification re-encodes from typed values so a peer signature over varint-0 would fail closed, not bypass. Parser is unauthenticated-only (lines 243-260).",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Query framing matches the rule: leading ? enforced, present values length-prefixed, absent/empty encoded as the -1 CompactSize sentinel (0xFF followed by eight 0xFF bytes), and the parser recognises that sentinel as None. Gaps are UTF-8 non-validation, a 2048 cap, and the unauthenticated parser accepting non-canonical length-0 forms that do not round-trip.",
     "confidence": "MEDIUM",
@@ -422,28 +1361,94 @@
     "recommended_verification": [
       "Strict-parser fixture: varint-0 query/body in a wire preimage must be rejected or normalized explicitly, with the decision recorded."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R016",
     "requirement": "Body encoding: body bytes are included raw only after a length prefix; for application/json an empty body must be the stringified empty object {} as UTF-8, for binary data an empty body specifies length -1, and the same rules apply to general response bodies.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.7.3 Body Encoding Rules", "lines": [176, 186]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.7.3 Body Encoding Rules",
+      "lines": [
+        176,
+        186
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def body_valid", "lines": [1448, 1453], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Body is an opaque optional byte list; encode_optional_bytes length-prefixes present non-empty bytes and uses -1 for absent/empty, in both request (line 1464) and response (line 1479) preimages.", "limitations": "Bend never inspects content-type and never substitutes {} for an empty JSON body; that rule must be applied by the host before supplying bytes."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth-real/fixtures.jsonl", "symbol": "auth-http-req-preimage-get-empty-path", "lines": [2, 2], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "GET with absent query/body encodes -1 sentinels (trailing ffffffffffffffffff in expected preimage).", "limitations": "Fixture located but not executed this audit; no located fixture pins the empty-JSON {} substitution through Bend itself."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def body_valid",
+        "lines": [
+          1448,
+          1453
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Body is an opaque optional byte list; encode_optional_bytes length-prefixes present non-empty bytes and uses -1 for absent/empty, in both request (line 1464) and response (line 1479) preimages.",
+        "limitations": "Bend never inspects content-type and never substitutes {} for an empty JSON body; that rule must be applied by the host before supplying bytes."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-http-req-preimage-get-empty-path",
+        "lines": [
+          2,
+          2
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "GET with absent query/body encodes -1 sentinels (trailing ffffffffffffffffff in expected preimage).",
+        "limitations": "Fixture located but not executed this audit; no located fixture pins the empty-JSON {} substitution through Bend itself."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host applies the content-type branch: empty application/json body (request or response) becomes the two bytes {} before Bend encoding; empty binary body becomes absent/-1.",
       "Host supplies the exact wire body bytes (no framework re-serialization) for both signing and verification."
     ],
-    "counterexample": {"description": "Hypothetical interop failure: a host that passes an empty JSON body as None/Some-empty gets a -1-signed preimage, which an SDK peer expecting {} will reject; conversely verifying an SDK {}-signed request requires the host to supply {} bytes. Fail-closed mismatch, not a forgery path, hence hypothetical/PARTIAL.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical interop failure: a host that passes an empty JSON body as None/Some-empty gets a -1-signed preimage, which an SDK peer expecting {} will reject; conversely verifying an SDK {}-signed request requires the host to supply {} bytes. Fail-closed mismatch, not a forgery path, hence hypothetical/PARTIAL.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Length-prefixing and the binary-empty -1 sentinel (shared with R015) are implemented for both directions. The JSON-empty-to-{} substitution is not implemented in Bend at all - encode_optional_bytes is content-type blind - so section 6.7.3 conformance depends entirely on host pre-processing that no shipped host performs.",
     "confidence": "HIGH",
@@ -451,30 +1456,119 @@
     "recommended_verification": [
       "Add a host-side or Bend-side content-type-aware body preparation helper with {} and binary-empty fixtures executed against the oracle."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R017",
     "requirement": "Request preimage: sign the concatenation of (1) x-bsv-auth-request-id 32 bytes base64-decoded, (2) method length+UTF-8, (3) path length+UTF-8 with / if empty, (4) query incl ? length+UTF-8 or -1, (5) included-headers count in canonical lexicographic lowercase order with varint key/value lengths, (6) body length+bytes or -1; the server reconstructs the same preimage and verifies the signature in x-bsv-auth-signature.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.8 Signature Preimage Calculation for HTTP Request Messages", "lines": [192, 201]},
-    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.8 Signature Preimage Calculation for HTTP Request Messages",
+      "lines": [
+        192,
+        201
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def encode_http_request_preimage", "lines": [1466, 1470], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Encoder validates request-id (32 bytes), method, path, query, duplicate-free headers and body, then encodes in section 6.8 order (.go lines 1455-1464): raw request-id, length-prefixed method, signing path, optional query, counted included headers, optional body.", "limitations": "Domain caps (method 32, path/query 2048, header name 64/value 4096) are stricter local policy; base64 decoding of request-id is a host duty. No execution this audit."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_request", "lines": [1752, 1753], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Verification reconstructs the preimage from the presented typed request and runs receive_general_message, so any altered signed byte yields InvalidSignature and AuthenticatedHttpRequest is only constructed after ECDSA success.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth-real/fixtures.jsonl", "symbol": "auth-http-req-preimage-post-query-body", "lines": [3, 3], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "Independent-oracle expected preimage for POST with query, content-type, x-bsv-payment and JSON body.", "limitations": "Fixture located but not executed this audit."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_auth_real_general_bad_sig_rejected", "lines": [12317, 12325], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Quantified helper law: receive_general_message.sig with False always fails InvalidSignature.", "limitations": "Law statement inspected, proof not re-run; helper-level branch law, reachability shown by located http-flow tamper fixtures (not executed)."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_http_request_preimage",
+        "lines": [
+          1466,
+          1470
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Encoder validates request-id (32 bytes), method, path, query, duplicate-free headers and body, then encodes in section 6.8 order (.go lines 1455-1464): raw request-id, length-prefixed method, signing path, optional query, counted included headers, optional body.",
+        "limitations": "Domain caps (method 32, path/query 2048, header name 64/value 4096) are stricter local policy; base64 decoding of request-id is a host duty. No execution this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_request",
+        "lines": [
+          1752,
+          1753
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Verification reconstructs the preimage from the presented typed request and runs receive_general_message, so any altered signed byte yields InvalidSignature and AuthenticatedHttpRequest is only constructed after ECDSA success.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-http-req-preimage-post-query-body",
+        "lines": [
+          3,
+          3
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "Independent-oracle expected preimage for POST with query, content-type, x-bsv-payment and JSON body.",
+        "limitations": "Fixture located but not executed this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_auth_real_general_bad_sig_rejected",
+        "lines": [
+          12317,
+          12325
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified helper law: receive_general_message.sig with False always fails InvalidSignature.",
+        "limitations": "Law statement inspected, proof not re-run; helper-level branch law, reachability shown by located http-flow tamper fixtures (not executed)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host base64-decodes x-bsv-auth-request-id to the raw 32 bytes Bend prepends, hex-decodes the signature, and supplies method/path/query/headers/body as the exact wire bytes.",
       "Host respects or explicitly policy-rejects Bend's local caps, which are stricter than the BRC text."
     ],
-    "counterexample": {"description": "Distinguishing tamper cases are located as fixtures (altered body/path/method/query/header each expect InvalidSignature, auth-real fixtures lines 16-20; forged signer line 24) but were not executed this audit, so this is not claimed reproducible here; code inspection shows reconstruction-then-verify with no bypass branch.", "status": "not_applicable"},
+    "counterexample": {
+      "description": "Distinguishing tamper cases are located as fixtures (altered body/path/method/query/header each expect InvalidSignature, auth-real fixtures lines 16-20; forged signer line 24) but were not executed this audit, so this is not claimed reproducible here; code inspection shows reconstruction-then-verify with no bypass branch.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Satisfied within the typed Bend domain: field order, length prefixes, / default, -1 sentinel, header count with lowercased sorted keys, and body framing match section 6.8 exactly, and verification is signature-gated through receive_general_message with no caller-supplied sig_ok boolean. Local caps and host base64/hex decoding are recorded limitations, not contradictions.",
     "confidence": "HIGH",
@@ -483,30 +1577,119 @@
       "Re-run auth-real http-flow tamper fixtures at this revision and retain execution records.",
       "Cross-check one signed request against a ts-stack AuthFetch peer over real HTTP when a host adapter exists."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R018",
     "requirement": "Response preimage: the server creates the general response preimage as (1) x-bsv-auth-request-id echoing the client requestId, (2) response status varInt, (3) included-headers count in canonical lexicographic lowercase order with varint key/value lengths, (4) body length+bytes or -1.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "6.9 Signature Preimage Calculation for HTTP Response Messages", "lines": [207, 212]},
-    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "6.9 Signature Preimage Calculation for HTTP Response Messages",
+      "lines": [
+        207,
+        212
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def encode_http_response_preimage", "lines": [1481, 1485], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Encoder validates request-id/status/headers/body; .go (lines 1472-1479) prepends raw request-id, varint status, counted included headers with serving=True, and optional body.", "limitations": "Status domain is 100..999 (auth.bend lines 782-783); source inspection only this audit."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_response", "lines": [1793, 1796], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Response verification first compares the response request-id to a caller-supplied expected id (bytes_eq), failing InvalidTranscript on mismatch, then reconstructs the preimage and runs receive_general_message.", "limitations": "Expected-id provenance and consumption are host duties (see R010); AuthState does not track outstanding ids."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_auth_real_http_response_req_id_mismatch_rejected", "lines": [12443, 12454], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Quantified helper law: req_id gate with False always fails InvalidTranscript.", "limitations": "Law statement inspected, proof not re-run; full verify_http_response computes the Bool via bytes_eq at lines 1793-1796."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth-real/fixtures.jsonl", "symbol": "auth-reject-mismatched-response-reqid", "lines": [22, 22], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "Fixture expects InvalidTranscript for a flipped request-id; altered-status fixture (line 21) expects InvalidSignature.", "limitations": "Fixtures located but not executed this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def encode_http_response_preimage",
+        "lines": [
+          1481,
+          1485
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Encoder validates request-id/status/headers/body; .go (lines 1472-1479) prepends raw request-id, varint status, counted included headers with serving=True, and optional body.",
+        "limitations": "Status domain is 100..999 (auth.bend lines 782-783); source inspection only this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_response",
+        "lines": [
+          1793,
+          1796
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Response verification first compares the response request-id to a caller-supplied expected id (bytes_eq), failing InvalidTranscript on mismatch, then reconstructs the preimage and runs receive_general_message.",
+        "limitations": "Expected-id provenance and consumption are host duties (see R010); AuthState does not track outstanding ids."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_auth_real_http_response_req_id_mismatch_rejected",
+        "lines": [
+          12443,
+          12454
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified helper law: req_id gate with False always fails InvalidTranscript.",
+        "limitations": "Law statement inspected, proof not re-run; full verify_http_response computes the Bool via bytes_eq at lines 1793-1796."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-reject-mismatched-response-reqid",
+        "lines": [
+          22,
+          22
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "Fixture expects InvalidTranscript for a flipped request-id; altered-status fixture (line 21) expects InvalidSignature.",
+        "limitations": "Fixtures located but not executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Client host supplies the outstanding expected request-id and consumes it on the first verified matching response; server host echoes the verified request id into sign_http_response.",
       "Host supplies status as an integer in 100..999 and the exact response header/body bytes that were signed."
     ],
-    "counterexample": {"description": "Hypothetical correlation gap: two concurrent outstanding requests sharing a request-id (host error) could cross-accept responses if the signature also verifies under the same session; Bend cannot enforce id uniqueness, only equality with the supplied expected id. No host client exists in-tree, hence hypothetical.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical correlation gap: two concurrent outstanding requests sharing a request-id (host error) could cross-accept responses if the signature also verifies under the same session; Bend cannot enforce id uniqueness, only equality with the supplied expected id. No host client exists in-tree, hence hypothetical.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Satisfied within the typed domain: response preimage order/framing matches section 6.9, server content-type is excluded via serving=True, and verification binds the echoed request-id to the caller-supplied outstanding id before signature checking - stronger than echo alone. The CLI has no response lane, and id tracking remains a host duty recorded above.",
     "confidence": "HIGH",
@@ -515,55 +1698,171 @@
       "Executed wrong-request-id and altered-status records at this revision (fixtures located, not run here).",
       "Host contract test for concurrent outstanding requests with distinct ids."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R019",
     "requirement": "Client-side example: for non-general messages POST /.well-known/auth with Content-Type application/json embedding the whole AuthMessage in JSON; for general messages serialize method/path/query/whitelisted headers/body into the BRC-103 payload while supplying version, identity-key, nonce, your-nonce, signature and request-id headers, then decode the same fields from the response headers into a general message with returned status/headers/body payload.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "7.1 Client-Side Example", "lines": [220, 226]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "7.1 Client-Side Example",
+      "lines": [
+        220,
+        226
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def sign_http_request", "lines": [1732, 1733], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Typed client signing step of the example; SignedHttpRequest carries the GeneralMsg a host would distribute into headers.", "limitations": "No JSON POST, header emission, or HTTP sending in-tree; example steps beyond signing are host duties."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "cli/verify.mjs", "symbol": "verify_auth_transcript(", "lines": [701, 708], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Offline CLI consumes a caller-serialized transcript (hex fields, header name/value pairs, optional query/body flags), illustrating the serialization a client host must do but does not itself perform over HTTP.", "limitations": "CLI input is a local JSON file format, not the section 7.1 HTTP client behaviour."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def sign_http_request",
+        "lines": [
+          1732,
+          1733
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Typed client signing step of the example; SignedHttpRequest carries the GeneralMsg a host would distribute into headers.",
+        "limitations": "No JSON POST, header emission, or HTTP sending in-tree; example steps beyond signing are host duties."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "cli/verify.mjs",
+        "symbol": "verify_auth_transcript(",
+        "lines": [
+          701,
+          708
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Offline CLI consumes a caller-serialized transcript (hex fields, header name/value pairs, optional query/body flags), illustrating the serialization a client host must do but does not itself perform over HTTP.",
+        "limitations": "CLI input is a local JSON file format, not the section 7.1 HTTP client behaviour."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Client host performs both example branches over real HTTP: JSON POST for non-general, header-plus-payload general requests, and response header decoding into verify_http_response with the outstanding request-id."
     ],
-    "counterexample": {"description": "Hypothetical: a client host that JSON-round-trips the general body (changing whitespace/key order) between signing and sending would produce a request its own server rejects; Bend signs/verifies only the bytes it is given and no client host exists in-tree to exclude this.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a client host that JSON-round-trips the general body (changing whitespace/key order) between signing and sending would produce a request its own server rejects; Bend signs/verifies only the bytes it is given and no client host exists in-tree to exclude this.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Section 7.1 is an example profile of R004/R010/R012 rather than new normative content; its cryptographic steps map to implemented Bend functions, but the actual client behaviour (JSON POST, header supply, response decoding over HTTP) is absent from all shipped surfaces including both wallets.",
     "confidence": "MEDIUM",
     "risk": "Medium: example-following hosts may miss byte-fidelity and outstanding-id duties; covered by R010 host contract.",
-    "recommended_verification": ["Qualify a reference client host against a ts-stack server using exactly the section 7.1 steps, retaining wire captures."],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "recommended_verification": [
+      "Qualify a reference client host against a ts-stack server using exactly the section 7.1 steps, retaining wire captures."
+    ],
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R020",
     "requirement": "Server-side example: intercept POST /.well-known/auth JSON as non-general, detect general messages on other paths via x-bsv-auth-request-id, re-route normal (e.g. Express) handler logic so results are packed into a BRC-103 general response instead of being sent directly, letting middleware handle signature verification and re-encoding.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "7.2 Server-Side Example", "lines": [230, 234]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "7.2 Server-Side Example",
+      "lines": [
+        230,
+        234
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_request", "lines": [1752, 1753], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Middleware verification step: reconstruct-and-verify before any handler result is trusted; AuthenticatedHttpRequest is the only success output.", "limitations": "No Express/HTTP middleware, route interception, or request-id detection code exists in-tree."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def sign_http_response", "lines": [1769, 1770], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Re-encoding step: handler results packed via sign_http_response into a general response for host emission.", "limitations": "Source inspection only this audit; no execution run."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/overlay_sessions.bend", "symbol": "def verify_overlay_response", "lines": [3542, 3545], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Example of a Bend-level wrapper that re-checks session binding after transport authentication before a result is used.", "limitations": "Typed wrapper only; does not implement the section 7.2 HTTP server example."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_request",
+        "lines": [
+          1752,
+          1753
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Middleware verification step: reconstruct-and-verify before any handler result is trusted; AuthenticatedHttpRequest is the only success output.",
+        "limitations": "No Express/HTTP middleware, route interception, or request-id detection code exists in-tree."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def sign_http_response",
+        "lines": [
+          1769,
+          1770
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Re-encoding step: handler results packed via sign_http_response into a general response for host emission.",
+        "limitations": "Source inspection only this audit; no execution run."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/overlay_sessions.bend",
+        "symbol": "def verify_overlay_response",
+        "lines": [
+          3542,
+          3545
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Example of a Bend-level wrapper that re-checks session binding after transport authentication before a result is used.",
+        "limitations": "Typed wrapper only; does not implement the section 7.2 HTTP server example."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Server host implements route interception (well-known JSON lane plus request-id detection for general), blocks handler dispatch until verification succeeds and state is committed, and packs handler output through sign_http_response.",
       "Framework middleware must preserve signed header/body bytes (no charset appending to signed content-type on requests, no body re-serialization) or verification will fail closed."
     ],
-    "counterexample": {"description": "Hypothetical: Express-style middleware that appends charset to a signed request content-type, or compresses/folds headers before Bend verification, breaks signature reconstruction (fail-closed DoS) unless the host verifies on raw wire bytes; no middleware exists in-tree to test either way.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: Express-style middleware that appends charset to a signed request content-type, or compresses/folds headers before Bend verification, breaks signature reconstruction (fail-closed DoS) unless the host verifies on raw wire bytes; no middleware exists in-tree to test either way.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Section 7.2 profiles R003/R011; the verification and re-encoding primitives exist in Bend and are wrapped by the overlay session caller, but the server example itself (interception, request-id detection, framework re-routing) is absent from every shipped surface.",
     "confidence": "MEDIUM",
@@ -571,29 +1870,106 @@
     "recommended_verification": [
       "Qualify one reference middleware host (verify on raw bytes, dispatch gate, response packing) with tampered-middleware negative controls."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R021",
     "requirement": "Replay protection: nonce fields in BRC-103 ensure freshness and servers MUST reject repeated nonces.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "8. Security Considerations (Replay Attacks)", "lines": [238, 238]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "8. Security Considerations (Replay Attacks)",
+      "lines": [
+        238,
+        238
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def receive_general_message.replay", "lines": [1342, 1347], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Receive path checks the session used-message-nonce list before signature verification; on success cert_gate (lines 1327-1333) appends the consumed nonce to the returned session state.", "limitations": "Atomicity depends on host persisting returned AuthState; Bend is pure. Send path does not record/check outbound nonce reuse (signed lines 1276-1283)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_auth_real_receive_general_replayed_rejected", "lines": [12282, 12292], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Quantified helper law: replay branch with True always fails ReplayedNonce regardless of other inputs.", "limitations": "Law statement inspected, proof not re-run; end-to-end reachability rests on located replay fixture (not executed)."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/auth-real/fixtures.jsonl", "symbol": "auth-reject-replayed-http-request", "lines": [25, 25], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "unknown", "scope": "Replaying an accepted HTTP request into the returned state expects ReplayedNonce.", "limitations": "Fixture located but not executed this audit."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_general_message.replay",
+        "lines": [
+          1342,
+          1347
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Receive path checks the session used-message-nonce list before signature verification; on success cert_gate (lines 1327-1333) appends the consumed nonce to the returned session state.",
+        "limitations": "Atomicity depends on host persisting returned AuthState; Bend is pure. Send path does not record/check outbound nonce reuse (signed lines 1276-1283)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_auth_real_receive_general_replayed_rejected",
+        "lines": [
+          12282,
+          12292
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified helper law: replay branch with True always fails ReplayedNonce regardless of other inputs.",
+        "limitations": "Law statement inspected, proof not re-run; end-to-end reachability rests on located replay fixture (not executed)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/auth-real/fixtures.jsonl",
+        "symbol": "auth-reject-replayed-http-request",
+        "lines": [
+          25,
+          25
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "unknown",
+        "scope": "Replaying an accepted HTTP request into the returned state expects ReplayedNonce.",
+        "limitations": "Fixture located but not executed this audit."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host persists the AuthState returned on success atomically (single-writer/CAS) before dispatch or response emission, prunes used nonces only under a policy that cannot re-admit a live nonce, and supplies fresh random nonces when sending.",
       "Clock/session host duties: host supplies a truthful now, session_ttl and max_clock_skew in TimePolicy; Bend check_time_policy (lines 445-459) then rejects expired or future-skewed sessions, but a lax supplied policy disables that protection."
     ],
-    "counterexample": {"description": "Hypothetical distinguishing cases: (a) verifying the same signed request twice against the same pre-verification state (concurrent hosts or crash before commit) accepts both copies in Bend's pure semantics; (b) sign_http_request/send_general_message with a reused msg_nonce succeeds sender-side because outbound nonces are neither checked nor recorded, relying on the peer to reject. Both are host-generation/persistence duties, fail-closed at an honest peer, hence hypothetical not VIOLATED.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical distinguishing cases: (a) verifying the same signed request twice against the same pre-verification state (concurrent hosts or crash before commit) accepts both copies in Bend's pure semantics; (b) sign_http_request/send_general_message with a reused msg_nonce succeeds sender-side because outbound nonces are neither checked nor recorded, relying on the peer to reject. Both are host-generation/persistence duties, fail-closed at an honest peer, hence hypothetical not VIOLATED.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Receive-side replay rejection is implemented in the correct order (used-list check before signature, nonce consumed in returned state only after signature and certificate gates) and backed by a quantified helper law plus located fixtures. Sender-side nonce uniqueness/freshness and atomic persistence - half of the MUST in any real deployment - are host duties Bend does not enforce, and the CLI lane merely trusts caller-supplied used_nonces.",
     "confidence": "MEDIUM",
@@ -602,28 +1978,92 @@
       "Host-level concurrent/restart replay tests (same request twice, kill between verify and commit) with exactly-once dispatch assertion.",
       "Consider recording outbound msg_nonce in send_general_message state so Bend itself rejects sender-side reuse; test reused-nonce signing."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R022",
     "requirement": "Header injection: only a fixed set of headers is signed; if malicious headers are injected they fall outside signature scope, and implementers SHOULD sanitize or ignore unknown headers.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "8. Security Considerations (Header Injection)", "lines": [239, 239]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "8. Security Considerations (Header Injection)",
+      "lines": [
+        239,
+        239
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def verify_http_request.verified", "lines": [1735, 1740], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "AuthenticatedHttpRequest returns the full presented HttpRequestAuth, including excluded headers, alongside the authenticated peer key; only its signed projection is authenticated.", "limitations": "Bend does not strip or flag excluded headers in the returned record; host must ignore/sanitize them for trust decisions."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth.bend", "symbol": "def http_included_headers", "lines": [938, 940], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Signed projection is recomputed deterministically (comment: never the full header set), so a host can derive exactly which headers were authenticated.", "limitations": "Source inspection only this audit; no shipped host demonstrates consumption of the projection."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def verify_http_request.verified",
+        "lines": [
+          1735,
+          1740
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "AuthenticatedHttpRequest returns the full presented HttpRequestAuth, including excluded headers, alongside the authenticated peer key; only its signed projection is authenticated.",
+        "limitations": "Bend does not strip or flag excluded headers in the returned record; host must ignore/sanitize them for trust decisions."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth.bend",
+        "symbol": "def http_included_headers",
+        "lines": [
+          938,
+          940
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Signed projection is recomputed deterministically (comment: never the full header set), so a host can derive exactly which headers were authenticated.",
+        "limitations": "Source inspection only this audit; no shipped host demonstrates consumption of the projection."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc104/check.py",
+        "symbol": "def brc104_req_preimage_oracle",
+        "lines": [
+          1,
+          310
+        ],
+        "revision": "bsv-av1e.63",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
+        "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host must base every trust/authorization decision only on authenticated fields (peer key, signed method/path/query/whitelisted headers/body, verified status) and must sanitize or ignore all other presented headers, including x-bsv-auth-* lookalikes, cookies and user-agent.",
       "Host should reject duplicate header names before Bend (Bend also rejects presentational duplicates fail-closed) and avoid framework folding that merges signed and unsigned values."
     ],
-    "counterexample": {"description": "Hypothetical: a host that reads an application-trusted value (e.g. a routing or privilege header) from the full header list on AuthenticatedHttpRequest lets an injector smuggle unauthenticated authority past a valid signature; Bend's type carries the full list, and no in-tree host consumer was found to confirm safe projection use (the overlay caller independently re-checks selected headers, lines 3472-3475).", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a host that reads an application-trusted value (e.g. a routing or privilege header) from the full header list on AuthenticatedHttpRequest lets an injector smuggle unauthenticated authority past a valid signature; Bend's type carries the full list, and no in-tree host consumer was found to confirm safe projection use (the overlay caller independently re-checks selected headers, lines 3472-3475).",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend correctly confines authentication to the signed projection and the located fixture proves excluded-header injection does not break (or forge) the signature. But the authenticated record still carries the full presented headers with no signed-only view type, so the SHOULD sanitize/ignore duty is entirely a host obligation with no implementing host in-tree.",
     "confidence": "MEDIUM",
@@ -631,27 +2071,67 @@
     "recommended_verification": [
       "API/host guidance: expose or document the signed projection (http_included_headers) as the only trusted header set; add a host test injecting excluded headers asserting no trust change."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R023",
     "requirement": "Transport encryption: BRC-104 does not replace TLS, and implementers SHOULD still use HTTPS to hide private or sensitive information from eavesdroppers.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "8. Security Considerations (Transport Encryption)", "lines": [240, 240]},
-    "nature": ["HOST_DEPENDENT", "NON_FORMAL"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "8. Security Considerations (Transport Encryption)",
+      "lines": [
+        240,
+        240
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "NON_FORMAL"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "Persistence, clocks, RNG", "lines": [29, 33], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Pure library design: network transport remains an adapter input; Bend neither opens sockets nor configures TLS.", "limitations": "Deployment TLS posture cannot be assessed from library code; no HTTP deployment exists in-tree to inspect."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "Persistence, clocks, RNG",
+        "lines": [
+          29,
+          33
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure library design: network transport remains an adapter input; Bend neither opens sockets nor configures TLS.",
+        "limitations": "Deployment TLS posture cannot be assessed from library code; no HTTP deployment exists in-tree to inspect."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "NOT_APPLICABLE", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Deployments SHOULD serve BRC-104 over HTTPS (valid TLS configuration, HSTS where applicable); plain HTTP exposes bodies, excluded headers and metadata even though signed fields remain authentic.",
       "Host operators must not present BRC-104 signatures as a substitute for transport confidentiality or server authentication beyond identity-key pinning."
     ],
-    "counterexample": {"description": "Hypothetical deployment risk: a host serving general messages over plaintext HTTP leaks request/response bodies and unsigned headers to network observers while signatures still verify; no deployment exists in this repo to confirm or refute current practice, hence INDETERMINATE rather than VIOLATED.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical deployment risk: a host serving general messages over plaintext HTTP leaks request/response bodies and unsigned headers to network observers while signatures still verify; no deployment exists in this repo to confirm or refute current practice, hence INDETERMINATE rather than VIOLATED.",
+      "status": "hypothetical"
+    },
     "verdict": "INDETERMINATE",
     "rationale": "This SHOULD is a deployment property, not a Bend-checkable predicate: the pure library correctly assumes transport is an adapter concern, and no HTTP server/client deployment exists in BendBSV or bendbsv-wallet to assess. NON_FORMAL for Bend purposes, with the substantive host duty recorded in host_responsibilities; INDETERMINATE is the conservative verdict.",
     "confidence": "LOW",
@@ -659,29 +2139,93 @@
     "recommended_verification": [
       "When a host adapter is qualified, record its TLS configuration (protocol versions, certificates, redirect/HSTS behaviour) as deployment evidence; do not claim SHOULD satisfaction from Bend tests."
     ],
-    "related_brcs": [103],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   },
   {
     "brc": 104,
     "requirement_id": "BRC-0104-R024",
     "requirement": "Certificate revocation: if identity certificates are used, the logic for checking revocation outpoints remains as in BRC-103.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/peer-to-peer/0104.md", "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f", "section": "8. Security Considerations (Certificate Revocation)", "lines": [241, 241]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/peer-to-peer/0104.md",
+      "sha256": "0a90375e0bc394fe850c7b991f115c2d91541c642bb92b647065fd97287e196f",
+      "section": "8. Security Considerations (Certificate Revocation)",
+      "lines": [
+        241,
+        241
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def receive_general_message.cert_gate", "lines": [1327, 1333], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "General HTTP acceptance is blocked with CertificateRequired when certificates are required but not validated; otherwise the consumed nonce is recorded in returned state.", "limitations": "Source inspection only this audit; certificate validation itself is BRC-103/52 scope (R001)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/auth_real.bend", "symbol": "def set_session_revocation_view.found", "lines": [690, 697], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "A fresh host revocation view can be installed per session, invalidating prior certificate authorization (certificates_validated reset to not-required).", "limitations": "Freshness/truth of the view (revocation outpoint spend observation) is a host chain-data duty; Bend consumes the supplied view."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "law bsv_plan_auth_real_general_cert_required_blocks", "lines": [12396, 12404], "revision": "d5c5653eced3214981756deb1cc40460fd242ffa", "execution_status": "source_inspection_only", "scope": "Quantified helper law: cert_gate(True, False) always fails CertificateRequired.", "limitations": "Law statement inspected, proof not re-run; revocation-outpoint semantics themselves are BRC-52/103 assessed under those BRCs."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def receive_general_message.cert_gate",
+        "lines": [
+          1327,
+          1333
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "General HTTP acceptance is blocked with CertificateRequired when certificates are required but not validated; otherwise the consumed nonce is recorded in returned state.",
+        "limitations": "Source inspection only this audit; certificate validation itself is BRC-103/52 scope (R001)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/auth_real.bend",
+        "symbol": "def set_session_revocation_view.found",
+        "lines": [
+          690,
+          697
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "A fresh host revocation view can be installed per session, invalidating prior certificate authorization (certificates_validated reset to not-required).",
+        "limitations": "Freshness/truth of the view (revocation outpoint spend observation) is a host chain-data duty; Bend consumes the supplied view."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_plan_auth_real_general_cert_required_blocks",
+        "lines": [
+          12396,
+          12404
+        ],
+        "revision": "d5c5653eced3214981756deb1cc40460fd242ffa",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified helper law: cert_gate(True, False) always fails CertificateRequired.",
+        "limitations": "Law statement inspected, proof not re-run; revocation-outpoint semantics themselves are BRC-52/103 assessed under those BRCs."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
     "assumptions": [],
     "host_responsibilities": [
       "Host supplies fresh, authenticated revocation-outpoint observations (via set_session_revocation_view or policy construction) before relying on certificates over HTTP and refreshes them when the view changes.",
       "Host must not use the header-only certificate path (x-bsv-auth-message-type/requested-certificates) expecting Bend revocation checks; that header codec does not exist (R005)."
     ],
-    "counterexample": {"description": "Hypothetical: a host that installs a stale revocation view (revocation outpoint already spent) could keep accepting a revoked peer's general requests until refresh; Bend correctly enforces the supplied view and cannot observe the chain itself. The CLI lane additionally constructs sessions with certificates not required and validated=true (verify_core lines 930-940), so CLI acceptance must never be read as revocation evidence.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a host that installs a stale revocation view (revocation outpoint already spent) could keep accepting a revoked peer's general requests until refresh; Bend correctly enforces the supplied view and cannot observe the chain itself. The CLI lane additionally constructs sessions with certificates not required and validated=true (verify_core lines 930-940), so CLI acceptance must never be read as revocation evidence.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Within BRC-104's pointer to BRC-103, Bend preserves the certificate gate on general-message acceptance (including HTTP) and provides an explicit fresh-view installation that reopens validation. Revocation truth, view freshness, and the missing header-based certificate exchange remain host duties with no implementing HTTP host in-tree.",
     "confidence": "MEDIUM",
@@ -689,7 +2233,14 @@
     "recommended_verification": [
       "Revocation-through-HTTP test: revoke outpoint, refresh view, require next general request to fail CertificateRequired/revoked before dispatch."
     ],
-    "related_brcs": [103, 52],
-    "beads": ["bsv-j64p", "bsv-j64p.95"]
+    "related_brcs": [
+      103,
+      52
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.95",
+      "bsv-av1e.63"
+    ]
   }
 ]

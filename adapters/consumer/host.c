@@ -2315,6 +2315,29 @@ bendbsv_status bendbsv_brc103(const char *worker, uint8_t operation,
     return impl_brc103(t, operation, input, count, out, out_cap, out_len);
 }
 
+static bendbsv_status impl_brc104(exec_target t, uint8_t operation,
+                                  const bendbsv_auth_field *input, size_t count,
+                                  uint8_t *out, size_t out_cap, size_t *out_len) {
+    static const size_t counts[] = {13, 16, 10, 14};
+    if (!valid_target(t) || !input || (!out && out_cap) ||
+        operation >= sizeof(counts) / sizeof(counts[0]) || count != counts[operation])
+        return BENDBSV_BAD_ARGUMENT;
+    field fields[17] = {{&operation, 1}};
+    for (size_t i = 0; i < count; ++i) {
+        if (!valid_buf(input[i].data, input[i].len)) return BENDBSV_BAD_ARGUMENT;
+        if (input[i].len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+        fields[i + 1] = (field){input[i].data, input[i].len};
+    }
+    return execute_raw(t, OP_BRC104, fields, count + 1, (size_t)-1, out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_brc104(const char *worker, uint8_t operation,
+                              const bendbsv_auth_field *input, size_t count,
+                              uint8_t *out, size_t out_cap, size_t *out_len) {
+    const exec_target t = {NULL, worker};
+    return impl_brc104(t, operation, input, count, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_wallet_internalize_action(exec_target t,
                                                      const uint8_t *state_wst1, size_t state_len,
                                                      const uint8_t *atomic_beef, size_t atomic_len,
@@ -3151,3 +3174,5 @@ bendbsv_status bendbsv_session_wallet_wire100_response(bendbsv_session *s, uint8
 { return impl_wallet_wire100_response(sess_t(s), code, flags, frame, flen, err, canon, ccap, clen); }
 bendbsv_status bendbsv_session_brc103(bendbsv_session *s, uint8_t op, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
 { return impl_brc103(sess_t(s), op, fields, count, out, cap, len); }
+bendbsv_status bendbsv_session_brc104(bendbsv_session *s, uint8_t op, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_brc104(sess_t(s), op, fields, count, out, cap, len); }

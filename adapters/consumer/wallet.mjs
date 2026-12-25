@@ -1,9 +1,11 @@
 import core from './wallet_core.mjs';
 import { certificateApi } from './wallet_certificates.mjs';
 import { brc103Api } from './wallet_brc103.mjs';
+import { brc104Api } from './wallet_brc104.mjs';
 
 export const certificates = certificateApi(callWallet);
 export const brc103 = brc103Api(callWallet);
+export const brc104 = brc104Api(callWallet);
 
 export const ABI_VERSION = 1;
 export const STATE_VERSION = 1;
@@ -52,6 +54,7 @@ const OP_WALLET_RECEIVE_GAP = 69;
 const OP_BRC3 = 71;
 const OP_BRC2 = 72;
 const OP_BRC103 = 73;
+const OP_BRC104 = 74;
 
 const statuses = [
   'ok', 'bad-argument', 'bad-byte', 'truncated', 'trailing', 'non-minimal', 'too-long',
