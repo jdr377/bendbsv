@@ -13155,3 +13155,54 @@ def Laws.bsv_brc97_interface100_proof_type_gt255_rejected(enc_l, enc_p, prover, 
   Equal.cong(Bool, Bool,
     ok => (ok && Interface100.key_linkage_result_ok(enc_l, enc_p, prover, verifier, cp) && Interface100.wp_ok(pid) && Interface100.key_id_valid(kid)),
     U32.is_le(pt, 255), False{}, hgt)
+
+def Laws.bsv_brc32_derivation_request_bad_version_rejected(ver, depth, fp, ci, cc, kd, comps, hbad):
+  Equal.cong(Bool, Result<&2, &2, Hd.HdError, +List<Hd.DerivationStep>>,
+    ok => Hd.derivation_request.go(ok, Hd.remaining_depth_ok(depth, Hd.list_len_pc(comps)), Hd.any_hardened(comps, False{}) && Hd.is_xpub(ver), Hd.components_in_range(comps), Hd.derivation_steps(comps)),
+    Hd.version_ok(ver), False{}, hbad)
+
+def Laws.bsv_brc32_derivation_request_component_overflow_rejected(fp, ci, cc, kd, idx, hge):
+  Equal.cong(Bool, Result<&2, &2, Hd.HdError, +List<Hd.DerivationStep>>,
+    ok => Hd.derivation_request.go(True{}, True{}, False{}, ok && True{}, Hd.derivation_steps(Con{Hd.PathComponent{idx, True{}}, Nil{}})),
+    U32.is_lt(idx, 2147483648), False{}, hge)
+
+def Laws.bsv_brc32_derivation_request_depth_255_rejected(fp, ci, cc, kd, idx, hard):
+  {==}
+
+def Laws.bsv_brc32_runtime_derive_depth_255_rejected(forbidden, priv, kd, chain, ver, depth, idx):
+  {==}
+
+def Laws.bsv_brc32_runtime_derive_xpub_hardened_rejected(priv, kd, chain, ver, depth, idx):
+  {==}
+
+def Laws.bsv_brc32_retry_max_u32_stops(pub_only):
+  match pub_only:
+    case True{}: {==}
+    case False{}: {==}
+
+def Laws.bsv_brc32_retry_xpub_normal_boundary_stops():
+  {==}
+
+def Laws.bsv_brc32_parse_path_empty_rejected():
+  {==}
+
+def Laws.bsv_brc75_seed_bad_passphrase_rejected(words, pass):
+  {==}
+
+def Laws.bsv_brc75_seed_profile_error_propagates(err, words, pass):
+  {==}
+
+def Laws.bsv_brc75_key_invalid_scalar_rejected():
+  {==}
+
+def Laws.bsv_brc75_key_seed_error_propagates(err):
+  {==}
+
+def Laws.bsv_brc75_word_count_12_accepted():
+  {==}
+
+def Laws.bsv_brc75_word_count_13_rejected():
+  {==}
+
+def Laws.bsv_brc75_empty_mnemonic_rejected():
+  {==}

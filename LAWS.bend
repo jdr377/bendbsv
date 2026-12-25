@@ -19477,3 +19477,115 @@ law bsv_brc97_interface100_proof_type_gt255_rejected:
   for +pt: U32
   for hgt: {U32.is_le(pt, 255) == False{} : Bool}
   {Interface100.reveal_specific_key_linkage_result_ok(Interface100.RevealSpecificKeyLinkageResult{enc_l, enc_p, prover, verifier, cp, pid, kid, pt}) == False{} : Bool}
+
+# ==============================================================================
+# BRC-32 BIP32 Hierarchical Deterministic Derivation (bsv-79e9.5)
+# Pinned ReferenceRepos/BRCs/key-derivation/0032.md
+# SHA-256 c45ec48910a0fe5bc1fce73e964ad2e94a6475dfe9bc33168b82afa5bfe9e4fc
+# ==============================================================================
+
+law bsv_brc32_derivation_request_bad_version_rejected:
+  # BRC-32 R003/R008. derivation_request rejects any key whose version is neither mainnet xprv nor xpub with BadVersion.
+  for +ver: U32
+  for +depth: U32
+  for +fp: +List<U32>
+  for +ci: U32
+  for +cc: +List<U32>
+  for +kd: +List<U32>
+  for +comps: +List<Hd.PathComponent>
+  for hbad: {Hd.version_ok(ver) == False{} : Bool}
+  {Hd.derivation_request(Hd.ExtendedKey{ver, depth, fp, ci, cc, kd}, Hd.DerivationPath{comps}) == Fail{Hd.BadVersion{}} : Result<&2, &2, Hd.HdError, +List<Hd.DerivationStep>>}
+
+law bsv_brc32_derivation_request_component_overflow_rejected:
+  # BRC-32 R006 (0032.md:25,49). Hand-built path component with index >= 2^31 rejects with BadPathComponent rather than wrapping U32.
+  for +fp: +List<U32>
+  for +ci: U32
+  for +cc: +List<U32>
+  for +kd: +List<U32>
+  for +idx: U32
+  for hge: {U32.is_lt(idx, 2147483648) == False{} : Bool}
+  {Hd.derivation_request(Hd.ExtendedKey{Hd.version_xprv(), 0, fp, ci, cc, kd}, Hd.DerivationPath{Con{Hd.PathComponent{idx, True{}}, Nil{}}}) == Fail{Hd.BadPathComponent{}} : Result<&2, &2, Hd.HdError, +List<Hd.DerivationStep>>}
+
+law bsv_brc32_derivation_request_depth_255_rejected:
+  # BRC-32 R006. Derivation from depth 255 with any child component fails with BadPathDepth.
+  for +fp: +List<U32>
+  for +ci: U32
+  for +cc: +List<U32>
+  for +kd: +List<U32>
+  for +idx: U32
+  for +hard: Bool
+  {Hd.derivation_request(Hd.ExtendedKey{Hd.version_xprv(), 255, fp, ci, cc, kd}, Hd.DerivationPath{Con{Hd.PathComponent{idx, hard}, Nil{}}}) == Fail{Hd.BadPathDepth{}} : Result<&2, &2, Hd.HdError, +List<Hd.DerivationStep>>}
+
+law bsv_brc32_runtime_derive_depth_255_rejected:
+  # BRC-32 R006. Runtime derive_child refuses depth >= 255 with BadPathDepth regardless of key/index.
+  for forbidden: Bool
+  for priv: Bool
+  for +kd: +List<U32>
+  for chain: +List<U32>
+  for ver: U32
+  for depth: U32
+  for idx: U32
+  {HdRuntime.derive_child.rules(False{}, forbidden, priv, kd, chain, ver, depth, idx) == Fail{HdRuntime.ProfileError{Hd.BadPathDepth{}}} : Result<&2, &2, HdRuntime.HdError, Hd.ExtendedKey>}
+
+law bsv_brc32_runtime_derive_xpub_hardened_rejected:
+  # BRC-32 R003 (0032.md:19-29). Runtime derive_child refuses hardened derivation from xpub with HardenedFromPublic.
+  for priv: Bool
+  for +kd: +List<U32>
+  for chain: +List<U32>
+  for ver: U32
+  for depth: U32
+  for idx: U32
+  {HdRuntime.derive_child.rules(True{}, True{}, priv, kd, chain, ver, depth, idx) == Fail{HdRuntime.ProfileError{Hd.HardenedFromPublic{}}} : Result<&2, &2, HdRuntime.HdError, Hd.ExtendedKey>}
+
+law bsv_brc32_retry_max_u32_stops:
+  # BRC-32 R006. Child-index retry never wraps past 0xFFFFFFFF for either private or public parents.
+  for pub_only: Bool
+  {HdRuntime.retry_index(4294967295, pub_only) == None{} : Maybe<U32>}
+
+law bsv_brc32_retry_xpub_normal_boundary_stops:
+  # BRC-32 R003/R006/R010. Public child retry stops at 2^31-1 instead of crossing into hardened indices.
+  {HdRuntime.retry_index(2147483647, True{}) == None{} : Maybe<U32>}
+
+law bsv_brc32_parse_path_empty_rejected:
+  # BRC-32 R004 (0032.md:23-27). Empty derivation path string fails with BadPathShape.
+  {Hd.parse_path("") == Fail{Hd.BadPathShape{}} : Result<&2, &2, Hd.HdError, Hd.DerivationPath>}
+
+# ==============================================================================
+# BRC-75 BIP39 Mnemonic to Master Private Key (bsv-79e9.6)
+# Pinned ReferenceRepos/BRCs/key-derivation/0075.md
+# SHA-256 fdd0f883f019dbf4102ee8ff9694e5a6584c7f7db9ef81e87d6ae271a19bd871
+# ==============================================================================
+
+law bsv_brc75_seed_bad_passphrase_rejected:
+  # BRC-75 R008. Invalid UTF-8 passphrase bytes fail closed with BadPassphrase before PBKDF2.
+  for words: +List<String>
+  for pass: +List<U32>
+  {HdRuntime.seed_from_mnemonic.passphrase(False{}, words, pass) == Fail{HdRuntime.BadPassphrase{}} : Result<&2, &2, HdRuntime.HdError, +List<U32>>}
+
+law bsv_brc75_seed_profile_error_propagates:
+  # BRC-75 R006/R007. Mnemonic wordlist/count/checksum failure propagates without running PBKDF2.
+  for err: Hd.HdError
+  for words: +List<String>
+  for +pass: +List<U32>
+  {HdRuntime.seed_from_mnemonic.checked(Fail{err}, words, pass) == Fail{HdRuntime.ProfileError{err}} : Result<&2, &2, HdRuntime.HdError, +List<U32>>}
+
+law bsv_brc75_key_invalid_scalar_rejected:
+  # BRC-75 R004. Out-of-range SHA-256(seed) scalar (0 or >= n) fails with InvalidMaster rather than reducing.
+  {HdRuntime.brc75_key.scalar(None{}) == Fail{HdRuntime.InvalidMaster{}} : Result<&2, &2, HdRuntime.HdError, +List<U32>>}
+
+law bsv_brc75_key_seed_error_propagates:
+  # BRC-75 R004. Any seed derivation error propagates unchanged through brc75_key_from_mnemonic_nfkd.
+  for err: HdRuntime.HdError
+  {HdRuntime.brc75_key.seed(Fail{err}) == Fail{err} : Result<&2, &2, HdRuntime.HdError, +List<U32>>}
+
+law bsv_brc75_word_count_12_accepted:
+  # BRC-75 R002. 12-word BIP39 mnemonic count is accepted.
+  {Hd.is_allowed_word_count(12n) == True{} : Bool}
+
+law bsv_brc75_word_count_13_rejected:
+  # BRC-75 R002. Non-stepped 13-word mnemonic count is rejected under BIP39.
+  {Hd.is_allowed_word_count(13n) == False{} : Bool}
+
+law bsv_brc75_empty_mnemonic_rejected:
+  # BRC-75 R002/R007. Empty word list fails closed with WrongWordCount.
+  {Hd.mnemonic_input(Nil{}) == Fail{Hd.WrongWordCount{}} : Result<&2, &2, Hd.HdError, Hd.MnemonicInput>}

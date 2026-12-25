@@ -468,6 +468,11 @@ bendbsv_status bendbsv_mnemonic_from_entropy(const char *worker,
                                              char *mnemonic_out,
                                              size_t mnemonic_cap,
                                              size_t *mnemonic_len);
+/* BRC-75 / BRC-157 / BIP-39 seed & key derivation.
+ * CONTRACT (BRC-75 R008): `passphrase` MUST be pre-normalized to Unicode NFKD
+ * UTF-8 bytes by C callers before calling these functions (the JS consumer
+ * normalizes string passphrases to NFKD automatically). Non-UTF-8 bytes fail
+ * closed with BENDBSV_INVALID_FORMAT. */
 bendbsv_status bendbsv_seed_from_mnemonic(const char *worker,
                                           const char *mnemonic,
                                           const uint8_t *passphrase,

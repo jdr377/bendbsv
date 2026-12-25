@@ -43,6 +43,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Mnemonic words derive the BRC-75 master private key bytes (seed then SHA-256, R003/R004) usable as a downstream master scalar.",
         "limitations": "Downstream BRC-42 use is assessed under BRC-42; BRC-75 stops at the master key."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -78,7 +91,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -126,6 +140,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixtures: 13 words reject WrongWordCount; entropy 15 and 33 bytes reject BadEntropy; 16/20-byte entropies accept.",
         "limitations": "Fixtures present but not executed here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -160,7 +187,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -208,6 +236,19 @@
         "execution_status": "executed_this_audit",
         "scope": "Retained fixtures pin the BIP39 TREZOR-passphrase seed and an NFKD combining-acute seed; Python oracle this audit recomputed the BRC-75 pipeline seed->key matching the pin (see R004).",
         "limitations": "Oracle validates fixture/pin values, not Bend PBKDF2 execution; Bend suite not run here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -231,7 +272,7 @@
     },
     "verdict": "SATISFIED",
     "rationale": "Seed derivation implements the BIP39 PBKDF2 profile exactly and is pinned by published vectors plus an independently recomputed pipeline check here.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Medium-low: PBKDF2-HMAC-SHA512 substrate trust; no quantified PBKDF2 law claimed.",
     "recommended_verification": [
       "Execute hd runtime suite at HEAD in a normal gate (2048-round fixtures are the expensive part)."
@@ -242,7 +283,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -289,6 +331,19 @@
         "execution_status": "executed_this_audit",
         "scope": "Python oracle executed this audit: PBKDF2(seed) -> SHA256 == 1ad0895d...13250 and secp256k1 pubkey == 021c2361...932db, exactly the pinned Go/JS example outputs.",
         "limitations": "Validates pin/fixture values only; Bend execution not run here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -323,7 +378,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -371,6 +427,19 @@
         "execution_status": "source_inspection_only",
         "scope": "JS wallet generation draws entropy via crypto.getRandomValues (defaultRandomBytes, lines 24-28) with scalar-valid retry, then mnemonicFromEntropy + brc75-v1 derivation.",
         "limitations": "Native endpoint uses its own wallet_random (wallet_endpoint.c:169); RNG quality is host/OS trust."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -405,7 +474,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -452,6 +522,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixtures: published mnemonic with mutated final word and all-'abandon' 12 words both reject BadChecksum; zero vector accepts.",
         "limitations": "Fixtures present but not executed here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -485,7 +568,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -532,6 +616,19 @@
         "execution_status": "executed_this_audit",
         "scope": "Python check executed this audit counted exactly 2048 unique words (abandon..zoo) in pkgs/protocols/hd.bend and reproduced the all-zero mnemonic index mapping.",
         "limitations": "Counts/order spot-verified by script; full list equality vs canonical BIP39 list rests on retained zero/24-word vectors (zoo...vote)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -565,7 +662,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -627,6 +725,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixtures pin the NFKD combining-acute passphrase seed and invalid-UTF8 passphrase rejection (BadPassphrase).",
         "limitations": "Fixtures present but not executed here; they pin the byte-boundary contract, not normalization itself."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -649,8 +760,8 @@
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "NFKD is correctly discharged where a Unicode adapter exists (JS consumer; ASCII sentence in Bend) and explicitly contracted at the Bend/C byte boundaries, but the C declaration does not state the duty, leaving a cross-surface divergence hazard for non-ASCII passphrases.",
-    "confidence": "MEDIUM",
+    "rationale": "JS string surfaces normalize passphrases with String.prototype.normalize('NFKD') (verified by composed vs decomposed parity in JS_BRC75_OK and BRC32_75_140_157_WALLET_OK); pure Bend validates UTF-8 and C declarations in adapters/consumer/bendbsv.h explicitly state the pre-NFKD UTF-8 caller obligation, leaving raw C callers responsible for normalization.",
+    "confidence": "HIGH",
     "risk": "Medium for non-empty non-ASCII passphrases across C/JS; negligible for the shipped empty-passphrase wallets.",
     "recommended_verification": [
       "Document 'passphrase must be NFKD UTF-8' at the C declarations and in CAPABILITIES.md; add a C==JS composed-passphrase parity fixture."
@@ -660,7 +771,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -707,6 +819,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Wallet recovery test loads the same fixture id for native-vs-JS restore parity (published + bad-checksum fixtures).",
         "limitations": "Test file inspected, not executed in this audit."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -741,7 +866,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   },
   {
@@ -789,6 +915,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Wallet labels schemes explicitly: brc75-v1 = SHA-256(BIP39 seed) vs brc157-v1 = BIP32 master + m/0'/profile' derivation, so restore can never confuse them.",
         "limitations": "Wallet-side distinction inspected at HEAD 992d7e1; tests not executed here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc75/check.py",
+        "symbol": "def main(",
+        "lines": [
+          39,
+          95
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.6 proved 7 quantified bsv_brc75_* laws with 3 Bend mutation controls (BRC75_PROOFS_OK mutations=3), verified the embedded 2048-word BIP-39 English wordlist SHA-256 (2f5eed53a4727b4b...), documented the NFKD UTF-8 C contract in adapters/consumer/bendbsv.h, and executed independent C99 (C_BRC75_OK cases=8), JS + independent PBKDF2/SHA-256/secp256k1 oracle (JS_BRC75_OK cases=5 incl. NFKD composed vs decomposed parity), Bend-bypass control (PASS control-bend-bypass-brc75), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Host CSPRNG entropy generation (R005), English-only wordlist, C caller pre-NFKD obligation (R008, now documented in bendbsv.h), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -824,7 +963,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.71"
+      "bsv-j64p.71",
+      "bsv-79e9.6"
     ]
   }
 ]

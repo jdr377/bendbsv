@@ -412,16 +412,33 @@ def remaining_depth_ok.go(+small: Bool, +depth: U32, +count: Nat) -> Bool:
 def remaining_depth_ok(+depth: U32, +count: Nat) -> Bool:
   remaining_depth_ok.go(Nat.is_le(count, 255n), depth, count)
 
-def derivation_request.go(+depth_ok: Bool, +hardened_from_public: Bool, +steps: +List<DerivationStep>) -> Result<&2, &2, HdError, +List<DerivationStep>>:
-  match depth_ok:
+def components_in_range(+components: +List<PathComponent>) -> Bool:
+  match components:
+    case Nil{}:
+      True{}
+    case +h <> t:
+      match h:
+        case PathComponent{index, _}:
+          U32.is_lt(index, 2147483648) && components_in_range(t)
+
+def derivation_request.go(+version_valid: Bool, +depth_ok: Bool, +hardened_from_public: Bool, +range_ok: Bool, +steps: +List<DerivationStep>) -> Result<&2, &2, HdError, +List<DerivationStep>>:
+  match version_valid:
     case False{}:
-      Fail{BadPathDepth{}}
+      Fail{BadVersion{}}
     case True{}:
-      match hardened_from_public:
-        case True{}:
-          Fail{HardenedFromPublic{}}
+      match depth_ok:
         case False{}:
-          Done{steps}
+          Fail{BadPathDepth{}}
+        case True{}:
+          match hardened_from_public:
+            case True{}:
+              Fail{HardenedFromPublic{}}
+            case False{}:
+              match range_ok:
+                case False{}:
+                  Fail{BadPathComponent{}}
+                case True{}:
+                  Done{steps}
 
 def derivation_request(+key: ExtendedKey, +path: DerivationPath) -> Result<&2, &2, HdError, +List<DerivationStep>>:
   match key:
@@ -430,7 +447,7 @@ def derivation_request(+key: ExtendedKey, +path: DerivationPath) -> Result<&2, &
         case DerivationPath{components}:
           +count = list_len_pc(components)
           +hardened = any_hardened(components, False{})
-          derivation_request.go(remaining_depth_ok(depth, count), hardened && is_xpub(version), derivation_steps(components))
+          derivation_request.go(version_ok(version), remaining_depth_ok(depth, count), hardened && is_xpub(version), components_in_range(components), derivation_steps(components))
 
 def digit_value(+b: U32) -> U32:
   U32.sub(b, 48)

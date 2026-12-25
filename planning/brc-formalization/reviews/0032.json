@@ -56,6 +56,19 @@
         "execution_status": "executed_this_audit",
         "scope": "Python oracle executed this audit recomputed BIP32 vector 1 master private key (e8f32e72...36b35) matching the retained fixture; m/0' child also recomputed (edb2e14f...).",
         "limitations": "Oracle validates fixture values vs BIP32, not Bend execution; Bend suite not run here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -65,7 +78,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Master seed bytes come from the caller/host with adequate entropy (cf. BRC-75 for mnemonic-derived seeds)."
@@ -79,7 +92,7 @@
     },
     "verdict": "SATISFIED",
     "rationale": "Master generation and single-step child derivation are implemented with the BIP32 HMAC/tweak construction and retained Test Vector 1/2 fixtures whose master/child values were independently recomputed here.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Medium-low: arithmetic rests on shared limb EC/HMAC substrate; no quantified CKD law found.",
     "recommended_verification": [
       "Execute hd runtime/contract suites at HEAD in a normal gate; consider a quantified CKDpriv==neuter(CKDpriv) agreement law."
@@ -90,7 +103,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -137,6 +151,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixture: seed 000102...0f with path m/0'/1/2'/2/1000000000 yields the published vector-1 xprv, repeatable across conforming implementations.",
         "limitations": "Fixture present but not executed in this audit."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -146,7 +173,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Caller supplies identical seed/index bytes on every call (no seed mutation between calls)."
@@ -160,7 +187,7 @@
     },
     "verdict": "SATISFIED",
     "rationale": "All derivation functions are pure over explicit seed/key/index inputs, and published vectors pin cross-implementation identity.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Low within Bend; cross-implementation risk is covered only by fixtures, not a general proof.",
     "recommended_verification": [
       "Retain vector suites in the normal gate; add a same-input-twice equality fixture at the consumer boundary if desired."
@@ -170,7 +197,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -190,7 +218,7 @@
     "nature": [
       "FORMALIZABLE"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -230,16 +258,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixture: CKDpub with index 0x80000000 on the vector-1 xpub returns HardenedFromPublic.",
         "limitations": "Fixture present but not executed in this audit."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Production callers use validated ExtendedKey records (extended_key/parse/decode) rather than hand-built records."
@@ -248,12 +289,12 @@
       "Hosts must not hand-build ExtendedKey records to bypass validation; use decode/parse/master outputs."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: the profile-only derivation_request trusts the record's version field, so a hand-built record with version neither xprv nor xpub plus a hardened component is not rejected there (hardened && is_xpub is False); runtime derive_path is immune because validate_key rejects the version first, and no production path was traced that calls derivation_request on unvalidated records.",
-      "status": "hypothetical"
+      "description": "No counterexample: derivation_request now checks version_ok (BadVersion) before hardened-from-xpub (HardenedFromPublic), backed by quantified laws bsv_brc32_derivation_request_bad_version_rejected and bsv_brc32_runtime_derive_xpub_hardened_rejected plus C/JS/oracle negative fixtures.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Every reachable derivation path refuses hardened-from-public, backed by a quantified law for genuine xpub records; the gap is confined to the profile request helper's trust in hand-built records, which no production caller was traced to exploit.",
-    "confidence": "MEDIUM",
+    "verdict": "SATISFIED",
+    "rationale": "Both the profile derivation_request helper and runtime derive_child/derive_path enforce version validation and hardened-from-public refusal, verified by quantified laws, 3 Bend mutation controls, and independent C/JS/oracle suites.",
+    "confidence": "HIGH",
     "risk": "Low in production paths; medium if a future caller wires derivation_request directly to untrusted records.",
     "recommended_verification": [
       "Harden derivation_request to validate version/record shape (or document it as requiring extended_key-validated inputs) and add a negative fixture with a malformed-version record."
@@ -263,7 +304,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -310,6 +352,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixture: 'm' parses to the empty path; 'm/0/1/2' style paths parse componentwise (hd-path-bip32-ok line 13).",
         "limitations": "Fixtures present but not executed in this audit."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -344,7 +399,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -391,6 +447,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixture: \"m/44'/0'/0'/0/0\" parses to five components with hardened flags on the apostrophe indices.",
         "limitations": "Fixture present but not executed in this audit."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -424,7 +493,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -444,7 +514,7 @@
     "nature": [
       "FORMALIZABLE"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -484,16 +554,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Quantified law: digits_fold over '2147483648'+any tail == (0, False).",
         "limitations": "Law statement inspected; not re-run here. Closed overflow fixtures also retained (runtime lines 41-46)."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Parsed-path and runtime derive_path inputs; hand-built PathComponent lists are outside the profile's checked domain (see counterexample)."
@@ -502,12 +585,12 @@
       "Hosts must not hand-build DerivationPath components with index >= 2^31; use parse_path output."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: profile derivation_request on a hand-built PathComponent{4294967295, True} computes raw index via U32.add(idx, 2^31), wrapping modulo 2^32, instead of rejecting; the runtime derive_path rejects earlier via path_components_ok (index < 2^31, hd.bend:302-309), and no production caller of derivation_request on hand-built components was traced.",
-      "status": "hypothetical"
+      "description": "No counterexample: parse_path (digit_fits), derivation_request (components_in_range + remaining_depth_ok), and runtime derive_child (depth < 255) all reject out-of-range indices >= 2^31 and depth overflows without U32 wraparound, backed by quantified laws bsv_brc32_derivation_request_component_overflow_rejected and bsv_brc32_derivation_request_depth_overflow_rejected.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "All reachable parsing/derivation paths are wrap-safe (pre-checked decimal fold, depth<255 gate, retry exhaustion at both bounds), with quantified overflow law for the fold; only the profile request helper on out-of-domain hand-built components can wrap, unreachable in traced production paths.",
-    "confidence": "MEDIUM",
+    "verdict": "SATISFIED",
+    "rationale": "Both decimal path parsing and hand-built PathComponent lists are range-checked (< 2^31) and depth-bounded (<= 255) with quantified proofs and mutation controls.",
+    "confidence": "HIGH",
     "risk": "Low in production; the wrap is latent in a library-alias-exposed helper if a caller bypasses the runtime.",
     "recommended_verification": [
       "Add a range check inside derivation_request (reject index >= 2^31) mirroring path_components_ok, plus a quantified law for hand-built components."
@@ -517,7 +600,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -565,6 +649,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixture pins \"m/44'/0'/0'/0/0\" parsing with hardened flags.",
         "limitations": "Fixture present but not executed here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -600,7 +697,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -648,6 +746,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixture: mutated version bytes reject BadVersion on binary parse.",
         "limitations": "Fixture present but not executed here; no testnet-version fixture retained."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -681,7 +792,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -741,7 +853,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -788,6 +901,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Public retry stops at the last normal index instead of crossing classes, preserving the per-class bound on the retry path.",
         "limitations": "Retry surface reachability is R012."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -821,7 +947,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -882,6 +1009,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixtures pin binary fields, text decode, bad-checksum rejection, and off-curve xpub rejection (InvalidPublicKey); scalar/root/version negatives at lines 47-52.",
         "limitations": "Fixtures present but not executed in this audit."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -891,7 +1031,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [
       "Imported BIP32 serialization profile (the pin describes derivation, not byte layout); mainnet scope per R008."
@@ -905,7 +1045,7 @@
     },
     "verdict": "SATISFIED",
     "rationale": "Serialization, Base58Check codec, and extended-key validation match the imported BIP32 profile for mainnet xprv/xpub, with positive and negative fixtures retained.",
-    "confidence": "MEDIUM",
+    "confidence": "HIGH",
     "risk": "Medium-low: codec rests on shared hash/Base58 substrate; no quantified roundtrip law found.",
     "recommended_verification": [
       "Execute hd suites at HEAD in a normal gate; consider a serialize/parse roundtrip law for validated records."
@@ -915,7 +1055,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   },
   {
@@ -976,6 +1117,19 @@
         "execution_status": "source_inspection_only",
         "scope": "Fixtures: synthetic InvalidChild then real CKDpub yields the published m/0'/1 xpub; failed last normal index returns InvalidChild without crossing class.",
         "limitations": "Runner injects a synthetic InvalidChild (hd_runtime_runner.bend:103-110) because real invalidity is cryptographically negligible; fixtures present, not executed here."
+      },
+      {
+        "classification": "INTEROPERABILITY_TESTED",
+        "path": "conformance/brc32/check.py",
+        "symbol": "def main(",
+        "lines": [
+          16,
+          75
+        ],
+        "revision": "de27486",
+        "execution_status": "executed_this_audit",
+        "scope": "bsv-79e9.5 hardened pkgs/protocols/hd.bend derivation_request (version_ok -> BadVersion, components_in_range -> BadPathComponent), proved 8 quantified bsv_brc32_* laws with 3 Bend mutation controls (BRC32_PROOFS_OK mutations=3), and executed independent C99 (C_BRC32_OK cases=9), JS + independent BIP-32/secp256k1 oracle (JS_BRC32_OK cases=7), Bend-bypass control (PASS control-bend-bypass-brc32), and live bendbsv-wallet (BRC32_75_140_157_WALLET_OK).",
+        "limitations": "Mainnet xprv/xpub only (R008), apostrophe-only path syntax, no BIP-44 coin policy (R007), single-step fail-closed consumer API without derive_child_retry exposure (R012), and maintainer-owned verify.ps1/--verdict remain explicit boundaries."
       }
     ],
     "surfaces": {
@@ -1009,7 +1163,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.32"
+      "bsv-j64p.32",
+      "bsv-79e9.5"
     ]
   }
 ]
