@@ -96,9 +96,11 @@ enum {
     /* BRC-116 / BRC-73 wallet permissions, PACT, DSAP & manifest routing (bsv-av1e.65):
        sub-op 0 = evaluate over 64-bit UNIX epoch time. */
     OP_BRC116 = 75,
-    /* BRC-69 / BRC-72 / BRC-94 / BRC-97 key linkage provers & verifiers (bsv-av1e.66):
+    /* BRC-69 / BRC-72 / BRC-94 / BRC-97 key linkage provers & verifiers (bsv-av1e.66, bsv-79e9.1/2):
        sub-ops 0..4 (revealSpecific, decryptSpecific, revealCounterparty,
-       decryptCounterparty, deriveChildPublicFromOffset). */
+       decryptCounterparty, deriveChildPublicFromOffset), sub-ops 5..8
+       (pure BRC-72 encrypt/decrypt counterparty & specific payloads),
+       sub-op 9 (deriveBrc2KeyFromRootSecret), sub-op 10 (deriveOffsetFromSharedSecret). */
     OP_BRC69_LINKAGE = 76,
     /* BRC-96 BEEF V2 / Atomic SPV verification with explicit agreed parents (bsv-av1e.67). */
     OP_SPV_KNOWN = 77

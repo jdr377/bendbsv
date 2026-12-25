@@ -474,3 +474,58 @@ def spv_verify_beef_with_known(+bytes: +List<U32>, view: Spv.ChainView, policy: 
 def spv_verify_atomic_with_known(bytes: +List<U32>, view: Spv.ChainView, policy: SpvPackage.PackagePolicy, +known_sources: +List<TxValidate.SourceOutput>) -> Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>:
   SpvPackage.verify_atomic_spv_with_known(bytes, view, policy, known_sources)
 
+# BRC-69 & BRC-72 Key Linkage Revelation and Protected Transit (bsv-79e9.1, bsv-79e9.2).
+def brc69_is_anyone_pubkey(+sec: +List<U32>) -> Bool:
+  KeyLink.is_anyone_pubkey(sec)
+
+def brc69_reveal_root_shared_secret(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.reveal_root_shared_secret(prover_priv, counterparty_sec)
+
+def brc69_reveal_specific_offset(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +level: Brc43.SecurityLevel, +protocol: String, +key_id: String) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.reveal_specific_offset(prover_priv, counterparty_sec, level, protocol, key_id)
+
+def brc69_derive_offset_from_shared_secret(+shared_secret_sec: +List<U32>, +invoice_bytes: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.derive_offset_from_shared_secret(shared_secret_sec, invoice_bytes)
+
+def brc69_derive_child_public_from_offset(+offset_bytes: +List<U32>, +target_pub_sec: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.derive_child_public_from_offset(offset_bytes, target_pub_sec)
+
+def brc69_derive_brc2_key_from_root_secret(+shared_secret_sec: +List<U32>, +prover_sec: +List<U32>, +counterparty_sec: +List<U32>, +invoice_bytes: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.derive_brc2_key_from_root_secret(shared_secret_sec, prover_sec, counterparty_sec, invoice_bytes)
+
+def brc72_iso8601_utc_ok(+s: String) -> Bool:
+  KeyLink.iso8601_utc_ok(s)
+
+def brc72_counterparty_invoice(+revelation_time: String) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.counterparty_revelation_invoice(revelation_time)
+
+def brc72_specific_invoice(+level: Brc43.SecurityLevel, +protocol: String, +key_id: String) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.specific_revelation_invoice(level, protocol, key_id)
+
+def brc72_encrypt_counterparty_payload(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>, +revelation_time: String, +iv_linkage: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyPayload72>:
+  KeyLink.encrypt_counterparty_payload72(prover_priv, counterparty_sec, verifier_sec, revelation_time, iv_linkage)
+
+def brc72_decrypt_counterparty_payload(+verifier_priv: +List<U32>, +rec: KeyLink.CounterpartyPayload72) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.DecryptedCounterpartyLinkage72>:
+  KeyLink.decrypt_counterparty_payload72(verifier_priv, rec)
+
+def brc72_encrypt_specific_payload(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>, +level: Brc43.SecurityLevel, +protocol: String, +key_id: String, +iv_linkage: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificPayload72>:
+  KeyLink.encrypt_specific_payload72(prover_priv, counterparty_sec, verifier_sec, level, protocol, key_id, iv_linkage)
+
+def brc72_decrypt_specific_payload(+verifier_priv: +List<U32>, +rec: KeyLink.SpecificPayload72) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.UnverifiedSpecificLinkage>:
+  KeyLink.decrypt_specific_payload72(verifier_priv, rec)
+
+def brc72_reveal_counterparty(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>, +revelation_time: String, +nonce_r: +List<U32>, +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyRevelation>:
+  KeyLink.reveal_counterparty_key_linkage(prover_priv, counterparty_sec, verifier_sec, revelation_time, nonce_r, iv_linkage, iv_proof)
+
+def brc72_decrypt_and_verify_counterparty(+verifier_priv: +List<U32>, +rec: KeyLink.CounterpartyRevelation) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.VerifiedCounterpartyLinkage>:
+  KeyLink.decrypt_and_verify_counterparty_revelation(verifier_priv, rec)
+
+def brc72_reveal_specific(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>, +level: Brc43.SecurityLevel, +protocol: String, +key_id: String, +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificRevelation>:
+  KeyLink.reveal_specific_key_linkage(prover_priv, counterparty_sec, verifier_sec, level, protocol, key_id, iv_linkage, iv_proof)
+
+def brc72_decrypt_and_check_specific(+verifier_priv: +List<U32>, +rec: KeyLink.SpecificRevelation) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.UnverifiedSpecificLinkage>:
+  KeyLink.decrypt_and_check_specific_revelation(verifier_priv, rec)
+
+def brc100_exec_reveal_counterparty_key_linkage_privileged(+args: Interface100.RevealCounterpartyKeyLinkageArgs, reply: Maybe<&2, Interface100.Response>, +st: Actions.WalletState) -> Interface100.EngineOutcome:
+  Interface100.exec_reveal_counterparty_key_linkage_privileged(args, reply, st)
+

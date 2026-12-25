@@ -138,6 +138,78 @@ def op_derive_child.res(r: Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>) -> 
     case Fail{e}: err_code(e)
     case Done{pub}: 0 <> pub
 
+# --- Sub-op 5: encryptCounterpartyPayload72 (pure BRC-72 Method 1, no BRC-94 proof) ---
+
+def op_enc_cp72.res(+rtime_bs: +List<U32>, r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyPayload72>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.CounterpartyPayload72{prover, verifier, cp, _, enc_l}}:
+      0 <> app(prover, app(verifier, app(cp, app(framed(rtime_bs), framed(enc_l)))))
+
+def op_enc_cp72.go(mt: Maybe<&2, String>,
+    +priv: +List<U32>, +cp: +List<U32>, +ver: +List<U32>, +rtime_bs: +List<U32>, +iv_l: +List<U32>) -> +List<U32>:
+  match mt:
+    case None{}: [29]
+    case Some{rtime}:
+      op_enc_cp72.res(rtime_bs, KeyLink.encrypt_counterparty_payload72(priv, cp, ver, rtime, iv_l))
+
+# --- Sub-op 6: decryptCounterpartyPayload72 (pure BRC-72 Method 1 decrypt, no BRC-94 proof) ---
+
+def op_dec_cp72.res(r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.DecryptedCounterpartyLinkage72>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.DecryptedCounterpartyLinkage72{prover, cp, shared}}:
+      0 <> app(prover, app(cp, shared))
+
+def op_dec_cp72.go(mt: Maybe<&2, String>,
+    +vpriv: +List<U32>, +prover: +List<U32>, +cp: +List<U32>, +ver: +List<U32>, +enc_l: +List<U32>) -> +List<U32>:
+  match mt:
+    case None{}: [29]
+    case Some{rtime}:
+      op_dec_cp72.res(KeyLink.decrypt_counterparty_payload72(
+        vpriv, KeyLink.CounterpartyPayload72{prover, ver, cp, rtime, enc_l}))
+
+# --- Sub-op 7: encryptSpecificPayload72 (pure BRC-72 Method 2, no BRC-97 proof) ---
+
+def op_enc_sp72.res(+kid_bs: +List<U32>, r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificPayload72>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.SpecificPayload72{prover, verifier, cp, lv, norm, _, enc_l}}:
+      0 <> app(prover, app(verifier, app(cp,
+        level_byte(lv) <> app(framed(str_to_utf8.go(norm)), app(framed(kid_bs), framed(enc_l))))))
+
+def op_enc_sp72.go(mlv: Maybe<Brc43.SecurityLevel>, mp: Maybe<&2, String>, mk: Maybe<&2, String>,
+    +priv: +List<U32>, +cp: +List<U32>, +ver: +List<U32>, +kid_bs: +List<U32>, +iv_l: +List<U32>) -> +List<U32>:
+  match mlv mp mk:
+    case Some{lv} Some{proto} Some{kid}:
+      op_enc_sp72.res(kid_bs, KeyLink.encrypt_specific_payload72(priv, cp, ver, lv, proto, kid, iv_l))
+    case _ _ _:
+      [29]
+
+# --- Sub-op 8: decryptSpecificPayload72 (pure BRC-72 Method 2 decrypt, no BRC-97 proof) ---
+
+def op_dec_sp72.res(r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.UnverifiedSpecificLinkage>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.UnverifiedSpecificLinkage{prover, cp, inv_bs, offset, _}}:
+      0 <> app(prover, app(cp, app(offset, framed(inv_bs))))
+
+def op_dec_sp72.go(mlv: Maybe<Brc43.SecurityLevel>, mp: Maybe<&2, String>, mk: Maybe<&2, String>,
+    +vpriv: +List<U32>, +prover: +List<U32>, +cp: +List<U32>, +ver: +List<U32>, +enc_l: +List<U32>) -> +List<U32>:
+  match mlv mp mk:
+    case Some{lv} Some{proto} Some{kid}:
+      op_dec_sp72.res(KeyLink.decrypt_specific_payload72(
+        vpriv, KeyLink.SpecificPayload72{prover, ver, cp, lv, proto, kid, enc_l}))
+    case _ _ _:
+      [29]
+
+# --- Sub-op 9: deriveBrc2KeyFromRootSecret (BRC-69 Method 1 pair-wide BRC-2 key) ---
+
+def op_bytes32.res(r: Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{bs}: 0 <> bs
+
 # --- Entrypoint ---
 
 def call_brc69(args: +List<+List<U32>>) -> +List<U32>:
@@ -152,5 +224,17 @@ def call_brc69(args: +List<+List<U32>>) -> +List<U32>:
       op_decrypt_cp.go(utf8_to_str(rtime_bs), vpriv, prover, cp, ver, enc_l, enc_p)
     case [[4], offset, target_pub]:
       op_derive_child.res(KeyLink.derive_child_public_from_offset(offset, target_pub))
+    case [[5], priv, cp, ver, +rtime_bs, iv_l]:
+      op_enc_cp72.go(utf8_to_str(rtime_bs), priv, cp, ver, rtime_bs, iv_l)
+    case [[6], vpriv, prover, cp, ver, rtime_bs, enc_l]:
+      op_dec_cp72.go(utf8_to_str(rtime_bs), vpriv, prover, cp, ver, enc_l)
+    case [[7, +lv], priv, cp, ver, proto_bs, +kid_bs, iv_l]:
+      op_enc_sp72.go(parse_level(lv), utf8_to_str(proto_bs), utf8_to_str(kid_bs), priv, cp, ver, kid_bs, iv_l)
+    case [[8, +lv], vpriv, prover, cp, ver, proto_bs, kid_bs, enc_l]:
+      op_dec_sp72.go(parse_level(lv), utf8_to_str(proto_bs), utf8_to_str(kid_bs), vpriv, prover, cp, ver, enc_l)
+    case [[9], shared_sec, prover_sec, cp_sec, inv_bs]:
+      op_bytes32.res(KeyLink.derive_brc2_key_from_root_secret(shared_sec, prover_sec, cp_sec, inv_bs))
+    case [[10], shared_sec, inv_bs]:
+      op_bytes32.res(KeyLink.derive_offset_from_shared_secret(shared_sec, inv_bs))
     case _:
       [1]

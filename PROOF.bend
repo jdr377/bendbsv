@@ -13028,3 +13028,66 @@ def Laws.bsv_brc96_known_spv_full_yields_full_spv(sources, fee, txid):
 
 def Laws.bsv_brc96_known_spv_empty_records_rejected(assumed, bumps, policy, known):
   {==}
+
+def Laws.bsv_brc69_root_self_linkage_rejected(a_sc, b_pk):
+  {==}
+
+def Laws.bsv_brc69_root_bad_priv_rejected(cp_sec):
+  {==}
+
+def Laws.bsv_brc69_specific_payment_namespace_rejected(prover_priv, cp_sec, inner_bytes):
+  {==}
+
+def Laws.bsv_brc69_specific_bad_priv_rejected(cp_sec, inner_bytes):
+  {==}
+
+def Laws.bsv_brc69_brc2_from_root_self_rejected(s_pk, a_pk, b_pk, inv):
+  {==}
+
+def Laws.bsv_brc69_brc2_from_root_bad_inv_rejected(s, a, b, inv):
+  {==}
+
+def Laws.bsv_brc69_call9_unprivileged_false_rejected(cp, ver, reason, reply, st):
+  {==}
+
+def Laws.bsv_brc69_call9_unprivileged_none_rejected(cp, ver, reason, reply, st):
+  {==}
+
+def Laws.bsv_brc72_cp_encrypt_self_rejected(priv, a_sc, p_comp, cp_comp, b_pk, ver_sec, rtime, iv_l):
+  {==}
+
+def Laws.bsv_brc72_cp_encrypt_anyone_verifier_rejected(priv, a_sc, p_comp, v_comp, cp_comp, b_pk, rtime, iv_l):
+  {==}
+
+def Laws.bsv_brc72_cp_encrypt_bad_iso_time_rejected(priv, a_sc, p_comp, v_comp, cp_comp, b_pk, rtime, iv_l):
+  {==}
+
+def Laws.bsv_brc72_cp_decrypt_wrong_verifier_rejected(vpriv, prover, cp, rtime, enc_l):
+  {==}
+
+def Laws.bsv_brc72_cp_decrypt_self_rejected(vpriv, prover, cp, rtime, enc_l):
+  {==}
+
+def Laws.bsv_brc72_cp_decrypt_bad_iso_time_rejected(vpriv, prover, cp, rtime, enc_l):
+  {==}
+
+def Laws.bsv_brc72_sp_encrypt_self_rejected(priv, a_sc, p_comp, cp_comp, b_pk, ver_sec, lv, proto, kid, iv_l):
+  {==}
+
+def Laws.bsv_brc72_sp_encrypt_anyone_verifier_rejected(priv, a_sc, p_comp, v_comp, cp_comp, b_pk, lv, proto, kid, iv_l):
+  {==}
+
+def Laws.bsv_brc72_sp_encrypt_brc44_pay_rejected(priv, a_sc, p_comp, v_comp, cp_comp, b_pk, lv, norm, kid, inner, iv_l):
+  {==}
+
+def Laws.bsv_brc72_sp_decrypt_wrong_verifier_rejected(vpriv, prover, cp, lv, proto, kid, enc_l):
+  {==}
+
+def Laws.bsv_brc72_iso_empty_rejected():
+  {==}
+
+def Laws.bsv_brc72_iso_spec_example_valid():
+  {==}
+
+def Laws.bsv_brc72_anyone_pubkey_detected():
+  {==}

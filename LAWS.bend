@@ -19134,3 +19134,202 @@ law bsv_brc96_known_spv_empty_records_rejected:
   for policy: SpvPackage.PackagePolicy
   for +known: +List<TValidate.SourceOutput>
   {SpvPackage.verify_known_graph_records(assumed, BeefWireS.BeefV2{bumps, Nil{}}, policy, known) == Fail{SpvPackage.MissingRecords{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>}
+
+# ==============================================================================
+# BRC-69 Revealing Key Linkages (bsv-79e9.1)
+# Pinned ReferenceRepos/BRCs/key-derivation/0069.md
+# SHA-256 123426e94870a41c9a20f28792e0091f1b44f01e73bd924839e1dfacd8a3de82
+# ==============================================================================
+
+law bsv_brc69_root_self_linkage_rejected:
+  # BRC-69 R004 (0069.md:23). Method 1 MUST NEVER allow counterparty == self; fails with SelfLinkage for every scalar and public key.
+  for +a_sc: Scalar.Scalar256
+  for +b_pk: SecKey.SecPubKey
+  {KeyLink.rev_root.self(True{}, a_sc, b_pk) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>}
+
+law bsv_brc69_root_bad_priv_rejected:
+  # BRC-69 R001 (0069.md:15-17). Method 1 rejects an empty/invalid prover private key unconditionally for every counterparty.
+  for +cp_sec: +List<U32>
+  {KeyLink.reveal_root_shared_secret(Nil{}, cp_sec) == Fail{KeyLink.BadPrivateKey{}} : Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>}
+
+law bsv_brc69_specific_payment_namespace_rejected:
+  # BRC-69 R005 / BRC-44. Method 2 offset derivation rejects BRC-29 payment namespace protocols with BadContext for every key pair and invoice.
+  for +prover_priv: +List<U32>
+  for +cp_sec: +List<U32>
+  for +inner_bytes: +List<U32>
+  {KeyLink.rev_off.brc44(True{}, prover_priv, cp_sec, inner_bytes) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>}
+
+law bsv_brc69_specific_bad_priv_rejected:
+  # BRC-69 R005 (0069.md:25-31). Method 2 offset derivation rejects an empty/invalid prover private key unconditionally.
+  for +cp_sec: +List<U32>
+  for +inner_bytes: +List<U32>
+  {KeyLink.rev_off.brc44(False{}, Nil{}, cp_sec, inner_bytes) == Fail{KeyLink.BadPrivateKey{}} : Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>}
+
+law bsv_brc69_brc2_from_root_self_rejected:
+  # BRC-69 R002/R004 (0069.md:19-23). Deriving pair-wide BRC-2 key from a root secret rejects prover == counterparty (SelfLinkage).
+  for +s_pk: SecKey.SecPubKey
+  for +a_pk: SecKey.SecPubKey
+  for +b_pk: SecKey.SecPubKey
+  for +inv: +List<U32>
+  {KeyLink.brc2_from_root.self(True{}, s_pk, a_pk, b_pk, inv) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>}
+
+law bsv_brc69_brc2_from_root_bad_inv_rejected:
+  # BRC-69 R002 (0069.md:19). Deriving pair-wide BRC-2 key from a root secret rejects non-byte invoice words with BadContext.
+  for +s: +List<U32>
+  for +a: +List<U32>
+  for +b: +List<U32>
+  for +inv: +List<U32>
+  {KeyLink.brc2_from_root.inv(False{}, s, a, b, inv) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>}
+
+law bsv_brc69_call9_unprivileged_false_rejected:
+  # BRC-69 R007 / BRC-100 R029 / BRC-44. Privileged Call 9 gate rejects privileged=Some{False} with ERR_NOT_PERMITTED for every counterparty, verifier, reply and wallet state.
+  for cp: String
+  for ver: String
+  for reason: Maybe<&2, String>
+  for reply: Maybe<&2, Interface100.Response>
+  for +st: Actions100.WalletState
+  {Interface100.exec_reveal_counterparty_key_linkage_privileged(Interface100.RevealCounterpartyKeyLinkageArgs{cp, ver, Some{False{}}, reason}, reply, st) == Interface100.engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids unprivileged counterparty root key linkage revelation because it exposes the payment namespace") : Interface100.EngineOutcome}
+
+law bsv_brc69_call9_unprivileged_none_rejected:
+  # BRC-69 R007 / BRC-100 R029 / BRC-44. Privileged Call 9 gate rejects omitted privileged=None with ERR_NOT_PERMITTED for every counterparty, verifier, reply and wallet state.
+  for cp: String
+  for ver: String
+  for reason: Maybe<&2, String>
+  for reply: Maybe<&2, Interface100.Response>
+  for +st: Actions100.WalletState
+  {Interface100.exec_reveal_counterparty_key_linkage_privileged(Interface100.RevealCounterpartyKeyLinkageArgs{cp, ver, None{}, reason}, reply, st) == Interface100.engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids unprivileged counterparty root key linkage revelation because it exposes the payment namespace") : Interface100.EngineOutcome}
+
+# ==============================================================================
+# BRC-72 Protecting BRC-69 Key Linkage Information in Transit (bsv-79e9.2)
+# Pinned ReferenceRepos/BRCs/key-derivation/0072.md
+# SHA-256 5f40845de0b05abc231eca86ac8434617646516e7f591e52f6b2c7871348c9b0
+# ==============================================================================
+
+law bsv_brc72_cp_encrypt_self_rejected:
+  # BRC-72 R002 / BRC-69 R004. Pure BRC-72 counterparty payload encryption rejects prover == counterparty with SelfLinkage.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +p_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +ver_sec: +List<U32>
+  for +rtime: String
+  for +iv_l: +List<U32>
+  {KeyLink.enc_cp72.self(True{}, priv, a_sc, p_comp, cp_comp, b_pk, ver_sec, rtime, iv_l) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyPayload72>}
+
+law bsv_brc72_cp_encrypt_anyone_verifier_rejected:
+  # BRC-72 R002 / R007 (0072.md:7,97-99). Encrypting counterparty linkage to verifier=anyone (G) fails closed with BadVerifierKey.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +p_comp: +List<U32>
+  for +v_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +rtime: String
+  for +iv_l: +List<U32>
+  {KeyLink.enc_cp72.ver_anyone(True{}, priv, a_sc, p_comp, v_comp, cp_comp, b_pk, rtime, iv_l) == Fail{KeyLink.BadVerifierKey{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyPayload72>}
+
+law bsv_brc72_cp_encrypt_bad_iso_time_rejected:
+  # BRC-72 R001 / R007 (0072.md:21,36,99). Pure BRC-72 counterparty payload encryption rejects non-ISO-8601 UTC revelationTime with BadContext.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +p_comp: +List<U32>
+  for +v_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +rtime: String
+  for +iv_l: +List<U32>
+  {KeyLink.enc_cp72.time(False{}, priv, a_sc, p_comp, v_comp, cp_comp, b_pk, rtime, iv_l) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyPayload72>}
+
+law bsv_brc72_cp_decrypt_wrong_verifier_rejected:
+  # BRC-72 R003 (0072.md:24-26). Pure BRC-72 counterparty payload decryption rejects a verifier private key mismatching the payload verifier with BadContext.
+  for +vpriv: +List<U32>
+  for +prover: +List<U32>
+  for +cp: +List<U32>
+  for +rtime: String
+  for +enc_l: +List<U32>
+  {KeyLink.dec_cp72.vmatch(False{}, vpriv, prover, cp, rtime, enc_l) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.DecryptedCounterpartyLinkage72>}
+
+law bsv_brc72_cp_decrypt_self_rejected:
+  # BRC-72 R003 / BRC-69 R004. Pure BRC-72 counterparty payload decryption rejects prover == counterparty with SelfLinkage.
+  for +vpriv: +List<U32>
+  for +prover: +List<U32>
+  for +cp: +List<U32>
+  for +rtime: String
+  for +enc_l: +List<U32>
+  {KeyLink.dec_cp72.self(True{}, vpriv, prover, cp, rtime, enc_l) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.DecryptedCounterpartyLinkage72>}
+
+law bsv_brc72_cp_decrypt_bad_iso_time_rejected:
+  # BRC-72 R001 / R003. Pure BRC-72 counterparty payload decryption rejects non-ISO-8601 UTC revelationTime with BadContext.
+  for +vpriv: +List<U32>
+  for +prover: +List<U32>
+  for +cp: +List<U32>
+  for +rtime: String
+  for +enc_l: +List<U32>
+  {KeyLink.dec_cp72.time(False{}, vpriv, prover, cp, rtime, enc_l) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.DecryptedCounterpartyLinkage72>}
+
+law bsv_brc72_sp_encrypt_self_rejected:
+  # BRC-72 R005 / BRC-69 R004. Pure BRC-72 specific payload encryption rejects prover == counterparty with SelfLinkage.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +p_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +ver_sec: +List<U32>
+  for +lv: Brc43Contract.SecurityLevel
+  for +proto: String
+  for +kid: String
+  for +iv_l: +List<U32>
+  {KeyLink.enc_sp72.self(True{}, priv, a_sc, p_comp, cp_comp, b_pk, ver_sec, lv, proto, kid, iv_l) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificPayload72>}
+
+law bsv_brc72_sp_encrypt_anyone_verifier_rejected:
+  # BRC-72 R005 / R007. Pure BRC-72 specific payload encryption rejects verifier == anyone (G) with BadVerifierKey.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +p_comp: +List<U32>
+  for +v_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +lv: Brc43Contract.SecurityLevel
+  for +proto: String
+  for +kid: String
+  for +iv_l: +List<U32>
+  {KeyLink.enc_sp72.ver_anyone(True{}, priv, a_sc, p_comp, v_comp, cp_comp, b_pk, lv, proto, kid, iv_l) == Fail{KeyLink.BadVerifierKey{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificPayload72>}
+
+law bsv_brc72_sp_encrypt_brc44_pay_rejected:
+  # BRC-72 R005 / BRC-44. Pure BRC-72 specific payload encryption rejects BRC-29 payment namespace protocols with BadContext.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +p_comp: +List<U32>
+  for +v_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +lv: Brc43Contract.SecurityLevel
+  for +norm: String
+  for +kid: String
+  for +inner: +List<U32>
+  for +iv_l: +List<U32>
+  {KeyLink.enc_sp72.brc44(True{}, priv, a_sc, p_comp, v_comp, cp_comp, b_pk, lv, norm, kid, inner, iv_l) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificPayload72>}
+
+law bsv_brc72_sp_decrypt_wrong_verifier_rejected:
+  # BRC-72 R006 (0072.md:48-50). Pure BRC-72 specific payload decryption rejects a verifier key mismatch with BadContext.
+  for +vpriv: +List<U32>
+  for +prover: +List<U32>
+  for +cp: +List<U32>
+  for +lv: Brc43Contract.SecurityLevel
+  for +proto: String
+  for +kid: String
+  for +enc_l: +List<U32>
+  {KeyLink.dec_sp72.vmatch(False{}, vpriv, prover, cp, lv, proto, kid, enc_l) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.UnverifiedSpecificLinkage>}
+
+law bsv_brc72_iso_empty_rejected:
+  # BRC-72 R001 (0072.md:36). Empty string is not a valid ISO-8601 UTC revelationTime.
+  {KeyLink.iso8601_utc_ok("") == False{} : Bool}
+
+law bsv_brc72_iso_spec_example_valid:
+  # BRC-72 R001 (0072.md:74). Spec example timestamp 2023-09-06T20:49:45.611Z is accepted by iso8601_utc_ok.
+  {KeyLink.iso8601_utc_ok("2023-09-06T20:49:45.611Z") == True{} : Bool}
+
+law bsv_brc72_anyone_pubkey_detected:
+  # BRC-69 R004 / BRC-72 R007. Compressed secp256k1 generator G (scalar 1) is recognized as anyone.
+  {KeyLink.is_anyone_pubkey(KeyLink.anyone_compressed_pubkey()) == True{} : Bool}

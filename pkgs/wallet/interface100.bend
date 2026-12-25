@@ -5255,6 +5255,26 @@ def exec_reveal_specific_key_linkage_with_host(+args: RevealSpecificKeyLinkageAr
     case RevealSpecificKeyLinkageArgs{_, _, WalletProtocol{_, name}, _, _, _}:
       exec_reveal_specific_key_linkage.name(Brc43.protocol_utf8(name), ReqRevealSpecificKeyLinkage{args}, reply, st)
 
+# BRC-69 / BRC-100 Call 9 privileged counterparty root linkage execution gate.
+# Preserves BRC-44 fail-closed refusal on the default application engine
+# (execute_engine_with_host.admit), while permitting separately authorized
+# privileged-key-manager revelations (privileged=Some{True{}} + valid reason +
+# valid BRC-72/94 host reply matching request counterparty/verifier & ISO time).
+def exec_reveal_counterparty_key_linkage_privileged.check(valid: Result<&2, &2, Common.Diagnostic, Methods.Method>,
+    args: RevealCounterpartyKeyLinkageArgs, reply: Maybe<&2, Response>, +st: Actions100.WalletState) -> EngineOutcome:
+  match valid:
+    case Fail{_}:
+      engine_err(st, "ERR_INVALID_ARGS", "invalid revealCounterpartyKeyLinkage args")
+    case Done{_}:
+      dispatch_host_reply(ReqRevealCounterpartyKeyLinkage{args}, reply, st)
+
+def exec_reveal_counterparty_key_linkage_privileged(+args: RevealCounterpartyKeyLinkageArgs, reply: Maybe<&2, Response>, +st: Actions100.WalletState) -> EngineOutcome:
+  match args:
+    case RevealCounterpartyKeyLinkageArgs{_, _, Some{True{}}, Some{_}}:
+      exec_reveal_counterparty_key_linkage_privileged.check(validate_reveal_counterparty_key_linkage_args(args), args, reply, st)
+    case _:
+      engine_err(st, "ERR_NOT_PERMITTED", "BRC-44 forbids unprivileged counterparty root key linkage revelation because it exposes the payment namespace")
+
 def exec_crypto_with_key(+req: Request, +active_priv: +List<U32>, +iv: +List<U32>, +st: Actions100.WalletState) -> EngineOutcome:
   match req:
     case ReqGetPublicKey{args}:

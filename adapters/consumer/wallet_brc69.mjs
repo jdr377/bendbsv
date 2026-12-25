@@ -240,5 +240,178 @@ export function brc69Api(callWallet) {
       if (r.payload.length !== 33) return { status: 'runtime-failed' };
       return { status: 'ok', publicKey: toHex(r.payload), publicKeyBytes: r.payload };
     },
+
+    encryptCounterpartyPayload72({
+      proverPriv, counterparty, verifier, revelationTime, ivLinkage,
+    } = {}) {
+      const priv = hexOrBytes(proverPriv, 32);
+      const cp = hexOrBytes(counterparty, 33);
+      const ver = hexOrBytes(verifier, 33);
+      const rtime = toUtf8(revelationTime);
+      const ivL = hexOrBytes(ivLinkage, 32);
+      if (!priv || !cp || !ver || !rtime || !ivL) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [
+        Uint8Array.of(5), priv, cp, ver, rtime, ivL,
+      ]);
+      if (!r.ok) return r.res;
+      try {
+        const rd = new Reader(r.payload);
+        const prover = rd.exact(33);
+        const verifierOut = rd.exact(33);
+        const counterpartyOut = rd.exact(33);
+        const timeOut = dec.decode(rd.blob());
+        const encryptedLinkage = rd.blob();
+        rd.done();
+        return {
+          status: 'ok',
+          type: 'counterparty-revelation',
+          prover: toHex(prover),
+          verifier: toHex(verifierOut),
+          counterparty: toHex(counterpartyOut),
+          revelationTime: timeOut,
+          encryptedLinkage,
+        };
+      } catch {
+        return { status: 'runtime-failed' };
+      }
+    },
+
+    decryptCounterpartyPayload72({
+      verifierPriv, prover, counterparty, verifier, revelationTime, encryptedLinkage,
+    } = {}) {
+      const vpriv = hexOrBytes(verifierPriv, 32);
+      const pr = hexOrBytes(prover, 33);
+      const cp = hexOrBytes(counterparty, 33);
+      const ver = hexOrBytes(verifier, 33);
+      const rtime = toUtf8(revelationTime);
+      const encL = encryptedLinkage instanceof Uint8Array ? encryptedLinkage
+        : (Array.isArray(encryptedLinkage) ? Uint8Array.from(encryptedLinkage) : null);
+      if (!vpriv || !pr || !cp || !ver || !rtime || !isBytes(encL)) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [
+        Uint8Array.of(6), vpriv, pr, cp, ver, rtime, encL,
+      ]);
+      if (!r.ok) return r.res;
+      try {
+        const rd = new Reader(r.payload);
+        const proverOut = rd.exact(33);
+        const counterpartyOut = rd.exact(33);
+        const sharedSecret = rd.exact(33);
+        rd.done();
+        return {
+          status: 'ok',
+          prover: toHex(proverOut),
+          counterparty: toHex(counterpartyOut),
+          sharedSecret: toHex(sharedSecret),
+          sharedSecretBytes: sharedSecret,
+          verifiedProof: false,
+        };
+      } catch {
+        return { status: 'runtime-failed' };
+      }
+    },
+
+    encryptSpecificPayload72({
+      proverPriv, counterparty, verifier, securityLevel, protocolName, keyId, ivLinkage,
+    } = {}) {
+      const priv = hexOrBytes(proverPriv, 32);
+      const cp = hexOrBytes(counterparty, 33);
+      const ver = hexOrBytes(verifier, 33);
+      const proto = toUtf8(protocolName);
+      const kid = toUtf8(keyId);
+      const ivL = hexOrBytes(ivLinkage, 32);
+      if (!priv || !cp || !ver || !proto || !kid || !ivL
+          || !Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2) {
+        return bad();
+      }
+      const r = callWallet(OP_BRC69_LINKAGE, [
+        Uint8Array.of(7, securityLevel), priv, cp, ver, proto, kid, ivL,
+      ]);
+      if (!r.ok) return r.res;
+      try {
+        const rd = new Reader(r.payload);
+        const prover = rd.exact(33);
+        const verifierOut = rd.exact(33);
+        const counterpartyOut = rd.exact(33);
+        const level = rd.u8();
+        const normProto = dec.decode(rd.blob());
+        const keyIdOut = dec.decode(rd.blob());
+        const encryptedLinkage = rd.blob();
+        rd.done();
+        return {
+          status: 'ok',
+          type: 'specific-revelation',
+          prover: toHex(prover),
+          verifier: toHex(verifierOut),
+          counterparty: toHex(counterpartyOut),
+          protocolID: [level, normProto],
+          keyID: keyIdOut,
+          encryptedLinkage,
+        };
+      } catch {
+        return { status: 'runtime-failed' };
+      }
+    },
+
+    decryptSpecificPayload72({
+      verifierPriv, prover, counterparty, verifier, securityLevel, protocolName, keyId,
+      encryptedLinkage,
+    } = {}) {
+      const vpriv = hexOrBytes(verifierPriv, 32);
+      const pr = hexOrBytes(prover, 33);
+      const cp = hexOrBytes(counterparty, 33);
+      const ver = hexOrBytes(verifier, 33);
+      const proto = toUtf8(protocolName);
+      const kid = toUtf8(keyId);
+      const encL = encryptedLinkage instanceof Uint8Array ? encryptedLinkage
+        : (Array.isArray(encryptedLinkage) ? Uint8Array.from(encryptedLinkage) : null);
+      if (!vpriv || !pr || !cp || !ver || !proto || !kid || !isBytes(encL)
+          || !Number.isInteger(securityLevel) || securityLevel < 0 || securityLevel > 2) {
+        return bad();
+      }
+      const r = callWallet(OP_BRC69_LINKAGE, [
+        Uint8Array.of(8, securityLevel), vpriv, pr, cp, ver, proto, kid, encL,
+      ]);
+      if (!r.ok) return r.res;
+      try {
+        const rd = new Reader(r.payload);
+        const proverOut = rd.exact(33);
+        const counterpartyOut = rd.exact(33);
+        const offset = rd.exact(32);
+        const invoice = dec.decode(rd.blob());
+        rd.done();
+        return {
+          status: 'ok',
+          prover: toHex(proverOut),
+          counterparty: toHex(counterpartyOut),
+          offset,
+          invoice,
+          verifiedProof: false,
+        };
+      } catch {
+        return { status: 'runtime-failed' };
+      }
+    },
+
+    deriveBrc2KeyFromRootSecret({ sharedSecret, prover, counterparty, invoice } = {}) {
+      const ss = hexOrBytes(sharedSecret, 33);
+      const pr = hexOrBytes(prover, 33);
+      const cp = hexOrBytes(counterparty, 33);
+      const inv = toUtf8(invoice);
+      if (!ss || !pr || !cp || !inv) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [Uint8Array.of(9), ss, pr, cp, inv]);
+      if (!r.ok) return r.res;
+      if (r.payload.length !== 32) return { status: 'runtime-failed' };
+      return { status: 'ok', symmetricKey: toHex(r.payload), symmetricKeyBytes: r.payload };
+    },
+
+    deriveOffsetFromSharedSecret({ sharedSecret, invoice } = {}) {
+      const ss = hexOrBytes(sharedSecret, 33);
+      const inv = toUtf8(invoice);
+      if (!ss || !inv) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [Uint8Array.of(10), ss, inv]);
+      if (!r.ok) return r.res;
+      if (r.payload.length !== 32) return { status: 'runtime-failed' };
+      return { status: 'ok', offset: r.payload, offsetHex: toHex(r.payload) };
+    },
   };
 }

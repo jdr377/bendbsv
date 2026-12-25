@@ -867,6 +867,83 @@ export declare const linkage: {
     publicKey: string;
     publicKeyBytes: Uint8Array;
   }>;
+  encryptCounterpartyPayload72(options: {
+    proverPriv: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    revelationTime: string;
+    ivLinkage: Uint8Array | string;
+  }): WalletResult<{
+    type: 'counterparty-revelation';
+    prover: string;
+    verifier: string;
+    counterparty: string;
+    revelationTime: string;
+    encryptedLinkage: Uint8Array;
+  }>;
+  decryptCounterpartyPayload72(options: {
+    verifierPriv: Uint8Array | string;
+    prover: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    revelationTime: string;
+    encryptedLinkage: Uint8Array | number[];
+  }): WalletResult<{
+    prover: string;
+    counterparty: string;
+    sharedSecret: string;
+    sharedSecretBytes: Uint8Array;
+    verifiedProof: false;
+  }>;
+  encryptSpecificPayload72(options: {
+    proverPriv: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    securityLevel: 0 | 1 | 2;
+    protocolName: string;
+    keyId: string;
+    ivLinkage: Uint8Array | string;
+  }): WalletResult<{
+    type: 'specific-revelation';
+    prover: string;
+    verifier: string;
+    counterparty: string;
+    protocolID: [0 | 1 | 2, string];
+    keyID: string;
+    encryptedLinkage: Uint8Array;
+  }>;
+  decryptSpecificPayload72(options: {
+    verifierPriv: Uint8Array | string;
+    prover: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    securityLevel: 0 | 1 | 2;
+    protocolName: string;
+    keyId: string;
+    encryptedLinkage: Uint8Array | number[];
+  }): WalletResult<{
+    prover: string;
+    counterparty: string;
+    offset: Uint8Array;
+    invoice: string;
+    verifiedProof: false;
+  }>;
+  deriveBrc2KeyFromRootSecret(options: {
+    sharedSecret: Uint8Array | string;
+    prover: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    invoice: Uint8Array | string;
+  }): WalletResult<{
+    symmetricKey: string;
+    symmetricKeyBytes: Uint8Array;
+  }>;
+  deriveOffsetFromSharedSecret(options: {
+    sharedSecret: Uint8Array | string;
+    invoice: Uint8Array | string;
+  }): WalletResult<{
+    offset: Uint8Array;
+    offsetHex: string;
+  }>;
 };
 
 /** Full 28-method BRC-100 Wallet Wire binary transceiver backed by Bend OP 54. */
