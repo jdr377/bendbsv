@@ -57,6 +57,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Outgoing version is the BRC-103 example string 0.1, while receive-side version_ok (lines 362-363) accepts any 1..32 printable UTF-8 string.",
         "limitations": "Version acceptance set is not pinned to 0.1 in Bend; see ambiguity noted in rationale."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -66,7 +77,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -140,6 +151,17 @@
         "execution_status": "source_inspection_only",
         "scope": "x-bsv-payment challenge fields are modelled for BRC-105 in a separate module; that module states BRC-103/104 authentication does not run there.",
         "limitations": "Payment header presence is signed as an x-bsv- header when present in typed headers (R007), but no integrated 402-over-BRC-104 flow was found; source inspection only."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -149,7 +171,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -222,6 +244,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Server-side non-general processing exists only as a typed transition over InitialRequestMsg, which a host endpoint would call after JSON decoding.",
         "limitations": "No route, JSON codec, or HTTP status emission was found in adapters, CLI, or wallets by targeted search this audit (source_inspection_only); absence is scoped to searched trees."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -231,7 +264,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -303,6 +336,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Server general verification reconstructs the preimage from the presented typed request and runs receive_general_message.",
         "limitations": "Host must build the typed request from the actual wire request and headers; that mapping is not in Bend, adapters, or wallets."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -312,7 +356,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -398,6 +442,17 @@
         "execution_status": "source_inspection_only",
         "scope": "CLI auth lane expects hex-encoded identity key, nonces and signature in its JSON input, illustrating the host-side decoding Bend relies on.",
         "limitations": "CLI input format is not the HTTP header wire format; base64 request-id decoding is likewise a host duty with no Bend caller found."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -407,7 +462,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -506,6 +561,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -515,7 +581,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -611,6 +677,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -620,7 +697,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -705,6 +782,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -714,7 +802,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -797,6 +885,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -806,7 +905,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -876,6 +975,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Client response decoding path verifies the echoed request-id against a caller-supplied expected id before signature verification.",
         "limitations": "Expected id tracking/consumption is host state; sign_http_request does not record outstanding request-ids in AuthState."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -885,7 +995,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -970,6 +1080,17 @@
         "execution_status": "source_inspection_only",
         "scope": "A production Bend caller wraps verify_http_request with additional session binding (peer, expiry, selection headers, body size, target) before use.",
         "limitations": "Overlay wrapper is still typed-only; it does not supply the missing HTTP server."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -979,7 +1100,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1053,6 +1174,17 @@
         "execution_status": "source_inspection_only",
         "scope": "The auth boundary explicitly excludes JSON parsing/emission and network operation.",
         "limitations": "Source inspection only this audit; absence scoped to pkgs/auth*, adapters, cli, wallets searched."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1062,7 +1194,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1134,6 +1266,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Offline CLI maps auth errors to invalid/missing-context/resource-limit outcome tags, showing the error surface a host would translate.",
         "limitations": "CLI is a file verifier (cli/README lines 387-398), not an HTTP server; its tags are not 401/400 responses."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1143,7 +1286,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1228,6 +1371,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1237,7 +1391,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1334,6 +1488,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1343,7 +1508,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1429,6 +1594,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1438,7 +1614,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1549,6 +1725,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1558,7 +1745,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1670,6 +1857,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1679,7 +1877,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1751,6 +1949,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Offline CLI consumes a caller-serialized transcript (hex fields, header name/value pairs, optional query/body flags), illustrating the serialization a client host must do but does not itself perform over HTTP.",
         "limitations": "CLI input is a local JSON file format, not the section 7.1 HTTP client behaviour."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1760,7 +1969,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1843,6 +2052,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Example of a Bend-level wrapper that re-checks session binding after transport authentication before a result is used.",
         "limitations": "Typed wrapper only; does not implement the section 7.2 HTTP server example."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1852,7 +2072,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1950,6 +2170,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -1959,7 +2190,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -2044,6 +2275,17 @@
         "execution_status": "executed_this_audit",
         "scope": "Verified via independent pure-Python BRC-104 preimage oracle across compiled Bend auth-real (52 native C), public C (bendbsv_brc104/bendbsv_session_brc104, 12+oneshot), public JS (@bendbsv/core brc104, 14 cases), offline HTTP/1.1 loopback server+client (6 flows), 8 quantified bsv_brc104_* laws + 4 Bend proof mutations, and 2 Bend-bypass controls.",
         "limitations": "Pure Bend typed frames; host supplies HTTPS/TLS, atomic AST1 persistence, empty-JSON {} preparation, and live @bsv/sdk cross-profile interop."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -2053,7 +2295,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -2112,6 +2354,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Pure library design: network transport remains an adapter input; Bend neither opens sockets nor configures TLS.",
         "limitations": "Deployment TLS posture cannot be assessed from library code; no HTTP deployment exists in-tree to inspect."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -2206,6 +2459,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Quantified helper law: cert_gate(True, False) always fails CertificateRequired.",
         "limitations": "Law statement inspected, proof not re-run; revocation-outpoint semantics themselves are BRC-52/103 assessed under those BRCs."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc103_104_auth.mjs",
+        "symbol": "BRC103_104_AUTH_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "d274d48cb86c0562b0254da3ce6330fd669bb0dc62f063770712731c2ee8e400",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires wallet.createAuthFetch and createAuthHttpHandler backed by Bend OP 74 with automatic /.well-known/auth handshake, duplicate x-bsv-auth-* rejection, and offline loopback HTTP round-trips.",
+        "limitations": "native-c desktop daemon remains separate."
       }
     ],
     "surfaces": {
@@ -2215,7 +2479,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [

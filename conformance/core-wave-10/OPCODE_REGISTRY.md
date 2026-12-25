@@ -28,6 +28,11 @@ unimplemented operations). Existing public numbers are never renumbered.
 | 70 | OP_BUMP | consumer (`consumer.mjs`, `bridge.bend`, `bendbsv_bump_*`) | implemented `bsv-av1e.52` (BRC-74 standalone BUMP validate/combine/toJson/fromJson/trim) |
 | 71 | OP_BRC3 | wallet (`wallet.mjs`, `wallet_bridge.bend`, `bendbsv_brc3_*`) | implemented `bsv-av1e.57` (BRC-3 digital signature creation and verification via Interface100) |
 | 72 | OP_BRC2 | wallet (`wallet.mjs`, `wallet_bridge.bend`, `bendbsv_brc2_*`) | implemented `bsv-av1e.58` (BRC-2 data encryption, decryption, and HMAC via Interface100) |
+| 73 | OP_BRC103 | wallet (`wallet_brc103.mjs`, `wallet_bridge.bend`, `bendbsv_brc103`) | implemented `bsv-av1e.62` (BRC-103 mutual auth & cert exchange over AST1) |
+| 74 | OP_BRC104 | wallet (`wallet_brc104.mjs`, `wallet_bridge.bend`, `bendbsv_brc104`) | implemented `bsv-av1e.63` (BRC-104 HTTP transport for BRC-103) |
+| 75 | OP_BRC116 | wallet (`wallet_brc116.mjs`, `wallet_bridge.bend`, `bendbsv_brc116`) | implemented `bsv-av1e.65` (BRC-116/73 permissions, PACT, DSAP & manifest routing) |
+| 76 | OP_BRC69_LINKAGE | wallet (`wallet_brc69.mjs`, `wallet_bridge.bend`, `bendbsv_brc69_linkage`) | implemented `bsv-av1e.66` (BRC-69/72/94/97 key linkage provers & verifiers) |
+| 77 | OP_SPV_KNOWN | consumer (`consumer.mjs`, `bridge.bend`, `bendbsv_verify_spv_with_known`) | implemented `bsv-av1e.67` (BRC-96 agreed-parent BEEF V2 / Atomic SPV verification) |
 
 Collision history: W9 `consumer/N21-N23-FINDINGS.md` proposed 61–65 for receive
 decide/finish/prune/deep/recover; W9 `peerpay/proposed-consumer-patch.md`

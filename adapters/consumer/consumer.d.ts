@@ -126,6 +126,16 @@ export interface SpvOptions {
   finality?: FinalityContext | null;
 }
 
+export interface KnownSourceOutput {
+  txid: Uint8Array;
+  outputs: Recipient[];
+}
+
+export interface KnownSpvOptions extends SpvOptions {
+  knownTransactions?: Uint8Array[];
+  knownSources?: KnownSourceOutput[];
+}
+
 export interface CanonicalHeader extends ChainAnchor {
   header: Uint8Array;
 }
@@ -187,6 +197,7 @@ export declare function inspectRawTx(raw: Uint8Array): ConsumerResult<{ txid: Ui
 export declare function verifyReceipt(bytes: Uint8Array, options: ReceiptOptions): ConsumerResult<{ txid: Uint8Array; subjectFeeLE: Uint8Array }>;
 export declare function verifyPayment(bytes: Uint8Array, options: PaymentOptions): ConsumerResult<{ txid: Uint8Array; subjectFeeLE: Uint8Array }>;
 export declare function verifySpv(bytes: Uint8Array, options: SpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
+export declare function verifySpvWithKnown(bytes: Uint8Array, options: KnownSpvOptions): ConsumerResult<{ trustTier: 'full-spv' | 'known-assumed'; txid: Uint8Array; totalFeeLE: Uint8Array }>;
 export declare function verifySpvAtHeights(bytes: Uint8Array, options: SparseSpvOptions): ConsumerResult<{ txid: Uint8Array; totalFeeLE: Uint8Array }>;
 export declare function beefRequiredHeights(bytes: Uint8Array): ConsumerResult<{ heights: bigint[] }>;
 export declare function mergeBeef(left: Uint8Array, right: Uint8Array): ConsumerResult<{ beef: Uint8Array }>;

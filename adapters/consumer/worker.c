@@ -55,6 +55,9 @@ static bool valid_count(uint8_t op, size_t count) {
                 && (count - TSC_VERIFY_FIELDS) % SPARSE_HEADER_FIELDS == 0;
         case OP_TX_FRAME: return count == 2;
         case OP_BUMP: return count == 2 || count == 3;
+        case OP_SPV_KNOWN:
+            return count >= SPV_FIELDS
+                && count <= SPV_FIELDS + BENDBSV_MAX_BUILD_SOURCES + BENDBSV_MAX_HEADERS;
         default: return false;
     }
 }
@@ -131,6 +134,26 @@ static bool valid_fields(uint8_t op, const field *fields, size_t count) {
         if (meta[0] > 1 || meta[1] > 1 || meta[2] > 1 || meta[3] > 63 ||
             read_le(meta + 4, 2) > BENDBSV_MAX_SCRIPT_WORK) return false;
         for (size_t i = SPV_FIELDS; i < count; ++i)
+            if (fields[i].len != 80) return false;
+        return true;
+    }
+    if (op == OP_SPV_KNOWN) {
+        if (fields[0].len > BENDBSV_MAX_RECEIPT_BYTES || fields[1].len != 8 ||
+            fields[2].len != 8 || fields[3].len != 8 || fields[4].len != 32 ||
+            fields[5].len != 8 || fields[6].len != 8 || fields[7].len != 8) return false;
+        const uint8_t *meta = fields[1].bytes;
+        size_t known_count = read_le(meta + 6, 2);
+        if (meta[0] > 1 || meta[1] > 1 || meta[2] > 1 || meta[3] > 63 ||
+            read_le(meta + 4, 2) > BENDBSV_MAX_SCRIPT_WORK ||
+            known_count > BENDBSV_MAX_BUILD_SOURCES) return false;
+        if (count < SPV_FIELDS + known_count) return false;
+        size_t header_count = count - SPV_FIELDS - known_count;
+        if (header_count > BENDBSV_MAX_HEADERS) return false;
+        for (size_t i = 0; i < known_count; ++i) {
+            if (fields[SPV_FIELDS + i].len == 0 ||
+                fields[SPV_FIELDS + i].len > 1 + BENDBSV_MAX_RAW_BYTES) return false;
+        }
+        for (size_t i = SPV_FIELDS + known_count; i < count; ++i)
             if (fields[i].len != 80) return false;
         return true;
     }

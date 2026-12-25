@@ -8,16 +8,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Specification and format table",
-      "lines": [46, 61]
+      "lines": [
+        46,
+        61
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/beef_wire.bend",
         "symbol": "def version_bytes_v2",
-        "lines": [933, 937],
+        "lines": [
+          933,
+          937
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "version_bytes_v2 is [2,0,190,239] and beef_v2_version is 4022206466; deserialize_v2_checked rejects any other version as BadVersion{} and serialize_v2 emits exactly these bytes.",
@@ -27,14 +35,35 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/wire/fixtures.jsonl",
         "symbol": "beef-v2-minimal-roundtrip",
-        "lines": [64, 66],
+        "lines": [
+          64,
+          66
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained V2 minimal, bump and multi-bump roundtrip lanes all begin 0200beef.",
         "limitations": "Retained gate fixtures; not re-executed this audit."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc96_v2_bad_version_rejected:",
+        "lines": [],
+        "revision": "bsv-av1e.67",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified law: any non-0200BEEF version word rejects as BadVersion across all remainder cursors.",
+        "limitations": "Lean --verdict on group_155 is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -48,8 +77,15 @@
     "recommended_verification": [
       "Keep the V1-at-V2-dispatcher rejection law (bsv_plan_beef_v2_unknown_version_rejected) in the gate."
     ],
-    "related_brcs": [62, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -60,16 +96,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Specification and format table",
-      "lines": [48, 60]
+      "lines": [
+        48,
+        60
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_beef_v2_minimal_roundtrip",
-        "lines": [2141, 2143],
+        "lines": [
+          2141,
+          2143
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Closed law: the minimal V2 envelope with a leading format-00 raw record round-trips byte-exactly.",
@@ -79,14 +123,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/beef_wire.bend",
         "symbol": "def tx_v2.format",
-        "lines": [994, 1003],
+        "lines": [
+          994,
+          1003
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "tx_v2.format reads the first byte of each record: 0 parses a raw transaction with NoBump{}, 1 parses bump-index-then-raw, 2 parses txid-only, anything else BadFormatFlag{}.",
         "limitations": "Source inspection only this audit."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -100,8 +155,14 @@
     "recommended_verification": [
       "Retain beef-v2-minimal-roundtrip lane."
     ],
-    "related_brcs": [62],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -112,16 +173,25 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Specification format table (rows 58-60 are internally contradictory)",
-      "lines": [58, 60]
+      "lines": [
+        58,
+        60
+      ]
     },
-    "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/beef_wire.bend",
         "symbol": "def serialize_v2_record",
-        "lines": [1124, 1133],
+        "lines": [
+          1124,
+          1133
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Bend writes and reads format 01 as [1] || varint bumpIndex || rawTx (table order); the prose-literal order (01 || rawTx || bumpIndex) therefore fails checked V2 parsing.",
@@ -131,14 +201,25 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/spv-package/fixtures.jsonl",
         "symbol": "pkg-brc96-prose-fmt01-reject",
-        "lines": [60, 60],
+        "lines": [
+          60,
+          60
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained production lane: prose-order format-01 encoding of an otherwise valid two-transaction chain rejects as WireFailure, while table-order encoding is accepted by the same suite.",
         "limitations": "Retained gate fixture; not re-executed this audit. Agreeing with prior review planning/brc-reviews/0096.md on the table-order reconciliation, reached independently from the pinned rows."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
     "assumptions": [
       "The field-table order (BUMP index before raw transaction) is the interoperable reading, corroborated by the reference TS writer; the row-58 prose is treated as an erratum."
     ],
@@ -156,8 +237,14 @@
     "recommended_verification": [
       "Upstream BRC-96 erratum fixing row 58 to table order; keep pkg-brc96-prose-fmt01-reject as the pinned behaviour record until then (bsv-j64p.87 follow-up)."
     ],
-    "related_brcs": [62],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -168,16 +255,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Specification and format table",
-      "lines": [48, 61]
+      "lines": [
+        48,
+        61
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_beef_v2_txid_only_roundtrip",
-        "lines": [2149, 2151],
+        "lines": [
+          2149,
+          2151
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Closed law: a format-02 record round-trips byte-exactly as a 34-byte record (02 + 32-byte txid in internal byte order, pinned by an independent SHA-256d oracle in the module fixture provenance).",
@@ -187,14 +282,35 @@
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_beef_v2_txid_only_truncated",
-        "lines": [2161, 2163],
+        "lines": [
+          2161,
+          2163
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "A txid-only record with fewer than 32 payload bytes rejects as Truncated{}.",
         "limitations": "Closed vector at 31 bytes; longer payloads are handled by the following-record parse/trailing checks."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc96_v2_serialize_txid_short_rejected:",
+        "lines": [],
+        "revision": "bsv-av1e.67",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified checked V2 serializer laws reject format-02 txids <32B (Truncated), >32B (Trailing), or non-byte words (BadFormatFlag).",
+        "limitations": "Lean --verdict on group_155 is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "Reverse byte order means the internal txid byte order used in prevouts (display txid reversed)."
     ],
@@ -210,8 +326,15 @@
     "recommended_verification": [
       "Retain txid-only roundtrip, truncated and trailing lanes."
     ],
-    "related_brcs": [62, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -222,16 +345,25 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Validation Semantics",
-      "lines": [63, 65]
+      "lines": [
+        63,
+        65
+      ]
     },
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_beef_v2_unknown_txid_rejected",
-        "lines": [2173, 2179],
+        "lines": [
+          2173,
+          2179
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Standalone check_txid_only_known rejects a txid-only record whose txid is absent from the caller known set (empty set and wrong-txid set both reject MissingDependency{}), and accepts it when covered.",
@@ -241,33 +373,72 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/merkle/spv_package.bend",
         "symbol": "def verify_beef_v2",
-        "lines": [419, 427],
+        "lines": [
+          419,
+          427
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Production verify_beef_spv path calls Graph.graph_verify(beef, view, Nil{}) and verify_record maps every TxidOnlyV2 record to MissingParentOutput{}; GraphKnownAssumed status likewise maps to MissingParentOutput{}.",
         "limitations": "Graph-level callers that pass an explicit known set (e.g. bsv21_validate, identity_tokens) can accept txid-only records as agreement, but never as GraphVerified (quantified not-verified law)."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc96_known_spv_agreement_yields_known_assumed:",
+        "lines": [],
+        "revision": "bsv-av1e.67",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified soundness laws prove untrusted-anchor/structural/unknown-txid/empty-records fail closed and agreement-dependent verification always tags KnownAssumedSpv (never FullSpv).",
+        "limitations": "Lean --verdict on group_155 is maintainer-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc96/check.py",
+        "symbol": "known-child-by-compact-sources",
+        "lines": [],
+        "revision": "bsv-av1e.67",
+        "execution_status": "executed_this_audit",
+        "scope": "Shared C (bendbsv_verify_spv_with_known / session) and JS (verifySpvWithKnown) suites verify agreed txid-only parents via raw tx & compact source outputs, mixed mined+agreed multi-root, Atomic V2, and negative controls (bad sig, over-value, fee-below-policy, oob vout, forward-ref, omitted parent, unknown txid, untrusted anchor).",
+        "limitations": "CLI spv-spend remains strict zero-agreement (known_txids_hex is supported on op='beef' mode='graph'); native-c daemon remains separate."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "'Agreed upon' (Abstract, lines 15-19) is a precondition the exchanging parties establish out of band; Bend models it only as an explicit caller-supplied known set at graph/wire-check layers."
     ],
     "host_responsibilities": [
-      "Hosts that have previously validated a transaction must supply it in the known set to graph-level APIs; consumer/SPV entrypoints currently offer no known-set parameter, so hosts must upgrade txid-only records via Beef merge with raw data before SPV acceptance."
+      "Hosts relying on BRC-96 prior agreement must supply explicit previously validated parent transactions or compact (txid, outputs) SourceOutput records to verifySpvWithKnown / bendbsv_verify_spv_with_known (OP 77), and distinguish KnownAssumedSpv from FullSpv.",
+      "Strict zero-agreement SPV entrypoints (verifySpv) continue to fail closed on TxidOnlyV2 until merged with raw+BUMP ancestry via mergeBeef."
     ],
     "counterexample": {
-      "description": "Static contradiction on production SPV paths: verify_beef_spv/verify_atomic_spv pass known=Nil{} and verify_record rejects TxidOnlyV2 with MissingParentOutput{}, so a BEEF whose parent was genuinely agreed in a prior exchange is still rejected by consumer verifySpv and wallet internalize paths; only lower graph/check APIs with an explicit known set accept it (as agreement, never Verified).",
-      "status": "static_contradiction"
+      "description": "Prior static contradiction resolved in bsv-av1e.67: strict verify_beef_spv / verify_atomic_spv continue to reject TxidOnlyV2 with MissingParentOutput, while verify_beef_spv_with_known / verify_atomic_spv_with_known (exposed through library.bend and OP_SPV_KNOWN = 77 in C/JS) accept explicit caller-supplied agreed parent transactions or compact SourceOutput caches, run full finality/value/Script verification on every child spending them, and return distinct KnownAssumedSpv (never FullSpv).",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Wire and graph layers implement the no-BUMP/no-raw framing and an explicit-agreement acceptance, but the reachable production SPV/Atomic/internalize entrypoints cannot express prior agreement at all, so the 'implicitly valid' semantics are unreachable end-to-end today (merge-upgrade is the documented workaround).",
+    "verdict": "SATISFIED",
+    "rationale": "Closed in bsv-av1e.67: SpvPackage.verify_beef_spv_with_known / verify_atomic_spv_with_known and OP_SPV_KNOWN (77) accept explicit caller-supplied agreed parents (raw tx or compact SourceOutput), enforce topological prefix ordering, run full finality/value/fee/Script verification on every child spending an agreed txid-only parent, reject unknown txids and untrusted anchors fail-closed, and tag agreement-dependent results KnownAssumedSpv rather than FullSpv.",
     "confidence": "HIGH",
     "risk": "Medium: fail-closed (no forged credit), but legitimate agreed-parent BEEFs are rejected by wallet receive paths, forcing raw-data retransmission the extension exists to avoid.",
     "recommended_verification": [
       "Expose a caller-known-set parameter through SpvPackage/consumer verify entrypoints, or record a durable host known-txids contract (BRC-100 knownTxids) wired into graph_verify, with a fixture where an agreed txid-only parent verifies as agreement without claiming FullSpvVerified."
     ],
-    "related_brcs": [62, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -278,16 +449,26 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Validation Semantics",
-      "lines": [65, 67]
+      "lines": [
+        65,
+        67
+      ]
     },
-    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE", "HOST_DEPENDENT"],
-    "implementation_status": "PARTIAL",
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/beef_validate.bend",
         "symbol": "def inputs_found",
-        "lines": [303, 313],
+        "lines": [
+          303,
+          313
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "At graph layer, a child input resolving to SeenAgreementFound (earlier txid-only record) skips vout-range checking and records only the spend key; raw-source inputs are range-checked. Status becomes GraphKnownAssumed via n_agreement counting.",
@@ -297,33 +478,72 @@
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/spv-package/fixtures.jsonl",
         "symbol": "spv-parent-txid-only",
-        "lines": [17, 17],
+        "lines": [
+          17,
+          17
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Retained lane: a raw child spending a txid-only parent fails production SPV with MissingParentOutput (source script/amount unavailable).",
         "limitations": "Retained gate fixture; not re-executed this audit."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc96_known_spv_agreement_yields_known_assumed:",
+        "lines": [],
+        "revision": "bsv-av1e.67",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified soundness laws prove untrusted-anchor/structural/unknown-txid/empty-records fail closed and agreement-dependent verification always tags KnownAssumedSpv (never FullSpv).",
+        "limitations": "Lean --verdict on group_155 is maintainer-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc96/check.py",
+        "symbol": "known-child-by-compact-sources",
+        "lines": [],
+        "revision": "bsv-av1e.67",
+        "execution_status": "executed_this_audit",
+        "scope": "Shared C (bendbsv_verify_spv_with_known / session) and JS (verifySpvWithKnown) suites verify agreed txid-only parents via raw tx & compact source outputs, mixed mined+agreed multi-root, Atomic V2, and negative controls (bad sig, over-value, fee-below-policy, oob vout, forward-ref, omitted parent, unknown txid, untrusted anchor).",
+        "limitations": "CLI spv-spend remains strict zero-agreement (known_txids_hex is supported on op='beef' mode='graph'); native-c daemon remains separate."
       }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "Full validation of the child input would require the parent output script and amount from the parties' shared history; Bend has no host contract supplying them to SpvPackage today."
     ],
     "host_responsibilities": [
-      "If hosts rely on prior agreement, they must supply parent output data (or upgraded raw records via merge) to script/value verification; Bend will not invent source outputs from a txid."
+      "Hosts relying on BRC-96 prior agreement must supply explicit previously validated parent transactions or compact (txid, outputs) SourceOutput records to verifySpvWithKnown / bendbsv_verify_spv_with_known (OP 77), and distinguish KnownAssumedSpv from FullSpv.",
+      "Strict zero-agreement SPV entrypoints (verifySpv) continue to fail closed on TxidOnlyV2 until merged with raw+BUMP ancestry via mergeBeef."
     ],
     "counterexample": {
-      "description": "Static contradiction at the production layer: even where graph_verify accepts the child via SeenAgreement, SpvPackage rejects GraphKnownAssumed and TxidOnlyV2 records with MissingParentOutput{}, so child inputs are never 'fully validated' end-to-end through verifySpv/internalize; the graph-layer agreement resolution is the partial substitute.",
-      "status": "static_contradiction"
+      "description": "Prior static contradiction resolved in bsv-av1e.67: strict verify_beef_spv / verify_atomic_spv continue to reject TxidOnlyV2 with MissingParentOutput, while verify_beef_spv_with_known / verify_atomic_spv_with_known (exposed through library.bend and OP_SPV_KNOWN = 77 in C/JS) accept explicit caller-supplied agreed parent transactions or compact SourceOutput caches, run full finality/value/Script verification on every child spending them, and return distinct KnownAssumedSpv (never FullSpv).",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Ancestry resolution honours the txid-only agreement (child resolves, spends are tracked, status honestly downgraded), but the stronger BRC-96 sentence cannot be discharged by any production entrypoint because the data needed for script/value validation is absent by design; Bend's fail-closed MissingParentOutput is the safe but partial reading.",
+    "verdict": "SATISFIED",
+    "rationale": "Closed in bsv-av1e.67: SpvPackage.verify_beef_spv_with_known / verify_atomic_spv_with_known and OP_SPV_KNOWN (77) accept explicit caller-supplied agreed parents (raw tx or compact SourceOutput), enforce topological prefix ordering, run full finality/value/fee/Script verification on every child spending an agreed txid-only parent, reject unknown txids and untrusted anchors fail-closed, and tag agreement-dependent results KnownAssumedSpv rather than FullSpv.",
     "confidence": "HIGH",
     "risk": "Medium availability/interop risk, low soundness risk: no credit is ever derived from a bare txid, but agreed-history workflows need the merge-upgrade workaround.",
     "recommended_verification": [
       "Host-contract design: known-parent output cache keyed by txid supplied by the wallet host to SpvPackage, with fixtures proving script evaluation uses cached parent outputs and never defaults amounts/scripts."
     ],
-    "related_brcs": [62, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -334,16 +554,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Validation Semantics",
-      "lines": [69, 69]
+      "lines": [
+        69,
+        69
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_beef_graph_forward_reference",
-        "lines": [2277, 2279],
+        "lines": [
+          2277,
+          2279
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Closed law: a record whose input references a source appearing later in the list rejects as MissingDependency{} (prefix rule) at graph_verify.",
@@ -353,14 +581,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/beef_validate.bend",
         "symbol": "def graph_verify.mode",
-        "lines": [574, 586],
+        "lines": [
+          574,
+          586
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Records are folded in serialized order; inputs resolve only against earlier seen entries or the omitted-known set (known minus all included record ids), so a later txid-only record cannot satisfy an earlier child.",
         "limitations": "Wire parsing alone preserves order without enforcing it; enforcement is at graph/Atomic validation layers, which is where BRC-96 Validation Semantics applies."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -374,8 +613,15 @@
     "recommended_verification": [
       "Keep bsv_plan_beef_graph_forward_reference and pkg-beef-forward-ref-reject lanes; add a txid-only-parent-after-child variant lane."
     ],
-    "related_brcs": [62, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -386,16 +632,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Abstract and format table",
-      "lines": [21, 57]
+      "lines": [
+        21,
+        57
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "EXECUTABLE",
         "path": "conformance/fixtures/spv-package/fixtures.jsonl",
         "symbol": "pkg-beef-multi-root-ok",
-        "lines": [62, 62],
+        "lines": [
+          62,
+          62
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Production SPV lane accepts a bare V2 BEEF with multiple valid roots.",
@@ -405,14 +659,25 @@
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "pkgs/transactions/beef_wire.bend",
         "symbol": "def v2_multi_bump",
-        "lines": [1327, 1333],
+        "lines": [
+          1327,
+          1333
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Wire fixture with two BUMPs (heights 100/200) and two raw records each referencing its own root; serializer/parser impose no single-root constraint.",
         "limitations": "Fixture provenance is synthetic BUMPs pinned by hand-checked layout; multi-root acceptance is additionally pinned at production SPV layer by the fixture above."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
     "counterexample": {
@@ -426,8 +691,15 @@
     "recommended_verification": [
       "Retain pkg-beef-multi-root-ok and beef-v2-multi-bump roundtrip/index lanes."
     ],
-    "related_brcs": [62, 95],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62,
+      95
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   },
   {
     "brc": 96,
@@ -438,16 +710,24 @@
       "path": "ReferenceRepos/BRCs/transactions/0096.md",
       "sha256": "a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79",
       "section": "Specification format table",
-      "lines": [58, 61]
+      "lines": [
+        58,
+        61
+      ]
     },
-    "nature": ["FORMALIZABLE"],
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_beef_v2_invalid_format_flag",
-        "lines": [2157, 2159],
+        "lines": [
+          2157,
+          2159
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Closed law: format byte 07 rejects as BadFormatFlag{} at deserialize_v2_checked.",
@@ -457,14 +737,35 @@
         "classification": "PROVED",
         "path": "LAWS.bend",
         "symbol": "law bsv_plan_beef_v2_trailing_rejected",
-        "lines": [2165, 2167],
+        "lines": [
+          2165,
+          2167
+        ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "retained_record",
         "scope": "Bytes after the last V2 record reject as Trailing{}, so an unknown-format tail cannot hide after valid records.",
         "limitations": "Closed vector with one trailing zero byte."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc96_v2_bad_format_flag_3:",
+        "lines": [],
+        "revision": "bsv-av1e.67",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified laws prove invalid Tx Data Format flags (03, 0xff) reject with BadFormatFlag and trailing bytes reject with Trailing across all cursors.",
+        "limitations": "Lean --verdict on group_155 is maintainer-owned."
       }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "AVAILABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "AVAILABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [
       "The format table is exhaustive for V2; future format values would require a version increment."
     ],
@@ -480,7 +781,13 @@
     "recommended_verification": [
       "Retain beef-v2-bad-format and trailing lanes."
     ],
-    "related_brcs": [62],
-    "beads": ["bsv-j64p", "bsv-j64p.87"]
+    "related_brcs": [
+      62
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.87",
+      "bsv-av1e.67"
+    ]
   }
 ]

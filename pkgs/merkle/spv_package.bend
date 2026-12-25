@@ -1109,3 +1109,185 @@ def verify_atomic_payment(bytes: +List<U32>, view: Spv.ChainView, policy: Packag
 
 def verify_atomic_payment_with_mined(bytes: +List<U32>, view: Spv.ChainView, policy: PackagePolicy, terms: PaymentTerms, expected: +List<ExpectedOutput>, allow_mined: Bool) -> Result<&2, &2, PackageError, PaymentResult>:
   verify_atomic_payment.wire(Atomic.atomic_parse(bytes), view, policy, terms, expected, allow_mined)
+
+# ------------------------------------------------------------------------------
+# BRC-96 explicit agreed-parent SPV verification (bsv-av1e.67)
+#
+# Preserves strict zero-agreement semantics on verify_beef_spv / verify_atomic_spv
+# while allowing callers who have previously validated an agreed parent to supply
+# explicit SourceOutput records (txid + outputs). Format-02 txid-only records
+# MUST still appear before their consumers (BRC-96 line 69), MUST match an entry
+# in known_sources, and EVERY child input spending them runs full finality,
+# value-conservation, fee-policy, and Bitcoin Script verification against the
+# supplied parent outputs. Results using any txid-only agreement return
+# KnownAssumedSpv rather than FullSpv.
+# ------------------------------------------------------------------------------
+
+type KnownPackageResult is Data:
+  FullSpv{txid: +List<U32>, total_fee: U64.U64}
+  KnownAssumedSpv{txid: +List<U32>, total_fee: U64.U64}
+
+def known_txids_of(+sources: +List<Value.SourceOutput>) -> +List<+List<U32>>:
+  match sources:
+    case Nil{}:
+      Nil{}
+    case Con{Value.SourceOutput{txid, _}, rest}:
+      Con{txid, known_txids_of(rest)}
+
+def find_known_source.step(eq: Bool, +head: Value.SourceOutput, next: Maybe<&2, Value.SourceOutput>) -> Maybe<&2, Value.SourceOutput>:
+  match eq:
+    case True{}:
+      Some{head}
+    case False{}:
+      next
+
+def find_known_source(+sources: +List<Value.SourceOutput>, +txid: +List<U32>) -> Maybe<&2, Value.SourceOutput>:
+  match sources:
+    case Nil{}:
+      None{}
+    case Con{Value.SourceOutput{+id, +outs}, rest}:
+      find_known_source.step(receipt_bytes_eq(id, txid), Value.SourceOutput{id, outs}, find_known_source(rest, txid))
+
+def push_known_source(found: Maybe<&2, Value.SourceOutput>, +txid: +List<U32>, prefix: CheckedPrefix) -> Result<&2, &2, PackageError, CheckedPrefix>:
+  match found:
+    case None{}:
+      Fail{MissingParentOutput{}}
+    case Some{src}:
+      match prefix:
+        case CheckedPrefix{sources, total, _}:
+          Done{CheckedPrefix{Con{src, sources}, total, Some{txid}}}
+
+def verify_record_known(record: Wire.BeefV2Record, prefix: CheckedPrefix, +known_sources: +List<Value.SourceOutput>, policy: PackagePolicy) -> Result<&2, &2, PackageError, CheckedPrefix>:
+  match record:
+    case Wire.TxidOnlyV2{+txid}:
+      push_known_source(find_known_source(known_sources, txid), txid, prefix)
+    case Wire.RawBeefV2{+tx, attach}:
+      match attach:
+        case Wire.NoBump{}:
+          match prefix:
+            case CheckedPrefix{+sources, total, _}:
+              push_verified(verify_unmined(tx, sources, policy), tx, sources, total)
+        case Wire.BumpAt{_}:
+          match prefix:
+            case CheckedPrefix{sources, total, _}:
+              push_verified(Done{U64.U64{0, 0}}, tx, sources, total)
+
+def verify_records_known(records: +List<Wire.BeefV2Record>, prefix: Result<&2, &2, PackageError, CheckedPrefix>, +known_sources: +List<Value.SourceOutput>, +policy: PackagePolicy) -> Result<&2, &2, PackageError, CheckedPrefix>:
+  match records:
+    case Nil{}:
+      prefix
+    case Con{record, rest}:
+      match prefix:
+        case Fail{error}:
+          Fail{error}
+        case Done{verified}:
+          verify_records_known(rest, verify_record_known(record, verified, known_sources, policy), known_sources, policy)
+
+def package_known_result.wrap(assumed: Bool, txid: +List<U32>, fee: U64.U64) -> KnownPackageResult:
+  match assumed:
+    case False{}:
+      FullSpv{txid, fee}
+    case True{}:
+      KnownAssumedSpv{txid, fee}
+
+def package_known_result(assumed: Bool, prefix: Result<&2, &2, PackageError, CheckedPrefix>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match prefix:
+    case Fail{error}:
+      Fail{error}
+    case Done{CheckedPrefix{_, fee, subject}}:
+      match subject:
+        case None{}:
+          Fail{MissingRecords{}}
+        case Some{txid}:
+          Done{package_known_result.wrap(assumed, txid, fee)}
+
+def verify_known_graph_records(assumed: Bool, beef: Wire.BeefV2, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match beef:
+    case Wire.BeefV2{_, records}:
+      package_known_result(assumed, verify_records_known(records, Done{CheckedPrefix{Nil{}, U64.U64{0, 0}, None{}}}, known_sources, policy))
+
+def verify_known_graph_status(status: Graph.GraphStatus, beef: Wire.BeefV2, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match status:
+    case Graph.GraphVerified{}:
+      verify_known_graph_records(False{}, beef, policy, Nil{})
+    case Graph.GraphKnownAssumed{}:
+      verify_known_graph_records(True{}, beef, policy, known_sources)
+    case Graph.GraphStructural{}:
+      Fail{UntrustedAnchor{}}
+    case Graph.GraphUntrustedAnchor{}:
+      Fail{UntrustedAnchor{}}
+
+def verify_known_graph(checked: Result<&2, &2, Graph.GraphError, Graph.GraphOk>, beef: Wire.BeefV2, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match checked:
+    case Fail{error}:
+      Fail{graph_error(error)}
+    case Done{Graph.GraphOk{_, _, _, status}}:
+      verify_known_graph_status(status, beef, policy, known_sources)
+
+def verify_beef_v2_with_known(+beef: Wire.BeefV2, view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  verify_known_graph(Graph.graph_verify(beef, view, known_txids_of(known_sources)), beef, policy, known_sources)
+
+def verify_v2_wire_with_known(parsed: Result<&2, &2, Wire.BeefWireError, Wire.BeefV2>, view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match parsed:
+    case Fail{error}:
+      Fail{WireFailure{error}}
+    case Done{beef}:
+      verify_beef_v2_with_known(beef, view, policy, known_sources)
+
+def verify_v1_wire_with_known(parsed: Result<&2, &2, Wire.BeefWireError, Wire.BeefV1>, view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match parsed:
+    case Fail{error}:
+      Fail{WireFailure{error}}
+    case Done{beef}:
+      verify_beef_v2_with_known(Graph.project_v1(beef), view, policy, known_sources)
+
+def verify_beef_spv_with_known(+bytes: +List<U32>, view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match bytes:
+    case Con{1, Con{0, Con{190, Con{239, _}}}}:
+      verify_v1_wire_with_known(Wire.deserialize_checked(bytes), view, policy, known_sources)
+    case _:
+      verify_v2_wire_with_known(Wire.deserialize_v2_checked(bytes), view, policy, known_sources)
+
+def atomic_known_subject(verified: Result<&2, &2, PackageError, KnownPackageResult>, subject: +List<U32>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match verified:
+    case Fail{error}:
+      Fail{error}
+    case Done{FullSpv{_, total}}:
+      Done{FullSpv{subject, total}}
+    case Done{KnownAssumedSpv{_, total}}:
+      Done{KnownAssumedSpv{subject, total}}
+
+def verify_atomic_known_closed(assumed: Bool, atomic: Result<&2, &2, Atomic.AtomicError, Atomic.AtomicOk>, beef: Wire.BeefV2, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>, subject: +List<U32>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match atomic:
+    case Fail{error}:
+      Fail{atomic_error(error)}
+    case Done{_}:
+      atomic_known_subject(verify_known_graph_records(assumed, beef, policy, known_sources), subject)
+
+def verify_atomic_known_graph.status(status: Graph.GraphStatus, +beef: Wire.BeefV2, view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>, +subject: +List<U32>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match status:
+    case Graph.GraphVerified{}:
+      verify_atomic_known_closed(False{}, Atomic.verify_atomic.inner(view, Nil{}, subject, beef, True{}), beef, policy, Nil{}, subject)
+    case Graph.GraphKnownAssumed{}:
+      verify_atomic_known_closed(True{}, Atomic.verify_atomic.inner(view, known_txids_of(known_sources), subject, beef, True{}), beef, policy, known_sources, subject)
+    case Graph.GraphStructural{}:
+      Fail{UntrustedAnchor{}}
+    case Graph.GraphUntrustedAnchor{}:
+      Fail{UntrustedAnchor{}}
+
+def verify_atomic_known_graph(checked: Result<&2, &2, Graph.GraphError, Graph.GraphOk>, beef: Wire.BeefV2, view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>, subject: +List<U32>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match checked:
+    case Fail{error}:
+      Fail{graph_error(error)}
+    case Done{Graph.GraphOk{_, _, _, status}}:
+      verify_atomic_known_graph.status(status, beef, view, policy, known_sources, subject)
+
+def verify_atomic_known_wire(parsed: Result<&2, &2, Atomic.AtomicError, Atomic.AtomicParts>, +view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  match parsed:
+    case Fail{error}:
+      Fail{AtomicFailure{error}}
+    case Done{Atomic.AtomicParts{subject, +beef}}:
+      verify_atomic_known_graph(Graph.graph_verify(beef, view, known_txids_of(known_sources)), beef, view, policy, known_sources, subject)
+
+def verify_atomic_spv_with_known(bytes: +List<U32>, view: Spv.ChainView, policy: PackagePolicy, +known_sources: +List<Value.SourceOutput>) -> Result<&2, &2, PackageError, KnownPackageResult>:
+  verify_atomic_known_wire(Atomic.atomic_parse(bytes), view, policy, known_sources)

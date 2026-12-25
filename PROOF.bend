@@ -12986,3 +12986,45 @@ def Laws.bsv_brc100_linkage_specific_bad_priv_rejected(cp_sec, ver_sec, level, p
 
 def Laws.bsv_brc100_linkage_counterparty_bad_priv_rejected(cp_sec, ver_sec, rtime, nonce_r, iv_l, iv_p):
   {==}
+
+def Laws.bsv_brc96_v2_bad_version_rejected(value, rest):
+  {==}
+
+def Laws.bsv_brc96_v2_bad_format_flag_3(rest):
+  {==}
+
+def Laws.bsv_brc96_v2_bad_format_flag_ff(rest):
+  {==}
+
+def Laws.bsv_brc96_v2_trailing_rejected(b, tail, bumps, txs):
+  {==}
+
+def Laws.bsv_brc96_v2_serialize_txid_short_rejected(txid, big):
+  {==}
+
+def Laws.bsv_brc96_v2_serialize_txid_long_rejected(txid):
+  {==}
+
+def Laws.bsv_brc96_v2_serialize_txid_bad_byte_rejected(txid):
+  {==}
+
+def Laws.bsv_brc96_v2_serialize_bump_out_of_range_rejected(tx, index):
+  {==}
+
+def Laws.bsv_brc96_known_spv_untrusted_anchor_rejected(beef, policy, known):
+  {==}
+
+def Laws.bsv_brc96_known_spv_structural_rejected(beef, policy, known):
+  {==}
+
+def Laws.bsv_brc96_known_spv_unknown_txid_rejected(txid, prefix, policy):
+  {==}
+
+def Laws.bsv_brc96_known_spv_agreement_yields_known_assumed(sources, fee, txid):
+  {==}
+
+def Laws.bsv_brc96_known_spv_full_yields_full_spv(sources, fee, txid):
+  {==}
+
+def Laws.bsv_brc96_known_spv_empty_records_rejected(assumed, bumps, policy, known):
+  {==}

@@ -44,6 +44,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Wallet lane decides over an explicit input bundling originator, grants, approval events, clock, extension registry, and the cumulative spend ledger, all host-supplied.",
         "limitations": "Authenticity of every supplied input is a host assertion (module header lines 49-50)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -53,7 +64,7 @@
       "c": "HOST_REQUIRED",
       "js": "HOST_REQUIRED",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "BRC-116 is the normative lifecycle text incorporated by reference; this audit assesses BRC-73 acceptance rules in Bend, not BRC-116 whole-document conformance."
@@ -126,6 +137,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Capability clause cl-73-shape records the JSON envelope and manifest fetch as a host serialization concern, unevaluated fingerprints included.",
         "limitations": "Recorded assumption, not executed behaviour."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -135,7 +157,7 @@
       "c": "HOST_REQUIRED",
       "js": "HOST_REQUIRED",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "Originator-to-host resolution (DNS/ESLD) is supplied by the host; Bend never parses it."
@@ -195,6 +217,17 @@
         "execution_status": "source_inspection_only",
         "scope": "WalletDecision distinguishes PermitPromptRequired from authorized/denied, giving the host a lazy-fetch trigger point at the first unmatched protected operation.",
         "limitations": "The prompt outcome carries only a reason string; no manifest, grouping, or fetch state travels with it."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -204,7 +237,7 @@
       "c": "HOST_REQUIRED",
       "js": "HOST_REQUIRED",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "Either timing satisfies the MAY; the audit assesses only that a lazy trigger exists in Bend's decision vocabulary."
@@ -276,8 +309,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -287,7 +331,7 @@
       "c": "HOST_REQUIRED",
       "js": "HOST_REQUIRED",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "Precedence when both namespaces are present (metanet wins) is a host JSON-selection rule."
@@ -371,8 +415,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -455,8 +510,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -541,6 +607,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Counterparty is a closed sum CpSelf/CpAnyone/CpKey{key bytes}, compared bytewise at match time.",
         "limitations": "Declaration-level presence/absence of counterparty in JSON is a host parsing rule; Bend only sees the resulting typed value."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -550,7 +627,7 @@
       "c": "MISSING",
       "js": "MISSING",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "Descriptions are carried by the host prompt UI from manifest JSON, not by Bend records."
@@ -635,8 +712,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -730,8 +818,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -826,8 +925,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -920,8 +1030,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -991,6 +1112,17 @@
         "execution_status": "source_inspection_only",
         "scope": "Header declares supplied-data evaluation with no manifest/UI; grep for 'description' over both permission modules returns no matches, confirming descriptions never reach Bend records.",
         "limitations": "Absence is by design; the SHOULD binds applications and the wallet prompt UI."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -1000,7 +1132,7 @@
       "c": "HOST_REQUIRED",
       "js": "HOST_REQUIRED",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "Description text is display-only and must never influence authorization."
@@ -1072,8 +1204,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -1083,7 +1226,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "Grouped prompting is a host UI/lifecycle duty; Bend supplies the prompt-required signal."
@@ -1180,8 +1323,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -1289,8 +1443,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -1375,6 +1540,17 @@
         "execution_status": "source_inspection_only",
         "scope": "The stateful entrypoint's contract states 'Commit returned wallet state and ledger atomically, before publishing events. A prompt is a request to the host.'",
         "limitations": "Contract comment only; no in-repo host implements the commit, and C/JS/wallet surfaces never call this entrypoint."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -1470,8 +1646,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {
@@ -1481,7 +1668,7 @@
       "c": "AVAILABLE",
       "js": "AVAILABLE",
       "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "js_wallet": "PARTIAL"
     },
     "assumptions": [
       "The supplied registry is the pinned/qualified scheme registry for the deployment."
@@ -1582,8 +1769,19 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires BRC-73 metanet/babbage manifest parsing, security description scanning, and grouped/peer-grouped prompt routing via OP 75.",
+        "limitations": "In-memory grant/spend store exposes exportState/importState/onPersist; on-chain PushDrop admin* token persistence and extension modal UI remain host-layer concerns."
       }
     ],
     "surfaces": {

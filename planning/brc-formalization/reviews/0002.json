@@ -4,282 +4,1046 @@
     "requirement_id": "BRC-0002-R001",
     "requirement": "The BRC-2 cryptographic construction (BRC-43 invoice, BRC-42 child keys, ECDH shared secret, AES-256-GCM) remains the basis for wallet encrypt/decrypt, exposed in current implementations through BRC-100 with protocolID, keyID, counterparty, privileged, privilegedReason, and seekPermission arguments.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Status Note / Specification intro", "lines": [13, 19]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Status Note / Specification intro",
+      "lines": [
+        13,
+        19
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "adapters/consumer/wallet_bridge.bend", "symbol": "def op_brc2(", "lines": [4636, 4658], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "OP 72 (OP_BRC2) exposes BRC-2 encrypt, decrypt, createHmac, and verifyHmac across public C (bendbsv_brc2_* + session) and public JS (brc2Encrypt/brc2Decrypt/brc2CreateHmac/brc2VerifyHmac) delegating directly to Interface100.validate_*/exec_* with BRC-44 payment-namespace refusal.", "limitations": "Shipped bendbsv-wallet extension/native CWI application surfaces still do not expose encrypt/decrypt/createHmac/verifyHmac to web apps (R012)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/extension/brc100.mjs", "symbol": "handleBrc100", "lines": [408, 412], "revision": "afea188", "execution_status": "source_inspection_only", "scope": "Extension handleBrc100 still rejects encrypt/decrypt/createHmac/verifyHmac as unsupported; consumer library C and JS APIs now expose OP 72 directly and pass installed-package verification against unmodified bendbsv-wallet.", "limitations": "Wallet-app CWI permissioning and routing remain separate host work."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "adapters/consumer/wallet_bridge.bend",
+        "symbol": "def op_brc2(",
+        "lines": [
+          4636,
+          4658
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "OP 72 (OP_BRC2) exposes BRC-2 encrypt, decrypt, createHmac, and verifyHmac across public C (bendbsv_brc2_* + session) and public JS (brc2Encrypt/brc2Decrypt/brc2CreateHmac/brc2VerifyHmac) delegating directly to Interface100.validate_*/exec_* with BRC-44 payment-namespace refusal.",
+        "limitations": "Shipped bendbsv-wallet extension/native CWI application surfaces still do not expose encrypt/decrypt/createHmac/verifyHmac to web apps (R012)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "handleBrc100",
+        "lines": [
+          408,
+          412
+        ],
+        "revision": "afea188",
+        "execution_status": "source_inspection_only",
+        "scope": "Extension handleBrc100 still rejects encrypt/decrypt/createHmac/verifyHmac as unsupported; consumer library C and JS APIs now expose OP 72 directly and pass installed-package verification against unmodified bendbsv-wallet.",
+        "limitations": "Wallet-app CWI permissioning and routing remain separate host work."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["BRC-1 message framing in the pinned text is historical and superseded by BRC-100 typing (pinned lines 53-54)."],
-    "host_responsibilities": ["Enforce BRC-43/BRC-73 permission decisions before invoking the engine; supply identity key and fresh 32-byte IV per call."],
-    "counterexample": {"description": "Wallet-app gap: bendbsv-wallet extension/page.js advertises encrypt/decrypt without a handler in extension/brc100.mjs; consumer library C and JS APIs now expose OP 72 directly.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "BRC-1 message framing in the pinned text is historical and superseded by BRC-100 typing (pinned lines 53-54)."
+    ],
+    "host_responsibilities": [
+      "Enforce BRC-43/BRC-73 permission decisions before invoking the engine; supply identity key and fresh 32-byte IV per call."
+    ],
+    "counterexample": {
+      "description": "Wallet-app gap: bendbsv-wallet extension/page.js advertises encrypt/decrypt without a handler in extension/brc100.mjs; consumer library C and JS APIs now expose OP 72 directly.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend library, public C, and public JS now expose the complete operative BRC-2 encrypt/decrypt/createHmac/verifyHmac surface backed by Interface100 with BRC-44 gating; verdict remains partial because wallet-app CWI/native exposure is not yet wired.",
     "confidence": "HIGH",
     "risk": "Low for core library/ABI correctness; medium for wallet-app interoperability until extension/native apps route to OP 72.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh.", "Wire extension handleBrc100 encrypt/decrypt/HMAC cases to OP 72 with per-call CSPRNG IVs and permission prompts."],
-    "related_brcs": [42, 43, 44, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh.",
+      "Wire extension handleBrc100 encrypt/decrypt/HMAC cases to OP 72 with per-call CSPRNG IVs and permission prompts."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R002",
     "requirement": "Encryption MUST compute the BRC-43 invoice from security level, protocol ID, and key ID; derive the sender's child private key and the recipient's child public key via BRC-42; compute the ECDH shared point; and use its X coordinate as exactly 32 big-endian bytes (no hashing of X or Y) as the AES-256-GCM key.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Specification (encryption process)", "lines": [26, 30]},
-    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Specification (encryption process)",
+      "lines": [
+        26,
+        30
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "conformance/brc2/check.py", "symbol": "brc2-bilateral-encrypt-decrypt-ok", "lines": [50, 73], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Executed across compiled interface100 (7 fixtures), public C (22 cases), public JS (27 cases), and unmodified bendbsv-wallet (afea188): ciphertexts match independent pure-Python BRC-42 + OpenSSL AES-256-GCM oracle byte-for-byte across bilateral, self, anyone, and normalized-protocol cases, while rejecting legacy SHA-256(X||Y) ciphertexts.", "limitations": "Full-width ECDH/AES-GCM agreement is executable-tier per AGENTS.md."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc2_encrypt_brc44_not_permitted:", "lines": [18294, 18321], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Quantified laws prove BRC-44 NotPermitted denial across encrypt/decrypt/createHmac/verifyHmac and mutation-tested in conformance/brc2/proofs.py.", "limitations": "Structural/policy proofs; kernel --verdict on group_151/152 is maintainer-owned."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc2/check.py",
+        "symbol": "brc2-bilateral-encrypt-decrypt-ok",
+        "lines": [
+          50,
+          73
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed across compiled interface100 (7 fixtures), public C (22 cases), public JS (27 cases), and unmodified bendbsv-wallet (afea188): ciphertexts match independent pure-Python BRC-42 + OpenSSL AES-256-GCM oracle byte-for-byte across bilateral, self, anyone, and normalized-protocol cases, while rejecting legacy SHA-256(X||Y) ciphertexts.",
+        "limitations": "Full-width ECDH/AES-GCM agreement is executable-tier per AGENTS.md."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc2_encrypt_brc44_not_permitted:",
+        "lines": [
+          18294,
+          18321
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified laws prove BRC-44 NotPermitted denial across encrypt/decrypt/createHmac/verifyHmac and mutation-tested in conformance/brc2/proofs.py.",
+        "limitations": "Structural/policy proofs; kernel --verdict on group_151/152 is maintainer-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Counterparty SEC input (when explicit) is a valid curve point, enforced by decode_sec_pubkey in brc2_shared_ecdh."],
-    "host_responsibilities": ["Supply the correct counterparty (explicit/self/anyone per R008) and matching protocolID/keyID on both sides."],
-    "counterexample": {"description": "Executed negative controls: mismatched counterparty, wrong keyID, off-curve pubkey, and legacy SHA-256(X||Y) key all fail closed across C and JS.", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Counterparty SEC input (when explicit) is a valid curve point, enforced by decode_sec_pubkey in brc2_shared_ecdh."
+    ],
+    "host_responsibilities": [
+      "Supply the correct counterparty (explicit/self/anyone per R008) and matching protocolID/keyID on both sides."
+    ],
+    "counterexample": {
+      "description": "Executed negative controls: mismatched counterparty, wrong keyID, off-curve pubkey, and legacy SHA-256(X||Y) key all fail closed across C and JS.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "The BRC-43 invoice -> dual BRC-42 derivation -> child ECDH -> unhashed 32-byte big-endian X key pipeline matches the independent OpenSSL/Python oracle byte-for-byte across Bend, C, JS, and installed wallet package.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
-    "related_brcs": [42, 43, 44],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      44
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R003",
     "requirement": "Encryption MUST use a randomly generated 256-bit (32-byte) initialization vector with AES-256-GCM and return IV || ciphertext || authenticationTag with a 32-byte IV and 16-byte tag.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Specification (encryption process)", "lines": [31, 32]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT", "COMPUTATIONALLY_EXPENSIVE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Specification (encryption process)",
+      "lines": [
+        31,
+        32
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc2_encrypt_invalid_iv_errors:", "lines": [18286, 18308], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Quantified laws prove non-32-byte IVs always return ERR_INVALID_IV (mutation-tested in conformance/brc2/proofs.py) and successful GCM encryption always emits IV || ct || tag (bsv_brc2_encrypt_gcm_frames_iv_ct_tag).", "limitations": "Pure Bend cannot generate randomness or track cross-call IV uniqueness; host must draw a fresh CSPRNG 32-byte IV per call."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc2/check.py", "symbol": "brc2-two-distinct-ivs-same-key-ok", "lines": [50, 73], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Executed across C, JS, and unmodified bendbsv-wallet: 12-byte and 31-byte IVs reject with invalid-format, empty plaintext produces exact 48-byte IV||tag, and two distinct 32-byte IVs under one key produce distinct ciphertexts that both decrypt cleanly.", "limitations": "Host CSPRNG uniqueness remains a deployment/host obligation."}
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc2_encrypt_invalid_iv_errors:",
+        "lines": [
+          18286,
+          18308
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified laws prove non-32-byte IVs always return ERR_INVALID_IV (mutation-tested in conformance/brc2/proofs.py) and successful GCM encryption always emits IV || ct || tag (bsv_brc2_encrypt_gcm_frames_iv_ct_tag).",
+        "limitations": "Pure Bend cannot generate randomness or track cross-call IV uniqueness; host must draw a fresh CSPRNG 32-byte IV per call."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc2/check.py",
+        "symbol": "brc2-two-distinct-ivs-same-key-ok",
+        "lines": [
+          50,
+          73
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed across C, JS, and unmodified bendbsv-wallet: 12-byte and 31-byte IVs reject with invalid-format, empty plaintext produces exact 48-byte IV||tag, and two distinct 32-byte IVs under one key produce distinct ciphertexts that both decrypt cleanly.",
+        "limitations": "Host CSPRNG uniqueness remains a deployment/host obligation."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Each symmetric key is bound to one protocolID/keyID/counterparty triple, so IV freshness must hold per encryption under that key."],
-    "host_responsibilities": ["Generate a fresh CSPRNG 32-byte IV for every encrypt call; never reuse an IV under the same derived key, never use a static context IV."],
-    "counterexample": {"description": "Hypothetical host misuse: a caller reusing a static 32-byte IV across two encryptions under the same key satisfies Bend's length check while breaking GCM nonce uniqueness; Bend rejects non-32-byte IVs and the wallet probe verifies distinct per-call IVs from WalletRuntime.entropy.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Each symmetric key is bound to one protocolID/keyID/counterparty triple, so IV freshness must hold per encryption under that key."
+    ],
+    "host_responsibilities": [
+      "Generate a fresh CSPRNG 32-byte IV for every encrypt call; never reuse an IV under the same derived key, never use a static context IV."
+    ],
+    "counterexample": {
+      "description": "Hypothetical host misuse: a caller reusing a static 32-byte IV across two encryptions under the same key satisfies Bend's length check while breaking GCM nonce uniqueness; Bend rejects non-32-byte IVs and the wallet probe verifies distinct per-call IVs from WalletRuntime.entropy.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Exact 32-byte IV enforcement and IV||ct||tag framing are proved, mutation-tested, and executed across Bend, C, JS, and wallet runtime entropy; verdict remains partial only because cryptographic randomness and cross-call IV uniqueness are host obligations outside pure Bend.",
     "confidence": "HIGH",
     "risk": "Medium if an integrating host supplies a static IV; clearly documented at C and JS OP 72 boundaries.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
-    "related_brcs": [43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R004",
     "requirement": "Decryption MUST recompute the same invoice and child ECDH X-coordinate key (32-byte big-endian, no hashing), split the packet as first-32-byte IV, last-16-byte tag, and intervening ciphertext, and reject values shorter than 48 bytes as invalid.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Specification (decryption process) / Compatibility Clarification", "lines": [39, 45]},
-    "nature": ["FORMALIZABLE", "COMPUTATIONALLY_EXPENSIVE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Specification (decryption process) / Compatibility Clarification",
+      "lines": [
+        39,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "COMPUTATIONALLY_EXPENSIVE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "conformance/brc2/check.py", "symbol": "brc2-decrypt-short-47b-rejected", "lines": [50, 81], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Executed across C, JS, and compiled interface100: 47-byte packets reject with invalid-format, 48-byte empty-plaintext packets decrypt to 0 bytes, official 86-byte vector decrypts verbatim, and legacy SHA-256(X||Y) ciphertexts fail authentication.", "limitations": "Legacy ciphertext identification before migration remains a host duty per the Compatibility Clarification."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc2_decrypt_gcm_ok_emits_plaintext:", "lines": [18328, 18332], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Quantified law proves authenticated GCM decryption emits RespDecrypt carrying exact plaintext with state unchanged; paired with bsv_plan_wallet_brc100_engine_ciphertext_bad_byte_rejected.", "limitations": "Kernel --verdict on group_151/152 is maintainer-owned."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc2/check.py",
+        "symbol": "brc2-decrypt-short-47b-rejected",
+        "lines": [
+          50,
+          81
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed across C, JS, and compiled interface100: 47-byte packets reject with invalid-format, 48-byte empty-plaintext packets decrypt to 0 bytes, official 86-byte vector decrypts verbatim, and legacy SHA-256(X||Y) ciphertexts fail authentication.",
+        "limitations": "Legacy ciphertext identification before migration remains a host duty per the Compatibility Clarification."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc2_decrypt_gcm_ok_emits_plaintext:",
+        "lines": [
+          18328,
+          18332
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified law proves authenticated GCM decryption emits RespDecrypt carrying exact plaintext with state unchanged; paired with bsv_plan_wallet_brc100_engine_ciphertext_bad_byte_rejected.",
+        "limitations": "Kernel --verdict on group_151/152 is maintainer-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Sender and recipient use identical protocolID/keyID/counterparty so derived keys coincide."],
-    "host_responsibilities": ["Identify legacy hashed-key ciphertexts before attempting migration; never silently drop tags or change keys."],
-    "counterexample": {"description": "Executed negative controls: 47-byte packet rejects with invalid-format and legacy SHA-256(X||Y) ciphertext rejects with auth-failed across C and JS.", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Sender and recipient use identical protocolID/keyID/counterparty so derived keys coincide."
+    ],
+    "host_responsibilities": [
+      "Identify legacy hashed-key ciphertexts before attempting migration; never silently drop tags or change keys."
+    ],
+    "counterexample": {
+      "description": "Executed negative controls: 47-byte packet rejects with invalid-format and legacy SHA-256(X||Y) ciphertext rejects with auth-failed across C and JS.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Packet splitting, 48-byte minimum enforcement, unhashed X-coordinate key derivation, and legacy-hash rejection are verified across Bend, C, JS, and independent OpenSSL oracle.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
-    "related_brcs": [42, 43],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
+    "related_brcs": [
+      42,
+      43
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R005",
     "requirement": "Authentication failure MUST produce an error and unauthenticated plaintext MUST NOT be returned on decryption.",
     "normative_strength": "MUST_NOT",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Specification (decryption process)", "lines": [41, 41]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Specification (decryption process)",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc2_gcm_release_false_never_decrypts:", "lines": [18322, 18340], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Quantified laws prove Aes.aes_gcm_decrypt.release(False{}, ct, j0b, key) unconditionally returns Fail{AuthenticationFailed{}} without invoking GCTR, and Interface100.exec_decrypt.gcm(Fail{e}, st) returns ERR_DECRYPTION_FAILED with unchanged state; release-gate mutation caught in conformance/brc2/proofs.py.", "limitations": "Pure Bend is not constant-time; kernel --verdict on group_151/152 is maintainer-owned."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc2/check.py", "symbol": "run_bypass_controls", "lines": [404, 422], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Executed across C and JS: tampered tag, tampered IV, tampered ciphertext, wrong party, wrong keyID, and legacy SHA-256(X||Y) key all return auth-failed with no plaintext; bypassing auth-failed in JS fails brc2-decrypt-tampered-tag-rejected.", "limitations": "None in scope."}
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc2_gcm_release_false_never_decrypts:",
+        "lines": [
+          18322,
+          18340
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified laws prove Aes.aes_gcm_decrypt.release(False{}, ct, j0b, key) unconditionally returns Fail{AuthenticationFailed{}} without invoking GCTR, and Interface100.exec_decrypt.gcm(Fail{e}, st) returns ERR_DECRYPTION_FAILED with unchanged state; release-gate mutation caught in conformance/brc2/proofs.py.",
+        "limitations": "Pure Bend is not constant-time; kernel --verdict on group_151/152 is maintainer-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc2/check.py",
+        "symbol": "run_bypass_controls",
+        "lines": [
+          404,
+          422
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed across C and JS: tampered tag, tampered IV, tampered ciphertext, wrong party, wrong keyID, and legacy SHA-256(X||Y) key all return auth-failed with no plaintext; bypassing auth-failed in JS fails brc2-decrypt-tampered-tag-rejected.",
+        "limitations": "None in scope."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Engine maps AesGcm Fail to ERR_DECRYPTION_FAILED with unchanged wallet state."],
-    "host_responsibilities": ["Treat every decryption error as terminal; never surface partially decrypted bytes from any fallback path."],
-    "counterexample": {"description": "Executed mutation and bypass controls: mutating aes_gcm_decrypt.release to decrypt on False{} fails bsv_brc2_gcm_release_false_never_decrypts; bypassing auth-failed in JS breaks brc2-decrypt-tampered-tag-rejected.", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Engine maps AesGcm Fail to ERR_DECRYPTION_FAILED with unchanged wallet state."
+    ],
+    "host_responsibilities": [
+      "Treat every decryption error as terminal; never surface partially decrypted bytes from any fallback path."
+    ],
+    "counterexample": {
+      "description": "Executed mutation and bypass controls: mutating aes_gcm_decrypt.release to decrypt on False{} fails bsv_brc2_gcm_release_false_never_decrypts; bypassing auth-failed in JS breaks brc2-decrypt-tampered-tag-rejected.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Authenticate-before-release is now universally proved at the AES-GCM release gate and engine boundary, mutation-tested, and verified across C, JS, and bypass controls.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
     "related_brcs": [],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R006",
     "requirement": "BRC-69 Method 1 disclosure of a counterparty pair's root ECDH shared point suffices, for known identity public keys and derivation labels, to compute this scheme's child ECDH point and encryption key for that pair across protocols and key IDs, including earlier ciphertext.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Confidentiality and Key Linkage Disclosure", "lines": [49, 49]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Confidentiality and Key Linkage Disclosure",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "conformance/brc2/check.py", "symbol": "recomputed_child", "lines": [210, 221], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Independent Python check in conformance/brc2/check.py verifies the exact BRC-69 Method 1 disclosure equation (a+t)(B+tG) = aB + tA + tB + t^2 G using only the disclosed root ECDH point aB, identity public keys, and invoice string.", "limitations": "Mitigation (user disclosure consent warnings) is strictly a host/wallet UX duty outside pure Bend."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc2/check.py",
+        "symbol": "recomputed_child",
+        "lines": [
+          210,
+          221
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Independent Python check in conformance/brc2/check.py verifies the exact BRC-69 Method 1 disclosure equation (a+t)(B+tG) = aB + tA + tB + t^2 G using only the disclosed root ECDH point aB, identity public keys, and invoice string.",
+        "limitations": "Mitigation (user disclosure consent warnings) is strictly a host/wallet UX duty outside pure Bend."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "NOT_APPLICABLE", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
-    "assumptions": ["Attacker knows both identity public keys and the derivation label (protocolID/keyID) for the target ciphertext."],
-    "host_responsibilities": ["Warn before any BRC-69 Method 1 root-linkage revelation that it retroactively exposes BRC-2 confidentiality for that identity pair.", "Never represent permission/timestamp controls as restricting the disclosed-key capability."],
-    "counterexample": {"description": "Executed test-key witness in check.py: root shared point aB plus public identity keys and invoice label recomputes the exact bilateral child ECDH point and AES-256-GCM key.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Attacker knows both identity public keys and the derivation label (protocolID/keyID) for the target ciphertext."
+    ],
+    "host_responsibilities": [
+      "Warn before any BRC-69 Method 1 root-linkage revelation that it retroactively exposes BRC-2 confidentiality for that identity pair.",
+      "Never represent permission/timestamp controls as restricting the disclosed-key capability."
+    ],
+    "counterexample": {
+      "description": "Executed test-key witness in check.py: root shared point aB plus public identity keys and invoice label recomputes the exact bilateral child ECDH point and AES-256-GCM key.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The disclosure consequence is now verified concretely on test keys in conformance/brc2/check.py, while user-facing revelation consent warnings remain a host wallet UX obligation.",
     "confidence": "HIGH",
     "risk": "Medium host UX risk if a wallet discloses Method 1 linkage without warning users of retroactive BRC-2 decryption.",
-    "recommended_verification": ["Add a wallet-side revelation warning naming BRC-2 retroactive exposure before Method 1 disclosure."],
-    "related_brcs": [42, 69, 72],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Add a wallet-side revelation warning naming BRC-2 retroactive exposure before Method 1 disclosure."
+    ],
+    "related_brcs": [
+      42,
+      69,
+      72
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R007",
     "requirement": "Encryption to 'anyone' (private key publicly 1) MUST NOT be represented as confidential from the public, and BRC-69 Method 2 / in-transit protection do not guarantee confidentiality when needed key material is known.",
     "normative_strength": "MUST_NOT",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Confidentiality and Key Linkage Disclosure", "lines": [51, 51]},
-    "nature": ["HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Confidentiality and Key Linkage Disclosure",
+      "lines": [
+        51,
+        51
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "conformance/brc2/check.py", "symbol": "brc2-anyone-public-decryptable-ok", "lines": [63, 63], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Executed across C and JS: Alice encrypts with counterparty='anyone' and any observer holding scalar 1 decrypts with counterparty=alicePub; bendbsv.h, wallet.mjs, and wallet.d.ts explicitly state counterparty='anyone' MUST NOT be represented as confidential.", "limitations": "Application/wallet UI wording remains a host responsibility."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc2/check.py",
+        "symbol": "brc2-anyone-public-decryptable-ok",
+        "lines": [
+          63,
+          63
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed across C and JS: Alice encrypts with counterparty='anyone' and any observer holding scalar 1 decrypts with counterparty=alicePub; bendbsv.h, wallet.mjs, and wallet.d.ts explicitly state counterparty='anyone' MUST NOT be represented as confidential.",
+        "limitations": "Application/wallet UI wording remains a host responsibility."
+      }
     ],
-    "surfaces": {"bend": "HOST_REQUIRED", "library": "HOST_REQUIRED", "cli": "NOT_APPLICABLE", "c": "HOST_REQUIRED", "js": "HOST_REQUIRED", "native_wallet": "HOST_REQUIRED", "js_wallet": "HOST_REQUIRED"},
-    "assumptions": ["Anyone counterparty means the well-known scalar 1, per BRC-43."],
-    "host_responsibilities": ["Never market counterparty='anyone' encryption as confidential in UI, docs, or API descriptions.", "Warn at revelation/encryption time whenever anyone-counterparty or disclosed linkage material is in scope."],
-    "counterexample": {"description": "Executed witness: anyone-encrypted ciphertext decrypts cleanly with public scalar 1 across C and JS, confirming it is not confidential.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "HOST_REQUIRED",
+      "library": "HOST_REQUIRED",
+      "cli": "NOT_APPLICABLE",
+      "c": "HOST_REQUIRED",
+      "js": "HOST_REQUIRED",
+      "native_wallet": "HOST_REQUIRED",
+      "js_wallet": "HOST_REQUIRED"
+    },
+    "assumptions": [
+      "Anyone counterparty means the well-known scalar 1, per BRC-43."
+    ],
+    "host_responsibilities": [
+      "Never market counterparty='anyone' encryption as confidential in UI, docs, or API descriptions.",
+      "Warn at revelation/encryption time whenever anyone-counterparty or disclosed linkage material is in scope."
+    ],
+    "counterexample": {
+      "description": "Executed witness: anyone-encrypted ciphertext decrypts cleanly with public scalar 1 across C and JS, confirming it is not confidential.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Public decryptability of 'anyone' is verified across C and JS and API declarations explicitly carry the MUST NOT confidentiality warning, while end-user wallet UI representation remains a host obligation.",
     "confidence": "HIGH",
     "risk": "Medium host UI risk if an application misrepresents 'anyone' encryption as private.",
-    "recommended_verification": ["Keep explicit anyone-confidentiality warnings on all consumer and wallet encrypt surfaces."],
-    "related_brcs": [43, 69],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Keep explicit anyone-confidentiality warnings on all consumer and wallet encrypt surfaces."
+    ],
+    "related_brcs": [
+      43,
+      69
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R008",
     "requirement": "An encryption request carries protocolID (security level + protocol), keyID, and counterparty (or 'self') in its header with plaintext as payload; the response is IV || ciphertext || authenticationTag (32-byte IV, 16-byte tag). Absent counterparty defaults to self in the BRC-100 engine.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Encryption Request / Encryption Response", "lines": [57, 69]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Encryption Request / Encryption Response",
+      "lines": [
+        57,
+        69
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "adapters/consumer/wallet.mjs", "symbol": "export function brc2Encrypt(", "lines": [518, 538], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "C and JS OP 72 pass securityLevel, protocolName, keyId, counterparty (default 'self' in JS), explicit 32-byte iv, and plaintext into Interface100.validate_encrypt_args + exec_encrypt, returning IV||ct||tag; js-defaults-self-counterparty-ok verifies default='self'.", "limitations": "Historical BRC-1 wire framing is superseded by BRC-100 per the status note."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "adapters/consumer/wallet.mjs",
+        "symbol": "export function brc2Encrypt(",
+        "lines": [
+          518,
+          538
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "C and JS OP 72 pass securityLevel, protocolName, keyId, counterparty (default 'self' in JS), explicit 32-byte iv, and plaintext into Interface100.validate_encrypt_args + exec_encrypt, returning IV||ct||tag; js-defaults-self-counterparty-ok verifies default='self'.",
+        "limitations": "Historical BRC-1 wire framing is superseded by BRC-100 per the status note."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["BRC-100 argument names replace the historical BRC-1 message header fields."],
-    "host_responsibilities": ["Supply correct keyID, counterparty, and fresh 32-byte IV; treat absent counterparty as self, never as anyone."],
-    "counterexample": {"description": "Executed boundary controls: omitted counterparty defaults to 'self', missing IV rejects with bad-argument, wrong-length IV rejects with invalid-format.", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "BRC-100 argument names replace the historical BRC-1 message header fields."
+    ],
+    "host_responsibilities": [
+      "Supply correct keyID, counterparty, and fresh 32-byte IV; treat absent counterparty as self, never as anyone."
+    ],
+    "counterexample": {
+      "description": "Executed boundary controls: omitted counterparty defaults to 'self', missing IV rejects with bad-argument, wrong-length IV rejects with invalid-format.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Request validation, self-defaulting, counterparty mapping, and IV||ct||tag response framing are proved and executed across Bend, C, and JS.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
-    "related_brcs": [43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R009",
     "requirement": "A decryption request carries protocolID, keyID, and counterparty (or 'self') with IV || ciphertext || authenticationTag as payload, and the response payload is the decrypted plaintext; absent counterparty defaults to self.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Decryption Request / Decryption Response", "lines": [73, 85]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Decryption Request / Decryption Response",
+      "lines": [
+        73,
+        85
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "adapters/consumer/wallet.mjs", "symbol": "export function brc2Decrypt(", "lines": [541, 559], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "C and JS OP 72 pass securityLevel, protocolName, keyId, counterparty (default 'self' in JS), and ciphertext into Interface100.validate_decrypt_args + exec_decrypt, returning exact plaintext on authentication success.", "limitations": "Out-of-band conveyance of protocolID/keyID/counterparty is a host responsibility per the pin."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "adapters/consumer/wallet.mjs",
+        "symbol": "export function brc2Decrypt(",
+        "lines": [
+          541,
+          559
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "C and JS OP 72 pass securityLevel, protocolName, keyId, counterparty (default 'self' in JS), and ciphertext into Interface100.validate_decrypt_args + exec_decrypt, returning exact plaintext on authentication success.",
+        "limitations": "Out-of-band conveyance of protocolID/keyID/counterparty is a host responsibility per the pin."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["Conveyance of protocolID/keyID/counterparty to the recipient is out-of-band per the pin."],
-    "host_responsibilities": ["Convey the full header triple with every ciphertext; never assume recipient-side defaults beyond self."],
-    "counterexample": {"description": "Executed boundary controls: omitted counterparty defaults to 'self', 47-byte ciphertext rejects with invalid-format, wrong key/party rejects with auth-failed.", "status": "not_applicable"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Conveyance of protocolID/keyID/counterparty to the recipient is out-of-band per the pin."
+    ],
+    "host_responsibilities": [
+      "Convey the full header triple with every ciphertext; never assume recipient-side defaults beyond self."
+    ],
+    "counterexample": {
+      "description": "Executed boundary controls: omitted counterparty defaults to 'self', 47-byte ciphertext rejects with invalid-format, wrong key/party rejects with auth-failed.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Request validation, self-default, packet splitting, and plaintext-only-on-success response are proved and executed across Bend, C, and JS.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
-    "related_brcs": [43, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
+    "related_brcs": [
+      43,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R010",
     "requirement": "When a client cannot fulfil encryption/decryption it SHOULD respond with a JSON Cryptography Error whose status is always 'error', code is a machine-readable string, and description MUST be human-readable.",
     "normative_strength": "SHOULD",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Cryptography Error", "lines": [89, 95]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Cryptography Error",
+      "lines": [
+        89,
+        95
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc2_encrypt_gcm_fail_errors:", "lines": [18286, 18353], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Quantified laws prove every BRC-2 engine failure branch produces WalletError{\"error\", machine code, human description, None{}} with state unchanged; OP 72 maps distinct classes to BENDBSV_PERMISSION_DENIED, BENDBSV_AUTH_FAILED, BENDBSV_INVALID_FORMAT, and BENDBSV_CRYPTO_INVALID across C and JS.", "limitations": "Typed Bend record / consumer status codes rather than literal historical BRC-1 JSON framing; JSON rendering is a host duty."}
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc2_encrypt_gcm_fail_errors:",
+        "lines": [
+          18286,
+          18353
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified laws prove every BRC-2 engine failure branch produces WalletError{\"error\", machine code, human description, None{}} with state unchanged; OP 72 maps distinct classes to BENDBSV_PERMISSION_DENIED, BENDBSV_AUTH_FAILED, BENDBSV_INVALID_FORMAT, and BENDBSV_CRYPTO_INVALID across C and JS.",
+        "limitations": "Typed Bend record / consumer status codes rather than literal historical BRC-1 JSON framing; JSON rendering is a host duty."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["BRC-100 WalletError typing and consumer status codes are the current error contract superseding the historical JSON object."],
-    "host_responsibilities": ["Serialize engine errors to applications preserving status/code/description; never swallow the code into a generic failure."],
-    "counterexample": {"description": "Executed consumer controls verify distinct status codes across permission-denied, auth-failed, invalid-format, and bad-argument paths.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "BRC-100 WalletError typing and consumer status codes are the current error contract superseding the historical JSON object."
+    ],
+    "host_responsibilities": [
+      "Serialize engine errors to applications preserving status/code/description; never swallow the code into a generic failure."
+    ],
+    "counterexample": {
+      "description": "Executed consumer controls verify distinct status codes across permission-denied, auth-failed, invalid-format, and bad-argument paths.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Status/code/description and state-preservation are proved across every BRC-2 error branch in Bend and mapped distinctly across C and JS; literal JSON serialization and wallet-app CWI error forwarding remain host duties.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
-    "related_brcs": [44, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
+    "related_brcs": [
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R011",
     "requirement": "The published test vector MUST hold: identity key 6a2991...b8 with security level 2, protocol 'BRC2 Test', keyID 42, and the pinned counterparty public key decrypts the pinned ciphertext to 'BRC-2 Encryption Compliance Validated!' and validates the pinned HMAC for 'BRC-2 HMAC Compliance Validated!'.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Test Vectors", "lines": [109, 151]},
-    "nature": ["COMPUTATIONALLY_EXPENSIVE", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Test Vectors",
+      "lines": [
+        109,
+        151
+      ]
+    },
+    "nature": [
+      "COMPUTATIONALLY_EXPENSIVE",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "conformance/brc2/check.py", "symbol": "OFFICIAL_CT", "lines": [34, 48], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Executed byte-for-byte in independent Python/OpenSSL oracle, compiled Bend interface100 (7 engine-brc2-* fixtures), public C (brc2-official-decrypt-vector-ok, brc2-official-hmac-vector-ok), public JS, and unmodified bendbsv-wallet (afea188), plus tampered-HMAC and bilateral roundtrip controls.", "limitations": "Closed compatibility vectors paired with bilateral/self/anyone/empty/distinct-IV matrix."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "law bsv_brc2_brc56_minimal_strips_leading_zeros:", "lines": [18354, 18366], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Quantified laws prove BRC-56 minimal-BE HMAC key stripping, valid HMAC True{} outcome, and mismatch ERR_INVALID_HMAC (bsv_av1e_brc2_verify_hmac_mismatch_errors, mutation-tested in conformance/brc2/proofs.py).", "limitations": "Kernel --verdict on group_151/152 is maintainer-owned."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc2/check.py",
+        "symbol": "OFFICIAL_CT",
+        "lines": [
+          34,
+          48
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed byte-for-byte in independent Python/OpenSSL oracle, compiled Bend interface100 (7 engine-brc2-* fixtures), public C (brc2-official-decrypt-vector-ok, brc2-official-hmac-vector-ok), public JS, and unmodified bendbsv-wallet (afea188), plus tampered-HMAC and bilateral roundtrip controls.",
+        "limitations": "Closed compatibility vectors paired with bilateral/self/anyone/empty/distinct-IV matrix."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "law bsv_brc2_brc56_minimal_strips_leading_zeros:",
+        "lines": [
+          18354,
+          18366
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Quantified laws prove BRC-56 minimal-BE HMAC key stripping, valid HMAC True{} outcome, and mismatch ERR_INVALID_HMAC (bsv_av1e_brc2_verify_hmac_mismatch_errors, mutation-tested in conformance/brc2/proofs.py).",
+        "limitations": "Kernel --verdict on group_151/152 is maintainer-owned."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["HMAC key uses BRC-56 minimal unsigned big-endian X coordinate while AES-256-GCM uses fixed 32-byte big-endian X coordinate."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "HMAC key uses BRC-56 minimal unsigned big-endian X coordinate while AES-256-GCM uses fixed 32-byte big-endian X coordinate."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "Executed negative controls: 1-bit flip in official HMAC rejects with auth-failed across Bend, C, and JS; mutating exec_verify_hmac.eq fails bsv_av1e_brc2_verify_hmac_mismatch_errors.", "status": "not_applicable"},
+    "counterexample": {
+      "description": "Executed negative controls: 1-bit flip in official HMAC rejects with auth-failed across Bend, C, and JS; mutating exec_verify_hmac.eq fails bsv_av1e_brc2_verify_hmac_mismatch_errors.",
+      "status": "not_applicable"
+    },
     "verdict": "SATISFIED",
     "rationale": "Both published BRC-2 compatibility vectors (decrypt and HMAC), their tampered controls, and bilateral roundtrips are executed and verified across independent OpenSSL/Python, compiled Bend, public C, public JS, and installed wallet package.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Replay via bash conformance/brc2/replay.sh."],
-    "related_brcs": [42, 43, 56],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay via bash conformance/brc2/replay.sh."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      56
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   },
   {
     "brc": 2,
     "requirement_id": "BRC-0002-R012",
     "requirement": "Current @bsv/sdk BRC-100 wallet interfaces and wallet permission enforcement incorporate this encryption capability, with KeyDeriver using the child ECDH X coordinate as key and SymmetricKey serializing 32-byte IV, ciphertext, and 16-byte tag.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/wallet/0002.md", "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e", "section": "Implementations", "lines": [153, 155]},
-    "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/wallet/0002.md",
+      "sha256": "b14dcf4463ac60175d947ca9c7e39042133d250ebe1847c11215fcccf633b81e",
+      "section": "Implementations",
+      "lines": [
+        153,
+        155
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "EXECUTABLE", "path": "adapters/consumer/bendbsv.h", "symbol": "bendbsv_brc2_encrypt", "lines": [678, 718], "revision": "c1a99f9", "execution_status": "executed_this_audit", "scope": "Public C (libbendbsv OP 72) and public JS (@bendbsv/core OP 72) now expose the complete BRC-2 key-agreement + AES-256-GCM + HMAC operations with BRC-44 gating and 32-byte IV / 16-byte tag framing, consumed cleanly by unmodified bendbsv-wallet (afea188) runtime keys.", "limitations": "Shipped bendbsv-wallet extension/brc100.mjs still rejects CWI encrypt/decrypt/createHmac/verifyHmac as unsupported despite extension/page.js advertising them."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/extension/page.js", "symbol": "'encrypt'", "lines": [10, 18], "revision": "afea188", "execution_status": "source_inspection_only", "scope": "Wallet-app CWI exposure contradiction remains open in bendbsv-wallet; consumer library gap is closed.", "limitations": "Separate downstream wallet workstream."}
+      {
+        "classification": "EXECUTABLE",
+        "path": "adapters/consumer/bendbsv.h",
+        "symbol": "bendbsv_brc2_encrypt",
+        "lines": [
+          678,
+          718
+        ],
+        "revision": "c1a99f9",
+        "execution_status": "executed_this_audit",
+        "scope": "Public C (libbendbsv OP 72) and public JS (@bendbsv/core OP 72) now expose the complete BRC-2 key-agreement + AES-256-GCM + HMAC operations with BRC-44 gating and 32-byte IV / 16-byte tag framing, consumed cleanly by unmodified bendbsv-wallet (afea188) runtime keys.",
+        "limitations": "Shipped bendbsv-wallet extension/brc100.mjs still rejects CWI encrypt/decrypt/createHmac/verifyHmac as unsupported despite extension/page.js advertising them."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/page.js",
+        "symbol": "'encrypt'",
+        "lines": [
+          10,
+          18
+        ],
+        "revision": "afea188",
+        "execution_status": "source_inspection_only",
+        "scope": "Wallet-app CWI exposure contradiction remains open in bendbsv-wallet; consumer library gap is closed.",
+        "limitations": "Separate downstream wallet workstream."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc100_complete.mjs",
+        "symbol": "createHmac",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "3d6d96b0ef2bf9ce4957e76595515cd951f6132109b62f7e5ce80cb0da0cf452",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 wires encrypt/decrypt/createHmac/verifyHmac via installed @bendbsv/core OP 72 through WalletRuntime, extension/brc100.mjs, and OP 54 wire transceiver.",
+        "limitations": "native-c desktop daemon still omits Calls 11-16."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "MISSING", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-    "assumptions": ["BRC-78 encryptMessage in the wallet is a distinct scheme and does not satisfy BRC-2/BRC-100 encrypt."],
-    "host_responsibilities": ["Expose encrypt/decrypt/createHmac/verifyHmac through the wallet permission layer with per-call CSPRNG IVs, or stop advertising them in page.js."],
-    "counterexample": {"description": "Static contradiction in bendbsv-wallet: extension/page.js lists 'encrypt'/'decrypt' while extension/brc100.mjs rejects them; @bendbsv/core and libbendbsv now expose OP 72 cleanly.", "status": "static_contradiction"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "MISSING",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "MISSING",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "BRC-78 encryptMessage in the wallet is a distinct scheme and does not satisfy BRC-2/BRC-100 encrypt."
+    ],
+    "host_responsibilities": [
+      "Expose encrypt/decrypt/createHmac/verifyHmac through the wallet permission layer with per-call CSPRNG IVs, or stop advertising them in page.js."
+    ],
+    "counterexample": {
+      "description": "Static contradiction in bendbsv-wallet: extension/page.js lists 'encrypt'/'decrypt' while extension/brc100.mjs rejects them; @bendbsv/core and libbendbsv now expose OP 72 cleanly.",
+      "status": "static_contradiction"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend engine, library, public C, and public JS now expose full BRC-2 encryption/decryption/HMAC through OP 72; verdict stays partial solely because the downstream wallet extension/native app UI surfaces have not yet wired those CWI methods.",
     "confidence": "HIGH",
     "risk": "Medium for web apps calling CWI.encrypt on the extension until wired; zero ambiguity at @bendbsv/core and libbendbsv layers.",
-    "recommended_verification": ["Replay OP 72 C/JS/wallet checks via bash conformance/brc2/replay.sh.", "Wire bendbsv-wallet extension handleBrc100 to OP 72 with permission prompts."],
-    "related_brcs": [42, 43, 44, 78, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.3", "bsv-av1e.58"]
+    "recommended_verification": [
+      "Replay OP 72 C/JS/wallet checks via bash conformance/brc2/replay.sh.",
+      "Wire bendbsv-wallet extension handleBrc100 to OP 72 with permission prompts."
+    ],
+    "related_brcs": [
+      42,
+      43,
+      44,
+      78,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.3",
+      "bsv-av1e.58"
+    ]
   }
 ]

@@ -4,560 +4,2475 @@
     "requirement_id": "BRC-0043-R001",
     "requirement": "An invoice number has exactly three components in order: security level, protocol ID, key ID, joined as <securityLevel>-<protocolID>-<keyID>.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [19, 31]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        19,
+        31
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def invoice43_bytes", "lines": [345, 353], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "invoice43_go emits [level_byte,45]++protocol_bytes++[45]++key_id_bytes; Invoice43 record binds the three typed components.", "limitations": "Law bsv_av1e_brc43_invoice_fields (LAWS.bend:15958) is quantified over caller-supplied validated fields; no Bend suite was executed in this audit."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_invoice_fields", "lines": [15956, 15964], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Quantified invoice grammar: arbitrary level/name/key bytes with hyphens in key remain an opaque suffix after the second delimiter.", "limitations": "Precondition is that fields are already validated; it does not itself validate the protocol name."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_invoice_fields", "lines": [16367, 16372], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_av1e_brc43_invoice_fields): quantified invoice delimiter and field ordering.", "limitations": "Assumes validated fields; Lean --verdict kernel check not run in this task."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): 50 shared Bend/C/JS cases vs independent Python BRC-42 oracle confirm <level>-<protocolID>-<keyID> ordering and delimiters.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def invoice43_bytes",
+        "lines": [
+          345,
+          353
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "invoice43_go emits [level_byte,45]++protocol_bytes++[45]++key_id_bytes; Invoice43 record binds the three typed components.",
+        "limitations": "Law bsv_av1e_brc43_invoice_fields (LAWS.bend:15958) is quantified over caller-supplied validated fields; no Bend suite was executed in this audit."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_invoice_fields",
+        "lines": [
+          15956,
+          15964
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified invoice grammar: arbitrary level/name/key bytes with hyphens in key remain an opaque suffix after the second delimiter.",
+        "limitations": "Precondition is that fields are already validated; it does not itself validate the protocol name."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_invoice_fields",
+        "lines": [
+          16367,
+          16372
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_av1e_brc43_invoice_fields): quantified invoice delimiter and field ordering.",
+        "limitations": "Assumes validated fields; Lean --verdict kernel check not run in this task."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): 50 shared Bend/C/JS cases vs independent Python BRC-42 oracle confirm <level>-<protocolID>-<keyID> ordering and delimiters.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Components are supplied as typed SecurityLevel/ProtocolName/KeyId values, not as a pre-joined invoice string, on structured paths."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Components are supplied as typed SecurityLevel/ProtocolName/KeyId values, not as a pre-joined invoice string, on structured paths."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "Distinguishing hypothetical: a caller joining components in a different order or with a different delimiter would produce different invoice bytes and different keys; no such production path was found by inspection.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Distinguishing hypothetical: a caller joining components in a different order or with a different delimiter would produce different invoice bytes and different keys; no such production path was found by inspection.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "The typed Invoice43 triple and invoice43_go construction implement exactly level '-' normalized-protocol '-' key-ID on Bend, library, C (bendbsv_brc43_derive) and JS (brc43Derive) structured paths; the quantified field law pins delimiter placement for arbitrary key bytes.",
     "confidence": "HIGH",
     "risk": "A host that joins raw strings itself (consumer brc42DerivePrivate with a hand-built invoice) bypasses the typed triple; that is a trusted-developer primitive, not the structured wallet path.",
-    "recommended_verification": ["Retain executed brc43-derive fixture runs (structured-1337, agree-self) at this revision.", "Keep the field-grammar law in the proof gate."],
-    "related_brcs": [42, 44, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain executed brc43-derive fixture runs (structured-1337, agree-self) at this revision.",
+      "Keep the field-grammar law in the proof gate."
+    ],
+    "related_brcs": [
+      42,
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R002",
     "requirement": "At security level 0, no permission is required and the key derivation operation is always allowed to succeed without user input.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [37, 39]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        37,
+        39
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "def decide_wallet_step2", "lines": [976, 985], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "decide_wallet_step2 returns PermitAuthorized{security-level-0} for level-0 CryptoOps before grants/events are consulted (subject to kind/level/status checks in decide_wallet_step1).", "limitations": "Caller must still pass request validation, reserved-namespace checks (decide_request) and host authentication of the originator; Bend does not itself authenticate origin."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_open_scope", "lines": [15965, 15971], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Quantified: crypto_scope_matches for ProtocolId{0,name} is True for every token scope, origin, name and peer.", "limitations": "Scope-match law only; the decision-level shortcut is inspected code, not a quantified decision law found in this audit."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_level0_decision", "lines": [17618, 17626], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc43_level0_decision): decide_wallet_step2 authorizes level 0 without grants or approval events for every origin, method, scope, grant list, event list, time, and spend ledger.", "limitations": "Assumes authenticated originator and upstream argument/namespace validation; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): level-0 authorization without grants, plus origin-mismatch and reserved-namespace refusals.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def decide_wallet_step2",
+        "lines": [
+          976,
+          985
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "decide_wallet_step2 returns PermitAuthorized{security-level-0} for level-0 CryptoOps before grants/events are consulted (subject to kind/level/status checks in decide_wallet_step1).",
+        "limitations": "Caller must still pass request validation, reserved-namespace checks (decide_request) and host authentication of the originator; Bend does not itself authenticate origin."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_open_scope",
+        "lines": [
+          15965,
+          15971
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified: crypto_scope_matches for ProtocolId{0,name} is True for every token scope, origin, name and peer.",
+        "limitations": "Scope-match law only; the decision-level shortcut is inspected code, not a quantified decision law found in this audit."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_level0_decision",
+        "lines": [
+          17618,
+          17626
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_brc43_level0_decision): decide_wallet_step2 authorizes level 0 without grants or approval events for every origin, method, scope, grant list, event list, time, and spend ledger.",
+        "limitations": "Assumes authenticated originator and upstream argument/namespace validation; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): level-0 authorization without grants, plus origin-mismatch and reserved-namespace refusals.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["The host supplies an authenticated originator and calls the policy decision before execution (interface100 policy_dispatch)."],
-    "host_responsibilities": ["Authenticate the requesting application originator; BRC-43 level 0 removes protocol permission, not caller authentication.", "Still enforce reserved namespaces (BRC-44) and argument validity for level-0 requests."],
-    "counterexample": {"description": "Hypothetical distinguishing case: a host that prompts anyway at level 0 would violate the letter but not endanger keys; no such Bend path was found. Conversely a level-0 request for a reserved admin name is denied earlier by name validation, which is correct per BRC-44.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The host supplies an authenticated originator and calls the policy decision before execution (interface100 policy_dispatch)."
+    ],
+    "host_responsibilities": [
+      "Authenticate the requesting application originator; BRC-43 level 0 removes protocol permission, not caller authentication.",
+      "Still enforce reserved namespaces (BRC-44) and argument validity for level-0 requests."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a host that prompts anyway at level 0 would violate the letter but not endanger keys; no such Bend path was found. Conversely a level-0 request for a reserved admin name is denied earlier by name validation, which is correct per BRC-44.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Level-0 permission-free authorization is implemented in the pure policy decision and tokeless scope matching, but end-to-end 'always allowed without user input' also depends on host authentication, prompt suppression and reserved-name handling outside the pure decision function.",
     "confidence": "MEDIUM",
     "risk": "If a host treats level 0 as unauthenticated, any local caller could derive keys; Bend cannot distinguish a genuine application from a local process.",
-    "recommended_verification": ["Retain interface100 engine fixtures covering level-0 open scope with origin mismatch controls.", "Document that level 0 waives protocol grants only, not origin authentication."],
-    "related_brcs": [44, 100, 116],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain interface100 engine fixtures covering level-0 open scope with origin mismatch controls.",
+      "Document that level 0 waives protocol grants only, not origin authentication."
+    ],
+    "related_brcs": [
+      44,
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R003",
     "requirement": "At security level 1, the user must grant the application permission to use the protocol; once granted, the application can use the protocol for any counterparty and any key ID without additional grants.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [39, 39]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "def cp_gate_lvl2_go", "lines": [542, 550], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "cp_gate_lvl2_go returns True for any counterparty when level is not 2, so a level-1 protocol token matches every counterparty; protocol_token_matches also binds level and canonical name bytes.", "limitations": "Key ID is deliberately not part of token scope; grant issuance, prompting and persistence are host functions."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_protocol_scope", "lines": [15973, 15980], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Quantified: level-1 protocol_token_matches result is identical for any two requested counterparties a and b.", "limitations": "Peer-independence of matching only; that a grant was required before first use is the decision flow inspected in permissions.bend, not this law."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_protocol_scope", "lines": [16383, 16389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): level-1 protocol_token_matches is peer-independent across arbitrary counterparties.", "limitations": "Host prompt/store required for end-to-end consent; Lean --verdict not run."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_revoked_grant_rejected", "lines": [17629, 17635], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): a revoked grant never matches any operation, time, or originator.", "limitations": "Host must pass current revocation status; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): level-1 prompt-required, peer-independent reuse, and revoked-grant refusal.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def cp_gate_lvl2_go",
+        "lines": [
+          542,
+          550
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "cp_gate_lvl2_go returns True for any counterparty when level is not 2, so a level-1 protocol token matches every counterparty; protocol_token_matches also binds level and canonical name bytes.",
+        "limitations": "Key ID is deliberately not part of token scope; grant issuance, prompting and persistence are host functions."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_protocol_scope",
+        "lines": [
+          15973,
+          15980
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified: level-1 protocol_token_matches result is identical for any two requested counterparties a and b.",
+        "limitations": "Peer-independence of matching only; that a grant was required before first use is the decision flow inspected in permissions.bend, not this law."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_protocol_scope",
+        "lines": [
+          16383,
+          16389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): level-1 protocol_token_matches is peer-independent across arbitrary counterparties.",
+        "limitations": "Host prompt/store required for end-to-end consent; Lean --verdict not run."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_revoked_grant_rejected",
+        "lines": [
+          17629,
+          17635
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): a revoked grant never matches any operation, time, or originator.",
+        "limitations": "Host must pass current revocation status; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): level-1 prompt-required, peer-independent reuse, and revoked-grant refusal.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Host stores grants/events keyed by authenticated originator + canonical protocol bytes and prompts when the decision is PermitPromptRequired."],
-    "host_responsibilities": ["Prompt the user on first level-1 use per application/protocol and record the grant.", "Use canonical normalized protocol bytes in stored grants (see R015)."],
-    "counterexample": {"description": "Hypothetical: a host that auto-grants level-1 on first sight without prompting would defeat the level semantics; Bend returns PermitPromptRequired in that state, so the failure would be host-side and was not observed in inspected wallet code.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Host stores grants/events keyed by authenticated originator + canonical protocol bytes and prompts when the decision is PermitPromptRequired."
+    ],
+    "host_responsibilities": [
+      "Prompt the user on first level-1 use per application/protocol and record the grant.",
+      "Use canonical normalized protocol bytes in stored grants (see R015)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host that auto-grants level-1 on first sight without prompting would defeat the level semantics; Bend returns PermitPromptRequired in that state, so the failure would be host-side and was not observed in inspected wallet code.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Peer-independent level-1 token matching is implemented and quantified, and the pure decision prompts (PermitPromptRequired) when no grant/event matches; the actual user prompt, grant store and origin authentication are host duties, so the requirement is only partially discharged in Bend.",
     "confidence": "MEDIUM",
     "risk": "A permissive host shim that converts PromptRequired to authorized would silently downgrade level 1 to level 0.",
-    "recommended_verification": ["Retain engine fixtures: level-1 first-use prompt, granted reuse across counterparties, revoked-grant denial.", "Audit JS/native wallet prompt handling for PermitPromptRequired (not done exhaustively here)."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain engine fixtures: level-1 first-use prompt, granted reuse across counterparties, revoked-grant denial.",
+      "Audit JS/native wallet prompt handling for PermitPromptRequired (not done exhaustively here)."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R004",
     "requirement": "At security level 2, the client requires a new permission grant for every new counterparty, and grants under level-2 protocols are counterparty-specific.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [39, 39]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        39,
+        39
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "def cp_gate_lvl2_go", "lines": [542, 550], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "For level 2 the gate requires counterparty_eq(token counterparty, requested counterparty); self/anyone/explicit are distinct tags and explicit peers compare by SEC bytes.", "limitations": "Hosts must use one canonical SEC encoding per peer; uncompressed-vs-compressed spellings of one peer will not match."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_peer_scope", "lines": [15982, 15989], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Quantified: level-2 token matching equals (granted name == requested name) && (stored peer == requested peer).", "limitations": "Origin, revocation and expiry are separate gates around matching (scope_matches_live), supplied by the host policy record."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_peer_scope", "lines": [16393, 16398], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_av1e_brc43_peer_scope): level-2 matching requires both equal protocol name and equal counterparty.", "limitations": "Host must prompt per peer and canonicalize SEC encodings; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): level-2 same-peer reuse vs different-peer denial across canonical/varied spellings.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def cp_gate_lvl2_go",
+        "lines": [
+          542,
+          550
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "For level 2 the gate requires counterparty_eq(token counterparty, requested counterparty); self/anyone/explicit are distinct tags and explicit peers compare by SEC bytes.",
+        "limitations": "Hosts must use one canonical SEC encoding per peer; uncompressed-vs-compressed spellings of one peer will not match."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_peer_scope",
+        "lines": [
+          15982,
+          15989
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified: level-2 token matching equals (granted name == requested name) && (stored peer == requested peer).",
+        "limitations": "Origin, revocation and expiry are separate gates around matching (scope_matches_live), supplied by the host policy record."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_peer_scope",
+        "lines": [
+          16393,
+          16398
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED + MUTATION_CAUGHT bsv_av1e_brc43_peer_scope): level-2 matching requires both equal protocol name and equal counterparty.",
+        "limitations": "Host must prompt per peer and canonicalize SEC encodings; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): level-2 same-peer reuse vs different-peer denial across canonical/varied spellings.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Host prompts per new (protocol, counterparty) pair at level 2 and stores counterparty-specific grants."],
-    "host_responsibilities": ["Prompt for each new level-2 counterparty; do not reuse a grant across peers.", "Canonicalize explicit peer keys to a single SEC encoding before grant issuance and request."],
-    "counterexample": {"description": "Hypothetical distinguishing case: the same peer presented once as compressed SEC and once as uncompressed SEC bytes would fail equality and re-prompt (fail-closed direction); the dangerous direction, one grant matching two distinct peers, was not found by inspection.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Host prompts per new (protocol, counterparty) pair at level 2 and stores counterparty-specific grants."
+    ],
+    "host_responsibilities": [
+      "Prompt for each new level-2 counterparty; do not reuse a grant across peers.",
+      "Canonicalize explicit peer keys to a single SEC encoding before grant issuance and request."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: the same peer presented once as compressed SEC and once as uncompressed SEC bytes would fail equality and re-prompt (fail-closed direction); the dangerous direction, one grant matching two distinct peers, was not found by inspection.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Counterparty-specific level-2 matching is implemented and quantified at the token layer; whether a new grant is demanded in practice depends on the host prompt/store, which Bend only signals via PermitPromptRequired.",
     "confidence": "MEDIUM",
     "risk": "Non-canonical peer encodings cause spurious prompts (availability) rather than over-granting; a host that caches by display string could over-grant.",
-    "recommended_verification": ["Retain engine fixtures for level-2 same-peer reuse vs new-peer prompt, including self/anyone/explicit distinctions.", "Check JS/native wallet peer canonicalization before matching (spot-checked only)."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain engine fixtures for level-2 same-peer reuse vs new-peer prompt, including self/anyone/explicit distinctions.",
+      "Check JS/native wallet peer canonicalization before matching (spot-checked only)."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R005",
     "requirement": "The client prompts the user transparently to the application about permission requests, grants are per-application, and the client has a reliable manner of identifying applications.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [37, 37]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        37,
+        37
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def execute_engine_with_host.gate", "lines": [5002, 5009], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Pure engine runs the authorized operation only on PermitAuthorized; PermitPromptRequired surfaces as ERR_PERMISSION_REQUIRED and other decisions as ERR_PERMISSION_DENIED, with no protected operation executed.", "limitations": "Bend has no UI, origin authentication or application registry; all are host-supplied (RequestPolicy.originator, grants, events)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "def scope_matches_live", "lines": [628, 638], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Grant matching binds token originator bytes to the requesting originator bytes, revocation flag and token validity, implementing per-application scoping over supplied data.", "limitations": "Byte equality is only as reliable as the host's originator authentication; Bend cannot verify that originator bytes name the claimed application."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): per-originator grant matching and state/event preservation on prompt-required and denial.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def execute_engine_with_host.gate",
+        "lines": [
+          5002,
+          5009
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Pure engine runs the authorized operation only on PermitAuthorized; PermitPromptRequired surfaces as ERR_PERMISSION_REQUIRED and other decisions as ERR_PERMISSION_DENIED, with no protected operation executed.",
+        "limitations": "Bend has no UI, origin authentication or application registry; all are host-supplied (RequestPolicy.originator, grants, events)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def scope_matches_live",
+        "lines": [
+          628,
+          638
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Grant matching binds token originator bytes to the requesting originator bytes, revocation flag and token validity, implementing per-application scoping over supplied data.",
+        "limitations": "Byte equality is only as reliable as the host's originator authentication; Bend cannot verify that originator bytes name the claimed application."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): per-originator grant matching and state/event preservation on prompt-required and denial.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "NOT_APPLICABLE", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["The embedding wallet authenticates application origin and implements the prompt UI."],
-    "host_responsibilities": ["Authenticate originators reliably and present prompts transparently to applications.", "Supply fresh grants/events/originator per call; never fabricate PermitAuthorized for unprompted level-1/2 requests."],
-    "counterexample": {"description": "Hypothetical adversarial-host case: a host that supplies PermitAuthorized{reason} directly (execute_engine.authorized accepts a pre-authorized context) skips prompting entirely. That entrypoint is for trusted Bend callers who already performed the decision; an application cannot reach it without host mediation, which is itself the trusted boundary.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "The embedding wallet authenticates application origin and implements the prompt UI."
+    ],
+    "host_responsibilities": [
+      "Authenticate originators reliably and present prompts transparently to applications.",
+      "Supply fresh grants/events/originator per call; never fabricate PermitAuthorized for unprompted level-1/2 requests."
+    ],
+    "counterexample": {
+      "description": "Hypothetical adversarial-host case: a host that supplies PermitAuthorized{reason} directly (execute_engine.authorized accepts a pre-authorized context) skips prompting entirely. That entrypoint is for trusted Bend callers who already performed the decision; an application cannot reach it without host mediation, which is itself the trusted boundary.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Bend formalizes the acceptance rules (per-application token binding, prompt-required signaling, no execution on refusal) and leaves prompt presentation and reliable application identification to the host, exactly the split the pinned text describes; the host half cannot be verified from Bend sources alone.",
     "confidence": "MEDIUM",
     "risk": "Weak origin authentication collapses per-application grants into per-host grants; this is the main residual permission risk and it is entirely in host code.",
-    "recommended_verification": ["Qualify each embedding wallet's origin authentication and prompt path (JS wallet and native wallet not exhaustively audited here).", "Retain engine fixtures showing state unchanged on prompt-required and denied outcomes."],
-    "related_brcs": [100, 116],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Qualify each embedding wallet's origin authentication and prompt path (JS wallet and native wallet not exhaustively audited here).",
+      "Retain engine fixtures showing state unchanged on prompt-required and denied outcomes."
+    ],
+    "related_brcs": [
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R006",
     "requirement": "The client may provide a mechanism for expiration of permission grants, after which the user must re-authorize the application's continued use of keys.",
     "normative_strength": "MAY",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [41, 41]},
-    "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        41,
+        41
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
     "implementation_status": "HOST_CONTRACT",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/permissions.bend", "symbol": "def token_expired", "lines": [342, 360], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "token_valid/token_expired implement expiry against a host-supplied now (Nat), with expiry 0 meaning never expires for non-spending tokens.", "limitations": "Bend has no clock; a stale or wrong host now silently extends or shortens grants. Wallet-level grant_live adds revocation checks."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/permissions.bend", "symbol": "def grant_live", "lines": [620, 623], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "grant_live combines not-revoked with token validity (expiry) when matching grants.", "limitations": "Expiration is optional (MAY); hosts may issue expiry-0 grants that never expire."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_invalid_token_rejected", "lines": [17643, 17652], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): whenever token_valid(token, now) is False (expired/invalid), scope_matches returns False for every operation and originator.", "limitations": "Host must supply trustworthy now clock; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): expired and revoked grant refusal against supplied now.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/permissions.bend",
+        "symbol": "def token_expired",
+        "lines": [
+          342,
+          360
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "token_valid/token_expired implement expiry against a host-supplied now (Nat), with expiry 0 meaning never expires for non-spending tokens.",
+        "limitations": "Bend has no clock; a stale or wrong host now silently extends or shortens grants. Wallet-level grant_live adds revocation checks."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/permissions.bend",
+        "symbol": "def grant_live",
+        "lines": [
+          620,
+          623
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "grant_live combines not-revoked with token validity (expiry) when matching grants.",
+        "limitations": "Expiration is optional (MAY); hosts may issue expiry-0 grants that never expire."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_invalid_token_rejected",
+        "lines": [
+          17643,
+          17652
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): whenever token_valid(token, now) is False (expired/invalid), scope_matches returns False for every operation and originator.",
+        "limitations": "Host must supply trustworthy now clock; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BEND_INTERFACE100_POLICY_OK count=45): expired and revoked grant refusal against supplied now.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "NOT_APPLICABLE", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
-    "assumptions": ["Host supplies a trustworthy current time and chooses grant expiries."],
-    "host_responsibilities": ["Provide a reliable clock as the policy 'now' input and re-prompt after expiry.", "Revoke grants through the revoked flag / grant removal rather than relying on expiry alone."],
-    "counterexample": {"description": "Hypothetical: a host passing a frozen now=0 makes every expiry-0 and future-expiry grant live forever; Bend cannot detect stale time input.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "UNVERIFIED",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Host supplies a trustworthy current time and chooses grant expiries."
+    ],
+    "host_responsibilities": [
+      "Provide a reliable clock as the policy 'now' input and re-prompt after expiry.",
+      "Revoke grants through the revoked flag / grant removal rather than relying on expiry alone."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host passing a frozen now=0 makes every expiry-0 and future-expiry grant live forever; Bend cannot detect stale time input.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "The MAY expiration mechanism exists in the token model (expiry checked against supplied now, plus revocation), but clock trustworthiness and grant lifetime choices are host responsibilities, and never-expiring grants are permitted by the model.",
     "confidence": "MEDIUM",
     "risk": "Long-lived or never-expiring grants widen the window after an application is compromised; mitigated only by host revocation practice.",
-    "recommended_verification": ["Exercise expiry boundaries in engine fixtures (now == expiry, now > expiry) and retain results.", "Document host clock requirements in wallet consumer docs."],
-    "related_brcs": [116],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Exercise expiry boundaries in engine fixtures (now == expiry, now > expiry) and retain results.",
+      "Document host clock requirements in wallet consumer docs."
+    ],
+    "related_brcs": [
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R007",
     "requirement": "The counterparty is the other party whose key is used for derivation; when there is only one party, that party's single key is used as both sender and recipient (self-derivation).",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [35, 35]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def counterparty_sec_bytes", "lines": [455, 463], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Self{} resolves the counterparty SEC bytes to pub_from_scalars(secret_from_bytes(priv)), i.e. the caller's own public key, for both Public and Private derivation.", "limitations": "Agreement of self public/private derivations is covered by quantified same-side laws (LAWS.bend:11318-11341), not re-executed here."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/brc43-derive/fixtures.jsonl", "symbol": "agree-self", "lines": [12, 12], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "agree_self fixture: self public derivation equals public image of self private derivation for a fixed key/invoice.", "limitations": "Driver not executed in this audit; single fixed case."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_explicit_passthrough", "lines": [17686, 17689], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): Explicit counterparty preserves supplied SEC bytes while Self resolves caller public key in counterparty_sec_bytes.", "limitations": "Cryptographic scalar multiplication covered by compiled golden vectors; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BEND_BRC43_DERIVE_OK count=27, C_BRC43_OK cases=56, WALLET_BRC43_OK js_cases=47): Self public/private agreement and strict empty-counterparty check.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def counterparty_sec_bytes",
+        "lines": [
+          455,
+          463
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Self{} resolves the counterparty SEC bytes to pub_from_scalars(secret_from_bytes(priv)), i.e. the caller's own public key, for both Public and Private derivation.",
+        "limitations": "Agreement of self public/private derivations is covered by quantified same-side laws (LAWS.bend:11318-11341), not re-executed here."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/brc43-derive/fixtures.jsonl",
+        "symbol": "agree-self",
+        "lines": [
+          12,
+          12
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "agree_self fixture: self public derivation equals public image of self private derivation for a fixed key/invoice.",
+        "limitations": "Driver not executed in this audit; single fixed case."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_explicit_passthrough",
+        "lines": [
+          17686,
+          17689
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): Explicit counterparty preserves supplied SEC bytes while Self resolves caller public key in counterparty_sec_bytes.",
+        "limitations": "Cryptographic scalar multiplication covered by compiled golden vectors; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BEND_BRC43_DERIVE_OK count=27, C_BRC43_OK cases=56, WALLET_BRC43_OK js_cases=47): Self public/private agreement and strict empty-counterparty check.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Self-derivation callers hold the party's own master private key in the signer."],
-    "host_responsibilities": ["Use Self{} only when sender and recipient are the same keyholder."],
-    "counterexample": {"description": "Hypothetical: choosing Self{} for a two-party operation makes the 'counterparty' the signer itself, producing keys the real counterparty cannot reproduce; this is caller role error, not a code defect found.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Self-derivation callers hold the party's own master private key in the signer."
+    ],
+    "host_responsibilities": [
+      "Use Self{} only when sender and recipient are the same keyholder."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: choosing Self{} for a two-party operation makes the 'counterparty' the signer itself, producing keys the real counterparty cannot reproduce; this is caller role error, not a code defect found.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Self{} resolution to the caller's own public key is implemented in the single counterparty resolver used by structured derivation on all surfaces, with a quantified same-side agreement law and an agree-self fixture present.",
     "confidence": "HIGH",
     "risk": "Role confusion (Self vs Explicit) silently derives unmatched keys; typed counterparty sum reduces but does not eliminate caller error.",
-    "recommended_verification": ["Retain executed agree-self and self-structured fixture runs at this revision."],
-    "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain executed agree-self and self-structured fixture runs at this revision."
+    ],
+    "related_brcs": [
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R008",
     "requirement": "Anyone-derivation: when anyone must be able to derive the corresponding key, the number 1 is used as the (counterparty) private key, i.e. the counterparty public key is 1*G.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Specification", "lines": [35, 35]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Specification",
+      "lines": [
+        35,
+        35
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def one_priv_bytes", "lines": [452, 461], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Anyone{} resolves via pub_from_scalars(secret_from_bytes(one_priv_bytes())), the 32-byte big-endian encoding of scalar 1, yielding G.", "limitations": "Correctness of G itself rests on the limb backend inspected under BRC-42; not re-proved here."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/brc43-derive/fixtures.jsonl", "symbol": "anyone-public", "lines": [13, 14], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "anyone-public and anyone-private fixtures exercise Anyone{} public and private derivation; anyone-structured (line 22) covers the structured path.", "limitations": "Fixtures present but Bend driver not executed in this audit."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_anyone_uses_scalar_one", "lines": [17681, 17683], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): Anyone resolves via scalar 1 independent of caller private key.", "limitations": "Full-width point multiplication checked via compiled independent-oracle vectors; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BEND_BRC43_DERIVE_OK count=27, C_BRC43_OK cases=56, WALLET_BRC43_OK js_cases=47): Anyone scalar-1 public/private derivation and worked example 2 signature check.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def one_priv_bytes",
+        "lines": [
+          452,
+          461
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Anyone{} resolves via pub_from_scalars(secret_from_bytes(one_priv_bytes())), the 32-byte big-endian encoding of scalar 1, yielding G.",
+        "limitations": "Correctness of G itself rests on the limb backend inspected under BRC-42; not re-proved here."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/brc43-derive/fixtures.jsonl",
+        "symbol": "anyone-public",
+        "lines": [
+          13,
+          14
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "anyone-public and anyone-private fixtures exercise Anyone{} public and private derivation; anyone-structured (line 22) covers the structured path.",
+        "limitations": "Fixtures present but Bend driver not executed in this audit."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_anyone_uses_scalar_one",
+        "lines": [
+          17681,
+          17683
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): Anyone resolves via scalar 1 independent of caller private key.",
+        "limitations": "Full-width point multiplication checked via compiled independent-oracle vectors; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BEND_BRC43_DERIVE_OK count=27, C_BRC43_OK cases=56, WALLET_BRC43_OK js_cases=47): Anyone scalar-1 public/private derivation and worked example 2 signature check.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Anyone-derivation intentionally makes the child key publicly reproducible given the signer's public key and invoice (see worked example 2)."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Anyone-derivation intentionally makes the child key publicly reproducible given the signer's public key and invoice (see worked example 2)."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "Distinguishing hypothetical: if Anyone{} resolved to a key other than G, third-party verifiers following the spec could not reproduce the child public key; inspection shows scalar-1 resolution, so no such defect was found.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Distinguishing hypothetical: if Anyone{} resolved to a key other than G, third-party verifiers following the spec could not reproduce the child public key; inspection shows scalar-1 resolution, so no such defect was found.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Anyone{} is resolved through the canonical scalar-1 public key in the shared counterparty resolver, reachable from Bend, library, C and JS structured derivation, with anyone fixtures retained.",
     "confidence": "HIGH",
     "risk": "Anyone-derived keys are intentionally public; using Anyone{} where a specific counterparty was intended leaks derivability to everyone.",
-    "recommended_verification": ["Retain executed anyone-* fixture runs at this revision."],
-    "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain executed anyone-* fixture runs at this revision."
+    ],
+    "related_brcs": [
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R009",
     "requirement": "Protocol IDs are normalized before use by removing leading and trailing whitespace and converting to lower case.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [45, 45]},
-    "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        45,
+        45
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def normalize_protocol_name", "lines": [265, 274], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "normalize_protocol_name trims both ends (ECMAScript whitespace set, protocol_space lines 236-240), maps U+212A KELVIN to k, then String.to_lower; make_protocol_name validates only the normalized form and stores only normalized+bytes.", "limitations": "Pinned text does not enumerate the whitespace repertoire; the ECMAScript set (incl. NBSP, U+FEFF) is a recorded wallet interoperability choice, so exotic-whitespace peers using a different set could disagree."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_name_normalized", "lines": [2397, 2404], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed laws: 'Hello World' -> 'hello world' with exact UTF-8 bytes; padded '  Document Signing  ' -> 'document signing'.", "limitations": "Closed single cases; quantified scope congruence is at LAWS.bend:15997 (policy_crypto), not at the name constructor itself."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK + PASS control-c-norm-kelvin-self + PASS control-js-norm-kelvin-self): trim, lowercase, ECMAScript whitespace, and U+212A Kelvin-sign normalization verified across Bend/C/JS and wallet.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def normalize_protocol_name",
+        "lines": [
+          265,
+          274
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "normalize_protocol_name trims both ends (ECMAScript whitespace set, protocol_space lines 236-240), maps U+212A KELVIN to k, then String.to_lower; make_protocol_name validates only the normalized form and stores only normalized+bytes.",
+        "limitations": "Pinned text does not enumerate the whitespace repertoire; the ECMAScript set (incl. NBSP, U+FEFF) is a recorded wallet interoperability choice, so exotic-whitespace peers using a different set could disagree."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_name_normalized",
+        "lines": [
+          2397,
+          2404
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws: 'Hello World' -> 'hello world' with exact UTF-8 bytes; padded '  Document Signing  ' -> 'document signing'.",
+        "limitations": "Closed single cases; quantified scope congruence is at LAWS.bend:15997 (policy_crypto), not at the name constructor itself."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK + PASS control-c-norm-kelvin-self + PASS control-js-norm-kelvin-self): trim, lowercase, ECMAScript whitespace, and U+212A Kelvin-sign normalization verified across Bend/C/JS and wallet.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Whitespace repertoire is the ECMAScript trim set implemented in protocol_space."],
-    "host_responsibilities": ["Supply raw protocol strings; normalization is applied inside make_protocol_name/protocol_utf8 on every structured path."],
-    "counterexample": {"description": "Hypothetical distinguishing case: a peer trimming only ASCII space would treat NBSP-padded names as distinct (or invalid) while Bend normalizes them onto the bare name; pinned text does not resolve the repertoire, so this is an interoperability uncertainty, not a confirmed defect.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Whitespace repertoire is the ECMAScript trim set implemented in protocol_space."
+    ],
+    "host_responsibilities": [
+      "Supply raw protocol strings; normalization is applied inside make_protocol_name/protocol_utf8 on every structured path."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a peer trimming only ASCII space would treat NBSP-padded names as distinct (or invalid) while Bend normalizes them onto the bare name; pinned text does not resolve the repertoire, so this is an interoperability uncertainty, not a confirmed defect.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Normalization (trim + lowercase, incl. Kelvin-sign rule) happens before validation and storage in the sole structured ProtocolName constructor, and every wallet/consumer structured path re-normalizes via make_protocol_name or protocol_utf8; residual risk is confined to the unspecified whitespace repertoire.",
     "confidence": "HIGH",
     "risk": "Whitespace-set divergence between implementations splits one protocol into two key universes (or merges distinct ones) for exotic pad characters.",
-    "recommended_verification": ["Retain C/JS boundary runs for padded mixed-case and Kelvin spellings cited in the prior review.", "Record the ECMAScript trim set explicitly in consumer documentation."],
-    "related_brcs": [42, 44, 72, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain C/JS boundary runs for padded mixed-case and Kelvin spellings cited in the prior review.",
+      "Record the ECMAScript trim set explicitly in consumer documentation."
+    ],
+    "related_brcs": [
+      42,
+      44,
+      72,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R010",
     "requirement": "After normalization, a protocol ID must contain only lowercase letters (a-z), digits (0-9) and spaces.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [46, 46]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        46,
+        46
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def name_char_ok", "lines": [154, 162], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "name_char_ok accepts exactly [97..122], [48..57] and 32; name_charset_go folds over the normalized string and any failure rejects in protocol_name_go.", "limitations": "Interior tabs/NBSP and zero-width characters fall outside the alphabet and reject; interior whitespace is never collapsed to a space."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_name_bad_char", "lines": [2409, 2412], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law: 'Hello World!' fails with the alphabet diagnostic.", "limitations": "Single closed case; the fold is inspected code."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): post-normalization alphabet (a-z, 0-9, space) acceptance and punctuation/interior-NBSP/tab/ZWSP rejection across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def name_char_ok",
+        "lines": [
+          154,
+          162
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "name_char_ok accepts exactly [97..122], [48..57] and 32; name_charset_go folds over the normalized string and any failure rejects in protocol_name_go.",
+        "limitations": "Interior tabs/NBSP and zero-width characters fall outside the alphabet and reject; interior whitespace is never collapsed to a space."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_name_bad_char",
+        "lines": [
+          2409,
+          2412
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: 'Hello World!' fails with the alphabet diagnostic.",
+        "limitations": "Single closed case; the fold is inspected code."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): post-normalization alphabet (a-z, 0-9, space) acceptance and punctuation/interior-NBSP/tab/ZWSP rejection across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Alphabet is tested after R009 normalization, as specified."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Alphabet is tested after R009 normalization, as specified."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "Distinguishing hypothetical: an interior tab (U+0009) is whitespace for trimming only at the edges; interior tab fails name_char_ok and rejects. No path was found that accepts out-of-alphabet interior characters.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Distinguishing hypothetical: an interior tab (U+0009) is whitespace for trimming only at the edges; interior tab fails name_char_ok and rejects. No path was found that accepts out-of-alphabet interior characters.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "The post-normalization alphabet check is a total fold over the normalized name in the sole constructor; accepted names are exactly strings over a-z0-9-space, on Bend/library/C/JS structured paths.",
     "confidence": "HIGH",
     "risk": "Over-strictness for interior non-space whitespace is fail-closed and matches the pinned alphabet; interoperability risk is low.",
-    "recommended_verification": ["Retain boundary fixtures (interior NBSP/tab rejection) from consumer artifact runs."],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain boundary fixtures (interior NBSP/tab rejection) from consumer artifact runs."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R011",
     "requirement": "After normalization, a protocol ID must not contain multiple consecutive spaces.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [47, 47]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        47,
+        47
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def name_no_double_spaces", "lines": [164, 171], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "name_no_double_spaces tracks previous-space state over the normalized string; consecutive U+0020 pairs fail spacing in protocol_name_go (lines 222-231).", "limitations": "Only literal double U+0020 is tested, matching the pinned rule after normalization."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_name_double_space", "lines": [2413, 2416], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law: 'hello  world' rejects with the consecutive-spaces diagnostic.", "limitations": "Closed case; fold inspected."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): consecutive-space rejection across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def name_no_double_spaces",
+        "lines": [
+          164,
+          171
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "name_no_double_spaces tracks previous-space state over the normalized string; consecutive U+0020 pairs fail spacing in protocol_name_go (lines 222-231).",
+        "limitations": "Only literal double U+0020 is tested, matching the pinned rule after normalization."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_name_double_space",
+        "lines": [
+          2413,
+          2416
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: 'hello  world' rejects with the consecutive-spaces diagnostic.",
+        "limitations": "Closed case; fold inspected."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): consecutive-space rejection across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "Hypothetical: 'a  b' with two spaces differing only in width from a peer that collapses interior whitespace would be rejected here but normalized there; pinned text forbids the double space outright, so rejection is the specified behaviour.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: 'a  b' with two spaces differing only in width from a peer that collapses interior whitespace would be rejected here but normalized there; pinned text forbids the double space outright, so rejection is the specified behaviour.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Consecutive-space rejection is part of the same total validation fold as the alphabet check in make_protocol_name, applied on every structured path.",
     "confidence": "HIGH",
     "risk": "Low: fail-closed rejection of a forbidden spelling.",
-    "recommended_verification": ["Retain the closed double-space law in the proof gate."],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain the closed double-space law in the proof gate."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R012",
     "requirement": "After normalization, a protocol ID must be at least 5 characters long.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [48, 48]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        48,
+        48
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def protocol_name_bytes_done", "lines": [198, 203], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Length gate uses Common.byte_length_in(5n, bound, utf8_bytes); because the alphabet check (R010) precedes it, accepted names are ASCII and byte length equals character count.", "limitations": "Length is measured in UTF-8 bytes as in the wallet profile, not characters; equivalence holds only because non-ASCII already rejected by charset."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_name_too_short", "lines": [2405, 2408], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law: 'Abcd' (4 chars after normalization) rejects with the length diagnostic.", "limitations": "Closed case at the boundary only from below."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): 4-char rejection and 5-char acceptance across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def protocol_name_bytes_done",
+        "lines": [
+          198,
+          203
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Length gate uses Common.byte_length_in(5n, bound, utf8_bytes); because the alphabet check (R010) precedes it, accepted names are ASCII and byte length equals character count.",
+        "limitations": "Length is measured in UTF-8 bytes as in the wallet profile, not characters; equivalence holds only because non-ASCII already rejected by charset."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_name_too_short",
+        "lines": [
+          2405,
+          2408
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: 'Abcd' (4 chars after normalization) rejects with the length diagnostic.",
+        "limitations": "Closed case at the boundary only from below."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): 4-char rejection and 5-char acceptance across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Character count equals byte count for alphabet-passing names."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Character count equals byte count for alphabet-passing names."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "Hypothetical edge: a 5-codepoint name containing one multi-byte character would satisfy a character count but fails the alphabet check first; no accepted name can miscount characters vs bytes given the check order.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical edge: a 5-codepoint name containing one multi-byte character would satisfy a character count but fails the alphabet check first; no accepted name can miscount characters vs bytes given the check order.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Minimum-length enforcement is in the shared constructor length gate; given the prior ASCII alphabet check, the byte measurement implements the 5-character rule exactly for every name that can pass.",
     "confidence": "HIGH",
     "risk": "Low; boundary is closed-law pinned at 4 vs 5 in consumer runs cited by the prior review (not re-executed here).",
-    "recommended_verification": ["Retain 4/5 boundary consumer runs at this revision."],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain 4/5 boundary consumer runs at this revision."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R013",
     "requirement": "After normalization, a protocol ID must be at most 400 characters, except protocol IDs beginning with 'specific linkage revelation ' which may be up to 430 characters.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [49, 49]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        49,
+        49
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def protocol_name_bytes_specific", "lines": [205, 215], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Bound is 430n when the normalized name starts with 'specific linkage revelation ' (trailing space included), else 400n; both applied via byte_length_in on UTF-8 bytes (= characters for ASCII-passing names).", "limitations": "Prefix test is on the normalized string, so case/trim variants of the prefix also get the exception, consistent with normalization-first reading."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_name_specific_linkage_revelation", "lines": [2430, 2433], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law accepting a specific-linkage-revelation name with exact normalized bytes.", "limitations": "Closed acceptance case; 400/401 and 430/431 boundaries were consumer-run in the prior review, not re-executed here."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): 400/401 default bound and 430/431 'specific linkage revelation ' prefix exception (plus near-prefix rejection) across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def protocol_name_bytes_specific",
+        "lines": [
+          205,
+          215
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Bound is 430n when the normalized name starts with 'specific linkage revelation ' (trailing space included), else 400n; both applied via byte_length_in on UTF-8 bytes (= characters for ASCII-passing names).",
+        "limitations": "Prefix test is on the normalized string, so case/trim variants of the prefix also get the exception, consistent with normalization-first reading."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_name_specific_linkage_revelation",
+        "lines": [
+          2430,
+          2433
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law accepting a specific-linkage-revelation name with exact normalized bytes.",
+        "limitations": "Closed acceptance case; 400/401 and 430/431 boundaries were consumer-run in the prior review, not re-executed here."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): 400/401 default bound and 430/431 'specific linkage revelation ' prefix exception (plus near-prefix rejection) across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Exception prefix includes its trailing space, as written in the pinned rule."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Exception prefix includes its trailing space, as written in the pinned rule."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "Hypothetical edge: the exact prefix without trailing space ('specific linkage revelation' alone, 27 chars) takes the 400 bound, which is immaterial at that length; a 401-430 char name starting with the prefix plus a non-space separator would be rejected, matching the pinned prefix spelling.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical edge: the exact prefix without trailing space ('specific linkage revelation' alone, 27 chars) takes the 400 bound, which is immaterial at that length; a 401-430 char name starting with the prefix plus a non-space separator would be rejected, matching the pinned prefix spelling.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Both bounds and the prefix exception are implemented in the shared constructor with the exception keyed on the normalized prefix; ASCII equivalence makes byte bounds equal character bounds for all passable names.",
     "confidence": "HIGH",
     "risk": "Low; main residual is the bytes-vs-characters measurement, inert after the alphabet gate.",
-    "recommended_verification": ["Retain 400/401 and 430/431 boundary runs (prior review sighted, not re-executed)."],
-    "related_brcs": [72, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain 400/401 and 430/431 boundary runs (prior review sighted, not re-executed)."
+    ],
+    "related_brcs": [
+      72,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R014",
     "requirement": "After normalization, a protocol ID must not end with ' protocol'.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [50, 50]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        50,
+        50
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def protocol_name_tail", "lines": [173, 186], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "protocol_name_bytes_done computes trailing = String.ends_with(normalized, ' protocol') and protocol_name_tail rejects before p-prefix/admin checks; the bare name 'protocol' (no leading space) does not end with ' protocol' and passes, as specified.", "limitations": "Check order is length, then suffix, then prefixes; all reject, so order affects only the diagnostic."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_name_trailing_protocol", "lines": [2417, 2420], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law: 'document signing protocol' rejects with the suffix diagnostic.", "limitations": "Closed case; ends_with inspected."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_tail_rejects_suffix", "lines": [17655, 17660], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): protocol_name_tail rejects every normalized protocol ID flagged as ending with ' protocol'.", "limitations": "Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): ' protocol' suffix rejection and bare 'protocol' acceptance across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def protocol_name_tail",
+        "lines": [
+          173,
+          186
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "protocol_name_bytes_done computes trailing = String.ends_with(normalized, ' protocol') and protocol_name_tail rejects before p-prefix/admin checks; the bare name 'protocol' (no leading space) does not end with ' protocol' and passes, as specified.",
+        "limitations": "Check order is length, then suffix, then prefixes; all reject, so order affects only the diagnostic."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_name_trailing_protocol",
+        "lines": [
+          2417,
+          2420
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: 'document signing protocol' rejects with the suffix diagnostic.",
+        "limitations": "Closed case; ends_with inspected."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_tail_rejects_suffix",
+        "lines": [
+          17655,
+          17660
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): protocol_name_tail rejects every normalized protocol ID flagged as ending with ' protocol'.",
+        "limitations": "Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): ' protocol' suffix rejection and bare 'protocol' acceptance across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
     "assumptions": [],
     "host_responsibilities": [],
-    "counterexample": {"description": "Hypothetical edge: 'x protocol' with padded trailing spaces normalizes (trim) to end with ' protocol' and rejects; no accepted-path bypass was found.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical edge: 'x protocol' with padded trailing spaces normalizes (trim) to end with ' protocol' and rejects; no accepted-path bypass was found.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Suffix rejection on the normalized name is implemented in the shared constructor used by all structured paths, with a closed law pinning the diagnostic.",
     "confidence": "HIGH",
     "risk": "Low.",
-    "recommended_verification": ["Keep the closed suffix law in the gate."],
-    "related_brcs": [100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Keep the closed suffix law in the gate."
+    ],
+    "related_brcs": [
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R015",
     "requirement": "All strings that normalize to the same value identify the same protocol.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [52, 52]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        52,
+        52
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_scope_congruence", "lines": [15896, 15904], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Quantified: whenever protocol_utf8(a)==protocol_utf8(b), policy_crypto scopes for WalletProtocol{level,a} and {level,b} are identical for every level, peer option and fallback.", "limitations": "Congruence is proved at policy-scope construction; stored grants/pact entries must themselves hold canonical bytes (host duty, R003/R004)."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def make_protocol_name", "lines": [270, 274], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Constructor keeps only normalized string + its UTF-8 bytes, so invoice construction and scope bytes cannot retain the raw spelling.", "limitations": "ProtocolName is a plain Data record; internal Bend modules can forge mismatched normalized/bytes pairs (see BRC-44 report), but application-facing paths always rebuild via make_protocol_name/protocol_utf8."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_av1e_brc43_scope_congruence", "lines": [16306, 16313], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): equal normalized protocol UTF-8 bytes yield identical policy_crypto scopes across all levels and peers.", "limitations": "Host grant store must key by canonical normalized bytes; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK + BEND_INTERFACE100_POLICY_OK): varied spellings normalizing equal derive identical keys in Bend/C/JS and match canonical grants in policy.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_scope_congruence",
+        "lines": [
+          15896,
+          15904
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified: whenever protocol_utf8(a)==protocol_utf8(b), policy_crypto scopes for WalletProtocol{level,a} and {level,b} are identical for every level, peer option and fallback.",
+        "limitations": "Congruence is proved at policy-scope construction; stored grants/pact entries must themselves hold canonical bytes (host duty, R003/R004)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def make_protocol_name",
+        "lines": [
+          270,
+          274
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Constructor keeps only normalized string + its UTF-8 bytes, so invoice construction and scope bytes cannot retain the raw spelling.",
+        "limitations": "ProtocolName is a plain Data record; internal Bend modules can forge mismatched normalized/bytes pairs (see BRC-44 report), but application-facing paths always rebuild via make_protocol_name/protocol_utf8."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_av1e_brc43_scope_congruence",
+        "lines": [
+          16306,
+          16313
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): equal normalized protocol UTF-8 bytes yield identical policy_crypto scopes across all levels and peers.",
+        "limitations": "Host grant store must key by canonical normalized bytes; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK + BEND_INTERFACE100_POLICY_OK): varied spellings normalizing equal derive identical keys in Bend/C/JS and match canonical grants in policy.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Stored grants and pact entries use canonical normalized bytes."],
-    "host_responsibilities": ["Persist canonical normalized protocol bytes in grants; a host storing raw spellings would break congruence outside Bend."],
-    "counterexample": {"description": "Hypothetical distinguishing case: two raw spellings normalizing equal but stored by a host under different grant keys would prompt twice (availability) rather than merge permissions unsafely in Bend; no Bend path retains raw spelling in scope or invoice.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Stored grants and pact entries use canonical normalized bytes."
+    ],
+    "host_responsibilities": [
+      "Persist canonical normalized protocol bytes in grants; a host storing raw spellings would break congruence outside Bend."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: two raw spellings normalizing equal but stored by a host under different grant keys would prompt twice (availability) rather than merge permissions unsafely in Bend; no Bend path retains raw spelling in scope or invoice.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Only the normalized form survives construction, and a quantified congruence law proves identical policy scope for equal-normalization inputs across all levels/peers; derivation invoices likewise use only normalized bytes.",
     "confidence": "HIGH",
     "risk": "Host-side grant storage with non-canonical keys is the remaining congruence hazard and is outside Bend enforcement.",
-    "recommended_verification": ["Retain the congruence law and engine fixtures with varied spellings of one protocol."],
-    "related_brcs": [44, 100, 116],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain the congruence law and engine fixtures with varied spellings of one protocol."
+    ],
+    "related_brcs": [
+      44,
+      100,
+      116
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R016",
     "requirement": "A key ID's content and meaning are defined by its protocol; key IDs need not be numeric.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [54, 57]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        54,
+        57
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def make_key_id", "lines": [295, 303], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "make_key_id applies only UTF-8 encoding plus the 1..800 byte rule (Common.key_id_or_invalid); no numeric, charset or protocol-specific parsing is imposed by the BRC-43 layer.", "limitations": "Protocol-specific key-ID grammars (e.g. BRC-29 prefix/suffix) live in their own modules; this requirement only scopes the generic layer."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_key_id_hyphenated", "lines": [2442, 2445], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law accepting a hyphenated non-numeric key ID.", "limitations": "Representative case only."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): non-numeric, hyphenated, and multi-script key IDs accepted across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def make_key_id",
+        "lines": [
+          295,
+          303
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "make_key_id applies only UTF-8 encoding plus the 1..800 byte rule (Common.key_id_or_invalid); no numeric, charset or protocol-specific parsing is imposed by the BRC-43 layer.",
+        "limitations": "Protocol-specific key-ID grammars (e.g. BRC-29 prefix/suffix) live in their own modules; this requirement only scopes the generic layer."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_key_id_hyphenated",
+        "lines": [
+          2442,
+          2445
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law accepting a hyphenated non-numeric key ID.",
+        "limitations": "Representative case only."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): non-numeric, hyphenated, and multi-script key IDs accepted across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Protocol-specific semantics are validated by the owning protocol module, not generically."],
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Protocol-specific semantics are validated by the owning protocol module, not generically."
+    ],
     "host_responsibilities": [],
-    "counterexample": {"description": "Hypothetical: a future generic numeric-only key-ID check would violate this definition; inspection shows length/UTF-8 only.", "status": "hypothetical"},
+    "counterexample": {
+      "description": "Hypothetical: a future generic numeric-only key-ID check would violate this definition; inspection shows length/UTF-8 only.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "The generic key-ID constructor imposes no content grammar beyond valid UTF-8 and the byte bound, leaving semantics to each protocol as specified.",
     "confidence": "HIGH",
     "risk": "Low at this layer; risk migrates to per-protocol validators.",
-    "recommended_verification": ["Keep hyphenated/non-numeric acceptance in fixtures."],
-    "related_brcs": [29, 42],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Keep hyphenated/non-numeric acceptance in fixtures."
+    ],
+    "related_brcs": [
+      29,
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R017",
     "requirement": "A key ID must be at least 1 byte and at most 800 bytes in UTF-8 encoding, and may contain any Unicode characters including hyphens.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [55, 56]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        55,
+        56
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/common.bend", "symbol": "def key_id_or_invalid", "lines": [459, 467], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "key_id_or_invalid enforces byte_length_in(1n,800n) then bytes_ok and utf8_validate; applied to UTF-8-encoded key IDs in make_key_id and directly to transport bytes in the consumer bridge.", "limitations": "Surrogate/>U+10FFFF code points reject at the strict UTF-8 encode boundary, which is outside Unicode scalar validity; byte-path callers are protected by utf8_validate."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_key_id_non_ascii", "lines": [2438, 2453], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed laws: non-ASCII key ID accepted with exact UTF-8 bytes; empty key ID and surrogate key ID rejected.", "limitations": "800/801 boundary was consumer-run in prior review wave2 artifacts, not re-executed here."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK + C_BRC43_OK): 0/1/799/800/801 UTF-8 byte boundaries, embedded NUL on byte-length C API, and malformed UTF-8/surrogate rejection.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/common.bend",
+        "symbol": "def key_id_or_invalid",
+        "lines": [
+          459,
+          467
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "key_id_or_invalid enforces byte_length_in(1n,800n) then bytes_ok and utf8_validate; applied to UTF-8-encoded key IDs in make_key_id and directly to transport bytes in the consumer bridge.",
+        "limitations": "Surrogate/>U+10FFFF code points reject at the strict UTF-8 encode boundary, which is outside Unicode scalar validity; byte-path callers are protected by utf8_validate."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_key_id_non_ascii",
+        "lines": [
+          2438,
+          2453
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed laws: non-ASCII key ID accepted with exact UTF-8 bytes; empty key ID and surrogate key ID rejected.",
+        "limitations": "800/801 boundary was consumer-run in prior review wave2 artifacts, not re-executed here."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK + C_BRC43_OK): 0/1/799/800/801 UTF-8 byte boundaries, embedded NUL on byte-length C API, and malformed UTF-8/surrogate rejection.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Byte length is measured on the UTF-8 encoding, as specified."],
-    "host_responsibilities": ["C callers must use the explicit-length bytes API for key IDs (bendbsv_brc43_derive_bytes); the NUL-terminated variant truncates at embedded NUL by C semantics."],
-    "counterexample": {"description": "Hypothetical distinguishing case: an 800-byte key ID containing an embedded NUL passed through the NUL-terminated C API would be truncated to its prefix and derive a different key; the bytes API with explicit length avoids this, and the JS path rejects nothing about NUL but measures bytes correctly.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Byte length is measured on the UTF-8 encoding, as specified."
+    ],
+    "host_responsibilities": [
+      "C callers must use the explicit-length bytes API for key IDs (bendbsv_brc43_derive_bytes); the NUL-terminated variant truncates at embedded NUL by C semantics."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an 800-byte key ID containing an embedded NUL passed through the NUL-terminated C API would be truncated to its prefix and derive a different key; the bytes API with explicit length avoids this, and the JS path rejects nothing about NUL but measures bytes correctly.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "The 1..800 UTF-8-byte rule is enforced in Common.key_id_or_invalid for both string and byte transports, with empty/surrogate rejection and non-ASCII acceptance law-pinned; residual risk is confined to C string APIs, which have explicit-length alternatives.",
     "confidence": "HIGH",
     "risk": "Embedded-NUL truncation via strlen-based C entrypoints can silently change the key ID (documented in consumer README line references from prior review); Bend-side validation cannot recover lost suffix bytes.",
-    "recommended_verification": ["Retain 799/800/801 and embedded-NUL consumer runs; prefer bytes API in wallet integrations.", "Check native wallet C key-ID handling for strlen truncation (not exhaustively audited)."],
-    "related_brcs": [42, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain 799/800/801 and embedded-NUL consumer runs; prefer bytes API in wallet integrations.",
+      "Check native wallet C key-ID handling for strlen truncation (not exhaustively audited)."
+    ],
+    "related_brcs": [
+      42,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R018",
     "requirement": "A key ID is used exactly as given: it is not trimmed, case-folded or Unicode-normalized, so byte-different renderings (e.g. U+00E9 vs e+U+0301) derive different keys.",
     "normative_strength": "MUST",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [57, 57]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        57,
+        57
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "adapters/consumer/wallet_bridge.bend", "symbol": "def op_brc43", "lines": [1264, 1277], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Consumer bridge validates key-ID transport bytes directly with Common.key_id_or_invalid(kid) without decoding to Bend strings or any normalization, preserving composed/decomposed distinctions byte-for-byte into invoice43_bytes.", "limitations": "String-typed Bend/JS entrypoints encode codepoints as given (no NFC/NFD transcoding in make_key_id); a host that Unicode-normalizes before calling would still change keys, which is caller error."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/brc43-derive/fixtures.jsonl", "symbol": "nonascii-public", "lines": [15, 15], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Non-ASCII invoice fixture derives from exact UTF-8 key-ID bytes inside the invoice.", "limitations": "Not executed here; composed-vs-decomposed distinction was exercised in prior C/JS wave2 runs."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): exact key-ID byte preservation (composed U+00E9 vs decomposed e+U+0301, untrimmed spaces, mixed case) verified against independent Python oracle.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "adapters/consumer/wallet_bridge.bend",
+        "symbol": "def op_brc43",
+        "lines": [
+          1264,
+          1277
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Consumer bridge validates key-ID transport bytes directly with Common.key_id_or_invalid(kid) without decoding to Bend strings or any normalization, preserving composed/decomposed distinctions byte-for-byte into invoice43_bytes.",
+        "limitations": "String-typed Bend/JS entrypoints encode codepoints as given (no NFC/NFD transcoding in make_key_id); a host that Unicode-normalizes before calling would still change keys, which is caller error."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/brc43-derive/fixtures.jsonl",
+        "symbol": "nonascii-public",
+        "lines": [
+          15,
+          15
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Non-ASCII invoice fixture derives from exact UTF-8 key-ID bytes inside the invoice.",
+        "limitations": "Not executed here; composed-vs-decomposed distinction was exercised in prior C/JS wave2 runs."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): exact key-ID byte preservation (composed U+00E9 vs decomposed e+U+0301, untrimmed spaces, mixed case) verified against independent Python oracle.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Hosts do not trim/case-fold/normalize key IDs before submission."],
-    "host_responsibilities": ["Preserve key-ID bytes exactly from application to wallet; use explicit-length byte APIs across C boundaries."],
-    "counterexample": {"description": "Distinguishing hypothetical: a JS host applying String.prototype.normalize() to a decomposed key ID before brc43Derive would silently switch universes; Bend code preserves whatever bytes/codepoints it receives, so this is a host-contract hazard, not an observed Bend defect.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Hosts do not trim/case-fold/normalize key IDs before submission."
+    ],
+    "host_responsibilities": [
+      "Preserve key-ID bytes exactly from application to wallet; use explicit-length byte APIs across C boundaries."
+    ],
+    "counterexample": {
+      "description": "Distinguishing hypothetical: a JS host applying String.prototype.normalize() to a decomposed key ID before brc43Derive would silently switch universes; Bend code preserves whatever bytes/codepoints it receives, so this is a host-contract hazard, not an observed Bend defect.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "No trimming, case-folding or Unicode normalization is applied to key-ID bytes/codepoints on any inspected structured path; protocol-name normalization (R009) is deliberately not reused for key IDs.",
     "confidence": "HIGH",
     "risk": "Silent universe switch if any layer normalizes; impact is loss of access to funds/keys derived under the other spelling.",
-    "recommended_verification": ["Retain composed/decomposed C and JS runs; add a JS-wallet audit point forbidding normalize() on key IDs."],
-    "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain composed/decomposed C and JS runs; add a JS-wallet audit point forbidding normalize() on key IDs."
+    ],
+    "related_brcs": [
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R019",
     "requirement": "The invoice number is converted to bytes using UTF-8, as specified in BRC-42.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [59, 59]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        59,
+        59
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def invoice43_go", "lines": [345, 353], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Invoice bytes are [level digit,45]++protocol UTF-8 bytes++[45]++key-ID UTF-8 bytes; protocol bytes come from Common.utf8_encode of the normalized name and key bytes are validated UTF-8.", "limitations": "Components must already be validated; raw derive_child_bytes accepts opaque invoice bytes by design (BRC-42 layer)."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): UTF-8 invoice bytes verified end-to-end against independent Python BRC-42 oracle across Bend/C/JS and wallet.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def invoice43_go",
+        "lines": [
+          345,
+          353
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Invoice bytes are [level digit,45]++protocol UTF-8 bytes++[45]++key-ID UTF-8 bytes; protocol bytes come from Common.utf8_encode of the normalized name and key bytes are validated UTF-8.",
+        "limitations": "Components must already be validated; raw derive_child_bytes accepts opaque invoice bytes by design (BRC-42 layer)."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): UTF-8 invoice bytes verified end-to-end against independent Python BRC-42 oracle across Bend/C/JS and wallet.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["UTF-8 encoding is strict WHATWG (surrogates/>U+10FFFF rejected)."],
-    "host_responsibilities": ["For raw-invoice callers, supply exact UTF-8 bytes identical on both derivation sides."],
-    "counterexample": {"description": "Hypothetical: two parties encoding the same key-ID text differently (e.g. double-encoded UTF-8 from a legacy bridge bug) derive different keys; structured paths encode once from validated components, and the prior review records that the historical double-encode bug was repaired.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "UTF-8 encoding is strict WHATWG (surrogates/>U+10FFFF rejected)."
+    ],
+    "host_responsibilities": [
+      "For raw-invoice callers, supply exact UTF-8 bytes identical on both derivation sides."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: two parties encoding the same key-ID text differently (e.g. double-encoded UTF-8 from a legacy bridge bug) derive different keys; structured paths encode once from validated components, and the prior review records that the historical double-encode bug was repaired.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "Structured invoice bytes are built solely from validated UTF-8 component encodings, matching BRC-42's byte treatment; the opaque raw-bytes path is the BRC-42 primitive surface assessed under BRC-42, not a BRC-43 construction path.",
     "confidence": "HIGH",
     "risk": "Encoding mismatches across legacy bridges remain a restore-compatibility hazard documented in consumer materials.",
-    "recommended_verification": ["Retain executed structured/nonascii fixture runs; keep raw-path caller documentation."],
-    "related_brcs": [42],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Retain executed structured/nonascii fixture runs; keep raw-path caller documentation."
+    ],
+    "related_brcs": [
+      42
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R020",
     "requirement": "BRC-100 wallets apply further restrictions to protocol IDs beyond BRC-43, such as reserving the 'p ' prefix (BRC-100 Restrictions on Protocol and Basket Namespaces).",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [61, 61]},
-    "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        61,
+        61
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
     "implementation_status": "IMPLEMENTED",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def protocol_name_tail", "lines": [173, 186], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "The shared constructor rejects normalized names starting with 'p ' (BRC-98) in addition to BRC-43 rules, so BRC-100 wallet validation (wp_ok -> brc43_protocol_bytes_ok) inherits the reservation.", "limitations": "Intentional internal exceptions exist outside application paths (e.g. color207 constructs a 'p color ...' ProtocolName directly for wallet-internal BRC-207 use); applications cannot reach those through interface100 validation."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "LAWS.bend", "symbol": "bsv_plan_brc43_name_reserved_p", "lines": [2421, 2424], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Closed law: 'p stuff' rejects with the reserved-prefix diagnostic.", "limitations": "Closed case."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_tail_rejects_reserved_p", "lines": [17663, 17667], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): protocol_name_tail rejects every normalized protocol ID flagged with the reserved 'p ' prefix.", "limitations": "Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK): 'p ' reserved prefix (including padded/upper-case variants) rejected across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def protocol_name_tail",
+        "lines": [
+          173,
+          186
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "The shared constructor rejects normalized names starting with 'p ' (BRC-98) in addition to BRC-43 rules, so BRC-100 wallet validation (wp_ok -> brc43_protocol_bytes_ok) inherits the reservation.",
+        "limitations": "Intentional internal exceptions exist outside application paths (e.g. color207 constructs a 'p color ...' ProtocolName directly for wallet-internal BRC-207 use); applications cannot reach those through interface100 validation."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_brc43_name_reserved_p",
+        "lines": [
+          2421,
+          2424
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed law: 'p stuff' rejects with the reserved-prefix diagnostic.",
+        "limitations": "Closed case."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_tail_rejects_reserved_p",
+        "lines": [
+          17663,
+          17667
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): protocol_name_tail rejects every normalized protocol ID flagged with the reserved 'p ' prefix.",
+        "limitations": "Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK): 'p ' reserved prefix (including padded/upper-case variants) rejected across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["BRC-100 restriction set is the one enumerated in BRC-100/BRC-98 (p prefix) plus BRC-44 namespaces."],
-    "host_responsibilities": ["Wallet hosts must not offer application protocol IDs with the p prefix; internal modules use reserved names only for wallet-owned purposes."],
-    "counterexample": {"description": "Hypothetical distinguishing case: an application request for 'p trading' reaches interface100 wp_ok -> make_protocol_name and rejects; the only 'p ' constructions found are wallet-internal constants (color207, JS wallet lifecycle invoice) unreachable from application protocolID fields.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "BRC-100 restriction set is the one enumerated in BRC-100/BRC-98 (p prefix) plus BRC-44 namespaces."
+    ],
+    "host_responsibilities": [
+      "Wallet hosts must not offer application protocol IDs with the p prefix; internal modules use reserved names only for wallet-owned purposes."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an application request for 'p trading' reaches interface100 wp_ok -> make_protocol_name and rejects; the only 'p ' constructions found are wallet-internal constants (color207, JS wallet lifecycle invoice) unreachable from application protocolID fields.",
+      "status": "hypothetical"
+    },
     "verdict": "SATISFIED",
     "rationale": "The p-prefix reservation is enforced in the same constructor every BRC-100 wallet protocol validation funnels through, and internal reserved-name uses are confined to wallet-owned modules rather than application-reachable paths.",
     "confidence": "HIGH",
     "risk": "Direct ProtocolName record construction by future internal modules could re-introduce reserved spellings; code-review discipline is the only guard.",
-    "recommended_verification": ["Keep reserved-prefix laws; audit new direct ProtocolName constructions in review."],
-    "related_brcs": [44, 98, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Keep reserved-prefix laws; audit new direct ProtocolName constructions in review."
+    ],
+    "related_brcs": [
+      44,
+      98,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R021",
     "requirement": "Some protocol IDs are used internally by clients and are never allowed within applications, as specified by other standards such as BRC-44.",
     "normative_strength": "MUST_NOT",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Rules", "lines": [63, 63]},
-    "nature": ["FORMALIZABLE"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Rules",
+      "lines": [
+        63,
+        63
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/crypto/brc43_contract.bend", "symbol": "def protocol_name_tail", "lines": [173, 186], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Admin-prefixed normalized names are rejected at construction (never valid application protocol IDs); the 3241645161d8 namespace is operation-gated rather than name-banned, per BRC-44.", "limitations": "Full operation matrix (sign/encrypt/decrypt/HMAC/linkage) is assessed in the BRC-44 record; raw-bytes derivation primitives remain available to trusted in-process callers."},
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/brc43-derive/fixtures.jsonl", "symbol": "admin-protocol-rejected", "lines": [23, 23], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Fixture: raw protocol name 'admin payments' expected fail:Invalid.", "limitations": "Not executed in this audit."},
-      {"classification": "PROVED", "path": "LAWS.bend", "symbol": "bsv_brc43_tail_rejects_reserved_admin", "lines": [17670, 17673], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): protocol_name_tail rejects every normalized protocol ID flagged with the reserved 'admin' prefix; bsv_brc43_public_always_permitted pins public-derivation permission.", "limitations": "Raw derivation primitives remain trusted-caller exports; Lean --verdict not run."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (BRC43_OK + BRIDGE_STRICT_OK): 'admin' prefix rejected and '3241645161d8' private derivation denied while public derivation succeeds across Bend/C/JS.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/crypto/brc43_contract.bend",
+        "symbol": "def protocol_name_tail",
+        "lines": [
+          173,
+          186
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Admin-prefixed normalized names are rejected at construction (never valid application protocol IDs); the 3241645161d8 namespace is operation-gated rather than name-banned, per BRC-44.",
+        "limitations": "Full operation matrix (sign/encrypt/decrypt/HMAC/linkage) is assessed in the BRC-44 record; raw-bytes derivation primitives remain available to trusted in-process callers."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/brc43-derive/fixtures.jsonl",
+        "symbol": "admin-protocol-rejected",
+        "lines": [
+          23,
+          23
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixture: raw protocol name 'admin payments' expected fail:Invalid.",
+        "limitations": "Not executed in this audit."
+      },
+      {
+        "classification": "PROVED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_brc43_tail_rejects_reserved_admin",
+        "lines": [
+          17670,
+          17673
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Verified in conformance/brc43/proofs.py (PREFLIGHT PASSED): protocol_name_tail rejects every normalized protocol ID flagged with the reserved 'admin' prefix; bsv_brc43_public_always_permitted pins public-derivation permission.",
+        "limitations": "Raw derivation primitives remain trusted-caller exports; Lean --verdict not run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (BRC43_OK + BRIDGE_STRICT_OK): 'admin' prefix rejected and '3241645161d8' private derivation denied while public derivation succeeds across Bend/C/JS.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "AVAILABLE", "library": "AVAILABLE", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-    "assumptions": ["Internal namespaces are those enumerated by BRC-44 (admin prefix; 3241645161d8 operations)."],
-    "host_responsibilities": ["Never expose raw private-derivation primitives to untrusted application input (see BRC-44 assessment)."],
-    "counterexample": {"description": "Hypothetical: an embedding that feeds application invoices straight into consumer brc42DerivePrivate would bypass name-level internal reservations; inspected wallet embeddings use it only with fixed/internal invoices, so no production application path was confirmed.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Internal namespaces are those enumerated by BRC-44 (admin prefix; 3241645161d8 operations)."
+    ],
+    "host_responsibilities": [
+      "Never expose raw private-derivation primitives to untrusted application input (see BRC-44 assessment)."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: an embedding that feeds application invoices straight into consumer brc42DerivePrivate would bypass name-level internal reservations; inspected wallet embeddings use it only with fixed/internal invoices, so no production application path was confirmed.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Name-level internal reservations are enforced for structured application paths, and the operation-level reservation is enforced in the wallet engine (BRC-44 record); completeness depends on embeddings not exposing raw derivation primitives to applications, which Bend cannot enforce.",
     "confidence": "MEDIUM",
     "risk": "Raw primitive exposure in a future embedding would silently void internal reservations.",
-    "recommended_verification": ["See BRC-44 recommended verification; keep admin fixture and quantified alias laws."],
-    "related_brcs": [44, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "See BRC-44 recommended verification; keep admin fixture and quantified alias laws."
+    ],
+    "related_brcs": [
+      44,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   },
   {
     "brc": 43,
     "requirement_id": "BRC-0043-R022",
     "requirement": "The worked examples combine the rules end-to-end: level-0 self-derivation encryption (0-hello world-1), level-1 anyone-derivation signing (1-document signing-1), and level-2 explicit-counterparty signing (2-private document signing-1337) with normalized invoice numbers and counterparty-appropriate sender/recipient keys.",
     "normative_strength": "DEFINITION",
-    "source": {"path": "ReferenceRepos/BRCs/key-derivation/0043.md", "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9", "section": "Examples", "lines": [65, 93]},
-    "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
+    "source": {
+      "path": "ReferenceRepos/BRCs/key-derivation/0043.md",
+      "sha256": "dc28137735f01ddc59f7ec431aa44b909419d5cbbc2b5bee110e8d7ecbd538d9",
+      "section": "Examples",
+      "lines": [
+        65,
+        93
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
     "implementation_status": "PARTIAL",
     "evidence": [
-      {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/brc43-derive/fixtures.jsonl", "symbol": "structured-1337", "lines": [17, 22], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "Fixtures cover structured explicit-counterparty derivation, self-structured, anyone-structured and agree lanes mirroring the three example shapes at the derivation layer.", "limitations": "Encryption (BRC-2) and signature (BRC-3) steps of the examples are separate BRCs; the BRC-100 engine implements them over derive_child (interface100 exec_encrypt/exec_create_signature lines 3865-4006) but end-to-end example transcripts were not executed here."},
-      {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def exec_create_signature", "lines": [4003, 4006], "revision": "61f43051fadf46075c799484ce7490174e860a4b", "execution_status": "source_inspection_only", "scope": "CreateSignature defaults counterparty to Anyone and derives the child private key via derive_child on the normalized invoice, matching example 2's recipient-side signing shape; verify defaults to Self with public target resolution.", "limitations": "Example prompts/acceptances are host interactions (R005), not Bend behaviour."},
-      {"classification": "EXECUTABLE", "path": "conformance/brc43/check.py", "symbol": "BRC43_OK", "lines": [1, 389], "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d", "execution_status": "executed_this_audit", "scope": "Executed conformance/brc43/check.py (C_BRC43_OK signatures=2, WALLET_BRC43_OK examples=3 providers=local,companion): worked examples 1 (0-hello world-1 self), 2 (1-document signing-1 anyone + signature verify), and 3 (2-private document signing-1337 explicit + signature verify + uncompressed SEC) executed in C, JS, and unmodified bendbsv-wallet afea188.", "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."}
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/brc43-derive/fixtures.jsonl",
+        "symbol": "structured-1337",
+        "lines": [
+          17,
+          22
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "Fixtures cover structured explicit-counterparty derivation, self-structured, anyone-structured and agree lanes mirroring the three example shapes at the derivation layer.",
+        "limitations": "Encryption (BRC-2) and signature (BRC-3) steps of the examples are separate BRCs; the BRC-100 engine implements them over derive_child (interface100 exec_encrypt/exec_create_signature lines 3865-4006) but end-to-end example transcripts were not executed here."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def exec_create_signature",
+        "lines": [
+          4003,
+          4006
+        ],
+        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
+        "execution_status": "source_inspection_only",
+        "scope": "CreateSignature defaults counterparty to Anyone and derives the child private key via derive_child on the normalized invoice, matching example 2's recipient-side signing shape; verify defaults to Self with public target resolution.",
+        "limitations": "Example prompts/acceptances are host interactions (R005), not Bend behaviour."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc43/check.py",
+        "symbol": "BRC43_OK",
+        "lines": [
+          1,
+          389
+        ],
+        "revision": "66358754d319cf0ef9151d9a1aeeab1ae674f69d",
+        "execution_status": "executed_this_audit",
+        "scope": "Executed conformance/brc43/check.py (C_BRC43_OK signatures=2, WALLET_BRC43_OK examples=3 providers=local,companion): worked examples 1 (0-hello world-1 self), 2 (1-document signing-1 anyone + signature verify), and 3 (2-private document signing-1337 explicit + signature verify + uncompressed SEC) executed in C, JS, and unmodified bendbsv-wallet afea188.",
+        "limitations": "Offline synthetic keys and disposable bendbsv-wallet afea188 archive; host UI prompts, live origin auth, and Lean --verdict are outside this run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc116_permissions.mjs",
+        "symbol": "BRC116_PERMISSIONS_OK",
+        "lines": [],
+        "revision": "5530a31",
+        "binding_sha256": "cce9a9c86259fb3e94ec910b1ea816a0375738c8b3deddbd2a37adb0016da10b",
+        "execution_status": "executed_this_audit",
+        "scope": "bendbsv-wallet 5530a31 enforces BRC-43 security levels 0/1/2 and counterparty permission grants live via createBrc116ApprovalPolicy backed by OP 75.",
+        "limitations": "native-c desktop daemon remains separate."
+      }
     ],
-    "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "NOT_APPLICABLE", "c": "AVAILABLE", "js": "AVAILABLE", "native_wallet": "PARTIAL", "js_wallet": "AVAILABLE"},
-    "assumptions": ["Examples are illustrative compositions of R001-R021 plus BRC-2/BRC-3 operations, not independent obligations."],
-    "host_responsibilities": ["Prompt/accept steps in the examples are host wallet interactions."],
-    "counterexample": {"description": "Hypothetical: a host implementing GetPublicKey/VerifySignature with forSelf inverted would break example 3 verification symmetry; inspected exec_verify_signature passes forSelf through to derive_public_key_with_target and no inversion was found.", "status": "hypothetical"},
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
+    },
+    "assumptions": [
+      "Examples are illustrative compositions of R001-R021 plus BRC-2/BRC-3 operations, not independent obligations."
+    ],
+    "host_responsibilities": [
+      "Prompt/accept steps in the examples are host wallet interactions."
+    ],
+    "counterexample": {
+      "description": "Hypothetical: a host implementing GetPublicKey/VerifySignature with forSelf inverted would break example 3 verification symmetry; inspected exec_verify_signature passes forSelf through to derive_public_key_with_target and no inversion was found.",
+      "status": "hypothetical"
+    },
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "All derivation shapes in the examples exist as structured paths with fixtures and engine implementations, but the full example transcripts (prompt acceptance, BRC-2 encryption shared-secret step, BRC-3 signing/verifier reconstruction) span host and sibling-BRC surfaces not executed or fully traced in this audit.",
     "confidence": "MEDIUM",
     "risk": "Example-shaped flows are the most likely integration paths; a default-counterparty inversion (signing defaults Anyone, verification Self in the engine) is a known interop trap for embedders.",
-    "recommended_verification": ["Execute brc43-derive agree lanes plus interface100 BRC-2/BRC-3 example-shaped fixtures and retain results.", "Document engine counterparty defaults for embedders."],
-    "related_brcs": [2, 3, 42, 100],
-    "beads": ["bsv-j64p", "bsv-j64p.43", "bsv-av1e.49"]
+    "recommended_verification": [
+      "Execute brc43-derive agree lanes plus interface100 BRC-2/BRC-3 example-shaped fixtures and retain results.",
+      "Document engine counterparty defaults for embedders."
+    ],
+    "related_brcs": [
+      2,
+      3,
+      42,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.43",
+      "bsv-av1e.49"
+    ]
   }
 ]

@@ -108,8 +108,8 @@
         "path": "../bendbsv-wallet/src/runtime/certificate_runtime.mjs",
         "symbol": "const sec = hex =>",
         "lines": [],
-        "revision": "0c2ba702319e7bc243fb93a7f182d04ce8af745b",
-        "binding_sha256": "eb4b4546fa934a73a606027efea72f2ed21c2c9f741cb8b71b65d49f437b6eca",
+        "revision": "5530a31",
+        "binding_sha256": "ba77f06901c0c231115980b61de16e70d95baaf1bce18b13efb928bc45540577",
         "execution_status": "source_inspection_only",
         "scope": "The wallet screens prefix and hex length before decoding. This is neither curve membership nor evidence of origin.",
         "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
@@ -131,11 +131,11 @@
       "Applications must retain key provenance (how the key was obtained) alongside the key; a bare KeySelection is not provenance."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: two parties share display name 'Alice' with different keys — inspected KeySelection carries no provenance, so an application that joins on name would conflate them; nothing in Bend prevents that application-level join, but no shipped wallet path was found doing so.",
+      "description": "Hypothetical distinguishing case: two parties share display name 'Alice' with different keys \u2014 inspected KeySelection carries no provenance, so an application that joins on name would conflate them; nothing in Bend prevents that application-level join, but no shipped wallet path was found doing so.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The cryptographic key half is implemented with on-curve checks on production certificate paths. Partial because the cheaper shape-only record (sec_shape_ok) is what discovery/trust records use, and provenance — explicitly part of the MUST — has no typed home in Bend; it is an application duty the types do not help enforce.",
+    "rationale": "The cryptographic key half is implemented with on-curve checks on production certificate paths. Partial because the cheaper shape-only record (sec_shape_ok) is what discovery/trust records use, and provenance \u2014 explicitly part of the MUST \u2014 has no typed home in Bend; it is an application duty the types do not help enforce.",
     "confidence": "MEDIUM",
     "risk": "Name-based identity joining at application layer is the classic substitution attack this clause targets; Bend types neither prevent nor record it.",
     "recommended_verification": [
@@ -154,7 +154,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R003",
-    "requirement": "The five questions — key control, issuer assertion, trust basis, current suitability, permission to act — MUST remain distinct: success on one MUST NOT be presented as success on all five (e.g. a public identity key alone does not authorize spending or prove the intended human controls the destination).",
+    "requirement": "The five questions \u2014 key control, issuer assertion, trust basis, current suitability, permission to act \u2014 MUST remain distinct: success on one MUST NOT be presented as success on all five (e.g. a public identity key alone does not authorize spending or prove the intended human controls the destination).",
     "normative_strength": "MUST_NOT",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -214,7 +214,7 @@
       "Hosts must surface which of the five questions was answered when presenting results; never render signature-valid as trusted/current/authorized."
     ],
     "counterexample": {
-      "description": "Static code fact (not a production-path claim): IdentityApp.verify_identity_certificate (identity_app.bend:825-830) verifies signature and anchor membership only and returns the weight — a revoked-propagation path if used as an acceptance decision. It is reachable only from conformance runners (no library/CLI/consumer caller found), so this grades PARTIALLY_SATISFIED, not VIOLATED.",
+      "description": "Static code fact (not a production-path claim): IdentityApp.verify_identity_certificate (identity_app.bend:825-830) verifies signature and anchor membership only and returns the weight \u2014 a revoked-propagation path if used as an acceptance decision. It is reachable only from conformance runners (no library/CLI/consumer caller found), so this grades PARTIALLY_SATISFIED, not VIOLATED.",
       "status": "static_contradiction"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -295,7 +295,7 @@
       "Hosts persisting certificates must key rows by at least issuer+type+serial and reject incompatible replacements."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: same issuer+serial reissued with a different type/core — JS wallet custody rejects the conflicting row rather than replacing it; a purely Bend-side caller constructing Certificate values directly has no store to contradict.",
+      "description": "Hypothetical distinguishing case: same issuer+serial reissued with a different type/core \u2014 JS wallet custody rejects the conflicting row rather than replacing it; a purely Bend-side caller constructing Certificate values directly has no store to contradict.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -375,15 +375,15 @@
       "Hosts/schemas must pin one unambiguous field order for new certificate types; Bend preserves and verifies the presented signed order."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: a certificate signed over localeCompare order with mixed-case field names — Bend verification over the presented bytes reproduces the SDK signature (no renormalization), while a Bend re-sort would break it; inspected code never sorts.",
+      "description": "Hypothetical distinguishing case: a certificate signed over localeCompare order with mixed-case field names \u2014 Bend verification over the presented bytes reproduces the SDK signature (no renormalization), while a Bend re-sort would break it; inspected code never sorts.",
       "status": "hypothetical"
     },
     "verdict": "SATISFIED",
-    "rationale": "Preimage layout, varint framing, Base64-text field values, displayed-order txid, invoice/keyID and single SHA-256 all match the pinned construction on inspected production paths, reachable from library (Capability 21), CLI certificate lane and consumer certificate bridge. The §16.1 full-width vector is not in compiled fixtures (see R036), which limits evidence tier but not the inspected construction.",
+    "rationale": "Preimage layout, varint framing, Base64-text field values, displayed-order txid, invoice/keyID and single SHA-256 all match the pinned construction on inspected production paths, reachable from library (Capability 21), CLI certificate lane and consumer certificate bridge. The \u00a716.1 full-width vector is not in compiled fixtures (see R036), which limits evidence tier but not the inspected construction.",
     "confidence": "MEDIUM",
-    "risk": "A host that reserializes JSON or sorts fields differently from the signer produces a signature failure (fail-closed), not a false accept; the residual risk is interop confusion highlighted in §17.2.",
+    "risk": "A host that reserializes JSON or sorts fields differently from the signer produces a signature failure (fail-closed), not a false accept; the residual risk is interop confusion highlighted in \u00a717.2.",
     "recommended_verification": [
-      "Add the §16.1 certificate binary/signature as a compiled conformance fixture (lengths 353/424, SHA-256s in L825-829)."
+      "Add the \u00a716.1 certificate binary/signature as a compiled conformance fixture (lengths 353/424, SHA-256s in L825-829)."
     ],
     "related_brcs": [
       52,
@@ -453,7 +453,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Binary envelope prefixes VarInt core length and appends decoded (80-byte) keyring entries via fields_frame, matching L125.",
-        "limitations": "Master vs verifier role of an envelope is transport context (comment 1002-1003), not self-describing in bytes — as specified."
+        "limitations": "Master vs verifier role of an envelope is transport context (comment 1002-1003), not self-describing in bytes \u2014 as specified."
       }
     ],
     "surfaces": {
@@ -472,7 +472,7 @@
       "Hosts must draw fresh 32-byte keys/IVs per encryption from a CSPRNG (JS wallet uses entropy.randomBytes(32) at certificate_runtime.mjs:175-176,225)."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: 12-byte GCM IV substituted (common default) — inspected split expects 32-byte IV and the tag check fails closed; no code path accepts a short IV as valid.",
+      "description": "Hypothetical distinguishing case: 12-byte GCM IV substituted (common default) \u2014 inspected split expects 32-byte IV and the tag check fails closed; no code path accepts a short IV as valid.",
       "status": "hypothetical"
     },
     "verdict": "SATISFIED",
@@ -480,7 +480,7 @@
     "confidence": "MEDIUM",
     "risk": "IV reuse across field encryptions is undetectable in pure Bend; host entropy quality is the residual risk.",
     "recommended_verification": [
-      "Compile the §16.1 wrapper vectors (masterEmail/masterName/privateName/publicEmail derived keys/ciphertexts, L831-863) into conformance fixtures."
+      "Compile the \u00a716.1 wrapper vectors (masterEmail/masterName/privateName/publicEmail derived keys/ciphertexts, L831-863) into conformance fixtures."
     ],
     "related_brcs": [
       2,
@@ -613,7 +613,7 @@
       "status": "not_applicable"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "This is predominantly non-formal: whether an issuer verified mailbox access, kept records, or protected its HSM cannot be expressed as a pure Bend predicate, and §18/L1022 itself states a valid signature proves who signed, not that the claim is true. The formalizable residue (type/serial widths, field-name bounds, signature binding) is assessed in R004-R006; deferring ceremony/policy duties to issuer hosts is justified and unavoidable.",
+    "rationale": "This is predominantly non-formal: whether an issuer verified mailbox access, kept records, or protected its HSM cannot be expressed as a pure Bend predicate, and \u00a718/L1022 itself states a valid signature proves who signed, not that the claim is true. The formalizable residue (type/serial widths, field-name bounds, signature binding) is assessed in R004-R006; deferring ceremony/policy duties to issuer hosts is justified and unavoidable.",
     "confidence": "HIGH",
     "risk": "Over-reading a valid signature as verified truth is the central misuse; mitigated only by explicit trust policy and type definitions.",
     "recommended_verification": [
@@ -659,7 +659,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Requires subject == pub(subject_priv), valid signature, complete keyring, and successful decrypt+UTF-8 validation of every field via the supplied revealer.",
-        "limitations": "accept_direct.parsed (Lifecycle:54-59) additionally requires trust_status Trusted before storage — stricter than §4.3 (a valid-but-untrusted cert cannot be stored through this path)."
+        "limitations": "accept_direct.parsed (Lifecycle:54-59) additionally requires trust_status Trusted before storage \u2014 stricter than \u00a74.3 (a valid-but-untrusted cert cannot be stored through this path)."
       },
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -704,11 +704,11 @@
       "Hosts must authenticate the revealer for the exact signed core and commit stored rows atomically only after Bend custody succeeds (JS wallet does CAS add(), certificate_runtime.mjs:93-100)."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: direct cert for another subject with complete keyring — subject_priv mismatch fails validate_direct_acquisition before storage; caller-substituted subject is overwritten JS-side and then signature/subject checks fail.",
+      "description": "Hypothetical distinguishing case: direct cert for another subject with complete keyring \u2014 subject_priv mismatch fails validate_direct_acquisition before storage; caller-substituted subject is overwritten JS-side and then signature/subject checks fail.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "All §4.3 MUSTs are on the production path (consumer certificate bridge -> Lifecycle.accept_direct -> JS wallet custody, with retained wallet test records at 992d7e1). Partial because the same path also trust-gates storage (stricter local policy): an untrusted-but-valid acquisition is refused rather than stored-untrusted, which deviates from a literal §4.3 reading and must be documented as policy.",
+    "rationale": "All \u00a74.3 MUSTs are on the production path (consumer certificate bridge -> Lifecycle.accept_direct -> JS wallet custody, with retained wallet test records at 992d7e1). Partial because the same path also trust-gates storage (stricter local policy): an untrusted-but-valid acquisition is refused rather than stored-untrusted, which deviates from a literal \u00a74.3 reading and must be documented as policy.",
     "confidence": "MEDIUM",
     "risk": "Trust-gated storage could block legitimate later-trust workflows; revealer mis-authentication by a host would decrypt fields under the wrong counterparty and fail closed in GCM.",
     "recommended_verification": [
@@ -801,13 +801,13 @@
       "Hosts must authenticate the certifier endpoint for this exact response, never trust URL/hostname alone, and must not report HTTP 200 as acquisition."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: issuer returns core with one field value swapped — issued_fields_match fails IssuanceMismatch and nothing is stored; endpoint substitution fails the authenticated_issuer triple-equality if the host reports the true (wrong) identity.",
+      "description": "Hypothetical distinguishing case: issuer returns core with one field value swapped \u2014 issued_fields_match fails IssuanceMismatch and nothing is stored; endpoint substitution fails the authenticated_issuer triple-equality if the host reports the true (wrong) identity.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Every Bend-checkable MUST is enforced on the custody path. Partial because server authentication is a host assertion (authenticatedIssuer string) whose truth Bend cannot establish, and no default authenticated transport ships in the wallets — the guarantee is conditional on host transport honesty, exactly the §18 host-boundary pattern.",
+    "rationale": "Every Bend-checkable MUST is enforced on the custody path. Partial because server authentication is a host assertion (authenticatedIssuer string) whose truth Bend cannot establish, and no default authenticated transport ships in the wallets \u2014 the guarantee is conditional on host transport honesty, exactly the \u00a718 host-boundary pattern.",
     "confidence": "MEDIUM",
-    "risk": "A compromised/misconfigured host transport that lies about authenticatedIssuer defeats the endpoint check; Bend would then verify a genuinely-signed cert from the wrong party only if that party also possessed the certifier key — limiting impact to key-compromise scenarios.",
+    "risk": "A compromised/misconfigured host transport that lies about authenticatedIssuer defeats the endpoint check; Bend would then verify a genuinely-signed cert from the wrong party only if that party also possessed the certifier key \u2014 limiting impact to key-compromise scenarios.",
     "recommended_verification": [
       "Ship/qualify a default issuance transport (TLS + authenticated identity) in the JS wallet.",
       "Add consumer fixture: substituted-field issuance response rejected."
@@ -864,8 +864,8 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "Invoice keyID is b64(server)++b64(client) while HMAC data is client_nonce||server_nonce raw bytes — the deliberate opposite ordering of L189-199.",
-        "limitations": "§16.1 issuance fixture (L917-936) is not compiled into Bend conformance; correctness rests on inspection plus wallet issuance tests."
+        "scope": "Invoice keyID is b64(server)++b64(client) while HMAC data is client_nonce||server_nonce raw bytes \u2014 the deliberate opposite ordering of L189-199.",
+        "limitations": "\u00a716.1 issuance fixture (L917-936) is not compiled into Bend conformance; correctness rests on inspection plus wallet issuance tests."
       }
     ],
     "surfaces": {
@@ -882,15 +882,15 @@
       "Hosts must transport nonces as exact Base64 strings without re-encoding."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: serial computed with keyID C+S or data = Base64 text — expected_serial mismatch fails complete_issuance; the ordering trap is pinned in code comments at Lifecycle:133-134 and inspected.",
+      "description": "Hypothetical distinguishing case: serial computed with keyID C+S or data = Base64 text \u2014 expected_serial mismatch fails complete_issuance; the ordering trap is pinned in code comments at Lifecycle:133-134 and inspected.",
       "status": "hypothetical"
     },
     "verdict": "SATISFIED",
-    "rationale": "Both derivations, including the two ordering traps and the unusual WHATWG keyID decoding, match the pinned text on the production issuance path. Evidence is inspection-tier (no compiled §16.1 issuance vector), hence MEDIUM confidence despite exact code correspondence.",
+    "rationale": "Both derivations, including the two ordering traps and the unusual WHATWG keyID decoding, match the pinned text on the production issuance path. Evidence is inspection-tier (no compiled \u00a716.1 issuance vector), hence MEDIUM confidence despite exact code correspondence.",
     "confidence": "MEDIUM",
     "risk": "Interop risk concentrates in UTF-8-decoding edge cases (invalid sequences, BOM) where a host using hex/Base64 keyIDs would derive different HMAC keys and fail closed.",
     "recommended_verification": [
-      "Compile the §16.1 issuance fixture (derived keys, HMACs, serial RMoclwkdq9MSSTZyLj183KaFfbt1cIhFcQF7yAHudyo=) as a consumer fixture."
+      "Compile the \u00a716.1 issuance fixture (derived keys, HMACs, serial RMoclwkdq9MSSTZyLj183KaFfbt1cIhFcQF7yAHudyo=) as a consumer fixture."
     ],
     "related_brcs": [
       2,
@@ -978,15 +978,15 @@
       "Wallets must not disclose on serial knowledge; authorization must cover exact core+verifier+fields before Bend disclosure is invoked."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: proveCertificate called with substituted verifier after approval — grant verifier mismatch fails NotAuthorized in Bend and JS wallet scope approval is frozen to the original verifier; disclosed keyring contains only requested fields (create loop 969-995).",
+      "description": "Hypothetical distinguishing case: proveCertificate called with substituted verifier after approval \u2014 grant verifier mismatch fails NotAuthorized in Bend and JS wallet scope approval is frozen to the original verifier; disclosed keyring contains only requested fields (create loop 969-995).",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Subset enforcement, verifier binding, stored-certificate unambiguity (exact-core row match + CAS version recheck) and signature-before-reliance are all present on production paths. Partial because disclose.parsed also trust-gates disclosure (stricter than §5.1, which gates reliance not presentation) and because the grant's human provenance is necessarily host-asserted.",
+    "rationale": "Subset enforcement, verifier binding, stored-certificate unambiguity (exact-core row match + CAS version recheck) and signature-before-reliance are all present on production paths. Partial because disclose.parsed also trust-gates disclosure (stricter than \u00a75.1, which gates reliance not presentation) and because the grant's human provenance is necessarily host-asserted.",
     "confidence": "MEDIUM",
-    "risk": "A host that constructs DisclosureGrant without real user consent defeats the authorization half; Bend cannot distinguish that from a genuine grant — permission UX is the control.",
+    "risk": "A host that constructs DisclosureGrant without real user consent defeats the authorization half; Bend cannot distinguish that from a genuine grant \u2014 permission UX is the control.",
     "recommended_verification": [
-      "Document trust-gated disclosure as local policy distinct from §5.1 reliance gating."
+      "Document trust-gated disclosure as local policy distinct from \u00a75.1 reliance gating."
     ],
     "related_brcs": [
       52,
@@ -1001,7 +1001,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R013",
-    "requirement": "In BRC-103 exchange the certificate subject MUST match the authenticated peer (absent explicit delegation), the verifier MUST check returned certificates/fields satisfy the request and its policy before relying, discovery does not replace the handshake, and authentication proves key control only — applications needing confidentiality MUST add encryption.",
+    "requirement": "In BRC-103 exchange the certificate subject MUST match the authenticated peer (absent explicit delegation), the verifier MUST check returned certificates/fields satisfy the request and its policy before relying, discovery does not replace the handshake, and authentication proves key control only \u2014 applications needing confidentiality MUST add encryption.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -1061,13 +1061,13 @@
       "Applications must bind consequential requests to the authenticated conversation and add wallet encryption where confidentiality is needed."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: peer presents a validly-signed certificate for a different subject key — verify_one_cert.subject fails IdentityMismatch before any field decryption (quantified law bsv_plan_auth_real_cert_subject_mismatch_rejected, LAWS:12362-12370).",
+      "description": "Hypothetical distinguishing case: peer presents a validly-signed certificate for a different subject key \u2014 verify_one_cert.subject fails IdentityMismatch before any field decryption (quantified law bsv_plan_auth_real_cert_subject_mismatch_rejected, LAWS:12362-12370).",
       "status": "hypothetical"
     },
     "verdict": "SATISFIED",
     "rationale": "Subject binding, signature-before-trust-before-fields ordering, requested-field allow-listing (extra keyring entries rejected), empty-list rejection and distinct trust outcomes are all implemented in AuthReal on the library/CLI-auth/consumer paths. Transport confidentiality is explicitly out of the authentication claim, matching the clause.",
     "confidence": "LOW",
-    "risk": "Residual risk is host policy (accepting pseudonymous no-certificate peers where an application requires certificates) — a CertificatePolicy input, correctly outside Bend.",
+    "risk": "Residual risk is host policy (accepting pseudonymous no-certificate peers where an application requires certificates) \u2014 a CertificatePolicy input, correctly outside Bend.",
     "recommended_verification": [
       "None beyond BRC-103-native fixture retention."
     ],
@@ -1242,7 +1242,7 @@
       "Hosts must track each operation's result separately and never report a failed spend as successful withdrawal/removal."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: user relinquishes locally expecting public withdrawal — inspected wallet relinquish deletes only the local row, which is the correct §6.2 effect, but no UI in either wallet was found labelling the distinction for users.",
+      "description": "Hypothetical distinguishing case: user relinquishes locally expecting public withdrawal \u2014 inspected wallet relinquish deletes only the local row, which is the correct \u00a76.2 effect, but no UI in either wallet was found labelling the distinction for users.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -1264,7 +1264,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R016",
-    "requirement": "Public revelation construction: the subject selects >=1 field, obtains an anyone-verifier keyring (public key of scalar 1, publicly readable — subject MUST be told), publishes JSON with exactly the eight members type/serialNumber/subject/certifier/revocationOutpoint/fields/signature/keyring (complete encrypted fields, nonempty revealed subset, no master keyring/trust/plaintext), and signs the exact JSON bytes J with the [1,'identity'] keyID '1' anyone-derived subject child into PUSH33(key) OP_CHECKSIG PUSH(J) PUSH(DER) OP_2DROP with canonical pushes; verifying readers MUST check locking-key equality and subject signature over original bytes (never reserialize) plus issuer signature and public decryptions.",
+    "requirement": "Public revelation construction: the subject selects >=1 field, obtains an anyone-verifier keyring (public key of scalar 1, publicly readable \u2014 subject MUST be told), publishes JSON with exactly the eight members type/serialNumber/subject/certifier/revocationOutpoint/fields/signature/keyring (complete encrypted fields, nonempty revealed subset, no master keyring/trust/plaintext), and signs the exact JSON bytes J with the [1,'identity'] keyID '1' anyone-derived subject child into PUSH33(key) OP_CHECKSIG PUSH(J) PUSH(DER) OP_2DROP with canonical pushes; verifying readers MUST check locking-key equality and subject signature over original bytes (never reserialize) plus issuer signature and public decryptions.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -1291,7 +1291,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "identity_app header explicitly declares no public revelation lifecycle (§7/§8) — GAP G1 in planning/requirements/identity-app.md:98.",
+        "scope": "identity_app header explicitly declares no public revelation lifecycle (\u00a77/\u00a78) \u2014 GAP G1 in planning/requirements/identity-app.md:98.",
         "limitations": "Absence evidence: no tm_identity producer/reader, PushDrop identity script builder, or [1,'identity'] derivation was found by grep across pkgs/, adapters/, cli/ and wallet src at audited revisions; generic anyone-keyring creation exists (certificates_real create_keyring_for_verifier) but is never composed into a publication."
       }
     ],
@@ -1311,15 +1311,15 @@
       "Hosts implementing publication must verify the certificate and exact subset before constructing output, tell the subject attributes become public/linkable, and preserve original JSON bytes for signature checks."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: a subject-signed output whose JSON was reserialized before verification — no Bend reader exists to catch the resulting signature failure or, conversely, a reader accepting a reordered forgery; gap is absence, not a found accepting path.",
+      "description": "Hypothetical distinguishing case: a subject-signed output whose JSON was reserialized before verification \u2014 no Bend reader exists to catch the resulting signature failure or, conversely, a reader accepting a reordered forgery; gap is absence, not a found accepting path.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "The format is fully deterministic and could be a Bend codec, but no producer or reader exists in any audited surface; publication is a subject-side host action (wallet signing + broadcast + overlay admission), while Bend's verifier boundary deliberately stops at certificate custody (R009/R012) and trust decisions (R028). Deferral is justified as a named host-service gap (GAP G1) rather than misclassified as non-formal: the recommended codec+§16.1 fixture are exact future work.",
+    "rationale": "The format is fully deterministic and could be a Bend codec, but no producer or reader exists in any audited surface; publication is a subject-side host action (wallet signing + broadcast + overlay admission), while Bend's verifier boundary deliberately stops at certificate custody (R009/R012) and trust decisions (R028). Deferral is justified as a named host-service gap (GAP G1) rather than misclassified as non-formal: the recommended codec+\u00a716.1 fixture are exact future work.",
     "confidence": "HIGH",
     "risk": "Without a Bend reader, applications must reimplement subject-signature verification ad hoc, risking reserialization bugs that either reject valid revelations or (worse) check a different byte string than signed.",
     "recommended_verification": [
-      "Implement tm_identity output builder/reader in Bend (script parse, [1,'identity'] derivation, subject+issuer signature, anyone decryptions) with the §16.1 publicRevelation vector (payload hashes L881-887, scriptSHA256 a4dd9d...) as compiled fixture.",
+      "Implement tm_identity output builder/reader in Bend (script parse, [1,'identity'] derivation, subject+issuer signature, anyone decryptions) with the \u00a716.1 publicRevelation vector (payload hashes L881-887, scriptSHA256 a4dd9d...) as compiled fixture.",
       "Add consumer/wallet publication flow with explicit public-disclosure consent."
     ],
     "related_brcs": [
@@ -1383,7 +1383,7 @@
       "Client helpers must authenticate the source output and verify the exact spend transaction before withdrawal; never spend on serial match alone."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: serial query returns another issuer's revelation and a naive helper spends it — no such helper exists in-tree to contradict; the risk is recorded for whichever host implements §7.3 first.",
+      "description": "Hypothetical distinguishing case: serial query returns another issuer's revelation and a naive helper spends it \u2014 no such helper exists in-tree to contradict; the risk is recorded for whichever host implements \u00a77.3 first.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
@@ -1391,7 +1391,7 @@
     "confidence": "MEDIUM",
     "risk": "A future host helper that spends by serial alone could withdraw the wrong revelation or fail to withdraw additional subsets.",
     "recommended_verification": [
-      "When R016 lands, gate withdrawal on the full §7.3 check sequence with fixtures: wrong-subject serial collision must not spend."
+      "When R016 lands, gate withdrawal on the full \u00a77.3 check sequence with fixtures: wrong-subject serial collision must not spend."
     ],
     "related_brcs": [
       22,
@@ -1406,7 +1406,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R018",
-    "requirement": "tm_identity admission: a conforming validator MUST parse the exact §7.2 script (two data fields, valid compressed locking key), bound JSON to 1-262144 bytes and signature encoding to 8-80 bytes with valid DER, require strict UTF-8 JSON object with exactly eight members (fields/keyring maps 1-100 entries, keyring names subset of fields, BRC-52 widths/names/signatures), derive+check the subject locking key and signature over original bytes, verify the issuer certificate signature, and decrypt every public keyring entry authenticating each field (reject candidate on any authentication failure; >=1 disclosed attribute); one malformed output MUST NOT block other valid outputs; admission MUST NOT consult trusted-issuer lists and MUST NOT claim revocation/current-reliance status.",
+    "requirement": "tm_identity admission: a conforming validator MUST parse the exact \u00a77.2 script (two data fields, valid compressed locking key), bound JSON to 1-262144 bytes and signature encoding to 8-80 bytes with valid DER, require strict UTF-8 JSON object with exactly eight members (fields/keyring maps 1-100 entries, keyring names subset of fields, BRC-52 widths/names/signatures), derive+check the subject locking key and signature over original bytes, verify the issuer certificate signature, and decrypt every public keyring entry authenticating each field (reject candidate on any authentication failure; >=1 disclosed attribute); one malformed output MUST NOT block other valid outputs; admission MUST NOT consult trusted-issuer lists and MUST NOT claim revocation/current-reliance status.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -1453,15 +1453,15 @@
       "Overlay hosts must implement the six-step predicate per output independently and must not present admission as trust or current-status validation."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: a transaction with one malformed and one valid identity output — spec requires the valid one admitted; no Bend/host topic manager exists in-tree whose behaviour could contradict this.",
+      "description": "Hypothetical distinguishing case: a transaction with one malformed and one valid identity output \u2014 spec requires the valid one admitted; no Bend/host topic manager exists in-tree whose behaviour could contradict this.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
     "rationale": "Admission is a deterministic predicate (an ideal Bend formalization target: parser soundness + signature/decryption composition), but it belongs to overlay host services that BendBSV does not ship; the pure library deliberately exposes certificate primitives instead. Deferral is justified and explicitly scoped (GAP G1/G4); misclassifying this as satisfied on the strength of certificate primitives alone would over-claim.",
     "confidence": "HIGH",
-    "risk": "Applications consuming third-party tm_identity hosts have no Bend-validated admission to rely on; they must re-verify per §10.3 (R025), which is also uncomposed today.",
+    "risk": "Applications consuming third-party tm_identity hosts have no Bend-validated admission to rely on; they must re-verify per \u00a710.3 (R025), which is also uncomposed today.",
     "recommended_verification": [
-      "Implement the admission predicate in Bend as a pure function (script bytes -> admissible index or typed rejection) covering steps 1-6 and per-output independence, with §16.1/§16.2 fixtures."
+      "Implement the admission predicate in Bend as a pure function (script bytes -> admissible index or typed rejection) covering steps 1-6 and per-output independence, with \u00a716.1/\u00a716.2 fixtures."
     ],
     "related_brcs": [
       22,
@@ -1523,13 +1523,13 @@
       "Hosts must derive revelation identity from authenticated certificates, persist withdrawals before/without depending on row deletion, and disclose collection/freshness policy."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: spend recorded, process dies before row deletion, restart serves the withdrawn email again — spec requires lookup exclusion via the withdrawal record; no in-tree index exists to test, so this is a specified-but-unimplemented lifecycle, not a found resurrection.",
+      "description": "Hypothetical distinguishing case: spend recorded, process dies before row deletion, restart serves the withdrawn email again \u2014 spec requires lookup exclusion via the withdrawal record; no in-tree index exists to test, so this is a specified-but-unimplemented lifecycle, not a found resurrection.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
     "rationale": "The lifecycle semantics are precise (tuple identity, race/restart obligations) and formalizable as a state-transition contract, but they are properties of a stateful overlay service BendBSV does not ship. Deferring to a future host implementation with transition-invariant tests is justified; claiming satisfaction from stateless trust_decision dedup (a different layer, R028) would be a category error.",
     "confidence": "HIGH",
-    "risk": "If a host implements naive outpoint deletion only, withdrawn revelations resurrect via other outputs/copies — the exact failure §8.2 exists to prevent; Bend users currently have no conforming index to deploy.",
+    "risk": "If a host implements naive outpoint deletion only, withdrawn revelations resurrect via other outputs/copies \u2014 the exact failure \u00a78.2 exists to prevent; Bend users currently have no conforming index to deploy.",
     "recommended_verification": [
       "Specify/implement withdrawal store as transition tests: admit->spend->suppress, re-admit suppressed, crash-between-record-and-delete still excluded, eviction != withdrawal.",
       "Preserve tuple derivation from authenticated certificate in any host implementation."
@@ -1547,7 +1547,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R020",
-    "requirement": "ls_identity query schema: BRC-24 service 'ls_identity' with identityKey (66-hex compressed key), attributes (1-32 named strings, names 1-50 UTF-8 bytes, values <=500 bytes), certifiers (1-32 distinct valid keys), certificateTypes (1-32 distinct canonical Base64 32-byte), serialNumber (canonical Base64 32 bytes), limit 1-100 default 10, offset 0-100000 default 0; unknown/malformed members and unsafe selectors (dots, $-syntax, NUL, unsafe properties) MUST be rejected, empty certifiers/certificateTypes arrays rejected (distinct from omitted), and results are overlay output-lists of evidence — never pre-decrypted identity or trust scores.",
+    "requirement": "ls_identity query schema: BRC-24 service 'ls_identity' with identityKey (66-hex compressed key), attributes (1-32 named strings, names 1-50 UTF-8 bytes, values <=500 bytes), certifiers (1-32 distinct valid keys), certificateTypes (1-32 distinct canonical Base64 32-byte), serialNumber (canonical Base64 32 bytes), limit 1-100 default 10, offset 0-100000 default 0; unknown/malformed members and unsafe selectors (dots, $-syntax, NUL, unsafe properties) MUST be rejected, empty certifiers/certificateTypes arrays rejected (distinct from omitted), and results are overlay output-lists of evidence \u2014 never pre-decrypted identity or trust scores.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -1574,7 +1574,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "BRC-100 wallet-side attributes: 1-32 entries, names 1-50 UTF-8 bytes, values 1-500 UTF-8 bytes, no duplicate names, limit 1-10000 — overlapping but distinct bounds from the ls schema (limit max 100 vs wallet 10000).",
+        "scope": "BRC-100 wallet-side attributes: 1-32 entries, names 1-50 UTF-8 bytes, values 1-500 UTF-8 bytes, no duplicate names, limit 1-10000 \u2014 overlapping but distinct bounds from the ls schema (limit max 100 vs wallet 10000).",
         "limitations": "No ls_identity validator: certifiers/certificateTypes/serialNumber members, distinctness, default limit 10/offset 0, offset<=100000, unknown-member and unsafe-selector rejection are all absent in Bend; attribute_entry (272-273) does not reject dots/$/NUL selectors."
       },
       {
@@ -1588,7 +1588,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Interface100 validates wallet discovery args (pubkey shape, limit 1-10000, offset U32, seekPermission bool).",
-        "limitations": "This is the §10.2 wallet bound, deliberately not the §9.1 host bound (1-100/100000); conflating them would misstate host acceptance."
+        "limitations": "This is the \u00a710.2 wallet bound, deliberately not the \u00a79.1 host bound (1-100/100000); conflating them would misstate host acceptance."
       }
     ],
     "surfaces": {
@@ -1607,7 +1607,7 @@
       "Hosts must validate the full ls schema incl. unsafe selectors and distinctness; wallets must not send empty-trust as an empty certifiers array (decide locally instead)."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: ls query {attributes:{'a.b':1}} or {certifiers:[]} — Bend typed entries accept the name (length/UTF-8 only) and have no certifiers member at all; rejection depends entirely on the external host, unimplemented in-tree.",
+      "description": "Hypothetical distinguishing case: ls query {attributes:{'a.b':1}} or {certifiers:[]} \u2014 Bend typed entries accept the name (length/UTF-8 only) and have no certifiers member at all; rejection depends entirely on the external host, unimplemented in-tree.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -1616,7 +1616,7 @@
     "risk": "Selector injection (dotted/dollar attribute names reaching Mongo-style stores) is the clause's target hazard; Bend entry constructors would happily build such a query for a host to reject.",
     "recommended_verification": [
       "Implement an ls query validator in Bend (pure predicate over typed query record) before any host deployment.",
-      "Keep wallet (§10.2) and host (§9.1) bounds as separate named constants to prevent conflation."
+      "Keep wallet (\u00a710.2) and host (\u00a79.1) bounds as separate named constants to prevent conflation."
     ],
     "related_brcs": [
       24,
@@ -1677,15 +1677,15 @@
       "Clients must validate returned subject, issuer, type and serial against intent, especially on serial queries where certifier filters are ignored by design."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: {serialNumber:S, certifiers:[OtherIssuer]} — host returns S under its true issuer; a client trusting its filter accepts the wrong issuer. No in-tree dispatcher or client was found implementing either half.",
+      "description": "Hypothetical distinguishing case: {serialNumber:S, certifiers:[OtherIssuer]} \u2014 host returns S under its true issuer; a client trusting its filter accepts the wrong issuer. No in-tree dispatcher or client was found implementing either half.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "Precedence is a small deterministic dispatcher, but it is a property of the ls_identity host service BendBSV does not ship (GAP G4); the wallet-side records deliberately expose only the two BRC-100 calls. Deferral is justified provided future hosts implement the table exactly and clients revalidate — recorded here so the trap (ignored certifier filter on serial branch) is not lost.",
+    "rationale": "Precedence is a small deterministic dispatcher, but it is a property of the ls_identity host service BendBSV does not ship (GAP G4); the wallet-side records deliberately expose only the two BRC-100 calls. Deferral is justified provided future hosts implement the table exactly and clients revalidate \u2014 recorded here so the trap (ignored certifier filter on serial branch) is not lost.",
     "confidence": "MEDIUM",
     "risk": "Serial-branch filter ignoring is a subtle wrong-issuer acceptance trap for integrators.",
     "recommended_verification": [
-      "Host implementation must include precedence fixtures for every §16.2 selector row (serial+issuer, types-only reject, empty certifiers reject)."
+      "Host implementation must include precedence fixtures for every \u00a716.2 selector row (serial+issuer, types-only reject, empty certifiers reject)."
     ],
     "related_brcs": [
       24
@@ -1698,7 +1698,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R022",
-    "requirement": "Attribute matching: named searches trim/collapse whitespace, ignore empty normalized values, AND multiple attributes within the SAME certificate (no cross-certificate join); ordinary fields use ordered literal substring tokens (case-insensitive); 'any' excludes profilePhoto/icon values, <2 UTF-16 units (normalized) matches nothing, and takes precedence inside attributes; the two deployed profiles differ on userName (exact case-sensitive TS vs anchored case-insensitive corrected) and on 'any' length>2 (Mongo $text full-text vs substring) — producers/consumers MUST declare their profile and MUST NOT present fuzzy/full-text matches as exact identity binding; exact decisions require certificate-type normalization, never a universal lowercase/strip rule.",
+    "requirement": "Attribute matching: named searches trim/collapse whitespace, ignore empty normalized values, AND multiple attributes within the SAME certificate (no cross-certificate join); ordinary fields use ordered literal substring tokens (case-insensitive); 'any' excludes profilePhoto/icon values, <2 UTF-16 units (normalized) matches nothing, and takes precedence inside attributes; the two deployed profiles differ on userName (exact case-sensitive TS vs anchored case-insensitive corrected) and on 'any' length>2 (Mongo $text full-text vs substring) \u2014 producers/consumers MUST declare their profile and MUST NOT present fuzzy/full-text matches as exact identity binding; exact decisions require certificate-type normalization, never a universal lowercase/strip rule.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -1727,7 +1727,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Bend compares attribute names byte-exactly and never case-folds or matches values (ledger A4, identity-app.md:113); no whitespace normalization, fuzzy, 'any', or profile logic exists.",
-        "limitations": "Two named profiles are explicitly deployment-dependent in the spec itself (table L409-416); Mongo $text stemming/stopwords cannot be reproduced by a pure Bend predicate without reimplementing that engine — declared-profile host duty."
+        "limitations": "Two named profiles are explicitly deployment-dependent in the spec itself (table L409-416); Mongo $text stemming/stopwords cannot be reproduced by a pure Bend predicate without reimplementing that engine \u2014 declared-profile host duty."
       },
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -1759,15 +1759,15 @@
       "Hosts/consumers must declare userName/'any' profile, must not present fuzzy hits as exact matches, and applications must compare exact attributes under type-specific normalization."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: query alice against stored Alice/userName — TS profile: no match; corrected: match; email query 'alice' fuzzy-matches alice@example.invalid in both. No in-tree matcher exists to contradict either profile; risk is integrator conflation.",
+      "description": "Hypothetical distinguishing case: query alice against stored Alice/userName \u2014 TS profile: no match; corrected: match; email query 'alice' fuzzy-matches alice@example.invalid in both. No in-tree matcher exists to contradict either profile; risk is integrator conflation.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "Matching semantics are deterministic per declared profile, but the spec intentionally standardizes TWO behaviours plus a Mongo-engine profile; BendBSV ships no ls host, and the wallet layer correctly performs no matching. Deferral with explicit profile declaration is justified — the formalizable core (whitespace normalization, same-certificate AND, 'any' exclusions/length) is recorded for the future host predicate.",
+    "rationale": "Matching semantics are deterministic per declared profile, but the spec intentionally standardizes TWO behaviours plus a Mongo-engine profile; BendBSV ships no ls host, and the wallet layer correctly performs no matching. Deferral with explicit profile declaration is justified \u2014 the formalizable core (whitespace normalization, same-certificate AND, 'any' exclusions/length) is recorded for the future host predicate.",
     "confidence": "HIGH",
-    "risk": "Presenting a fuzzy/full-text hit as the exact payment recipient is a wrong-recipient hazard (§13.1); no shipped surface makes that claim today because none implements discovery.",
+    "risk": "Presenting a fuzzy/full-text hit as the exact payment recipient is a wrong-recipient hazard (\u00a713.1); no shipped surface makes that claim today because none implements discovery.",
     "recommended_verification": [
-      "Host predicate must implement normalization+same-cert AND+'any' rules as pure functions with profile as explicit parameter; add §16.2 rows (userName case, email fuzzy, any length-1, profilePhoto exclusion) as fixtures."
+      "Host predicate must implement normalization+same-cert AND+'any' rules as pure functions with profile as explicit parameter; add \u00a716.2 rows (userName case, email fuzzy, any length-1, profilePhoto exclusion) as fixtures."
     ],
     "related_brcs": [
       24,
@@ -1808,7 +1808,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "Bend dedups evidence by (type,serial,certifier) per subject for trust weight — a different layer from host pagination/dedup of outputs, and it neither applies offset/limit nor observes withdrawal state.",
+        "scope": "Bend dedups evidence by (type,serial,certifier) per subject for trust weight \u2014 a different layer from host pagination/dedup of outputs, and it neither applies offset/limit nor observes withdrawal state.",
         "limitations": "No host pagination exists; wallet discovery execution absent (R025), so before-pagination exclusion and operational-state distinction are unimplemented host behaviours."
       }
     ],
@@ -1828,7 +1828,7 @@
       "Hosts must exclude withdrawn before paging and surface timeout/invalid/limit/empty distinctly; clients must dedup outpoints and never treat first row or empty answer as global truth."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: offset page 1 shifts after a withdrawal, repeating/skipping a subject — spec explicitly denies stable ordering; no in-tree pager exists to violate or satisfy this.",
+      "description": "Hypothetical distinguishing case: offset page 1 shifts after a withdrawal, repeating/skipping a subject \u2014 spec explicitly denies stable ordering; no in-tree pager exists to violate or satisfy this.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
@@ -1877,7 +1877,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Typed constructors enforce 33-byte SEC-shape key, limit 1-10000 when present, offset U32, seekPermission carried verbatim; no default (10/0/true) is substituted.",
-        "limitations": "Default page size 10 is host/wallet policy (never applied here by design, ledger §2); >32-issuer partitioning and actual pagination are host execution (R025)."
+        "limitations": "Default page size 10 is host/wallet policy (never applied here by design, ledger \u00a72); >32-issuer partitioning and actual pagination are host execution (R025)."
       },
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -1922,7 +1922,7 @@
       "Wallets must honor caller pagination for their declared collection, partition >32 issuers, and must not invent discovery response fields for UI convenience."
     ],
     "counterexample": {
-      "description": "Static absence (graded PARTIAL, not VIOLATED): JS wallet page.js:17 advertises discoverByIdentityKey/Attributes, but extension/brc100.mjs directMethods (8-10) excludes them and handleBrc100 throws unsupported (408-412) — honest failure, no fabricated results. Bend validation+wire exist but are unreachable for discovery execution in shipped wallets.",
+      "description": "Static absence (graded PARTIAL, not VIOLATED): JS wallet page.js:17 advertises discoverByIdentityKey/Attributes, but extension/brc100.mjs directMethods (8-10) excludes them and handleBrc100 throws unsupported (408-412) \u2014 honest failure, no fabricated results. Bend validation+wire exist but are unreachable for discovery execution in shipped wallets.",
       "status": "static_contradiction"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -1930,7 +1930,7 @@
     "confidence": "MEDIUM",
     "risk": "Applications calling advertised-but-unsupported discovery methods get errors (safe), but integrators may assume Bend discovery from library capability lists that only cover certificate primitives.",
     "recommended_verification": [
-      "Wire JS/native wallet discover handlers to a host overlay provider implementing §10.3, or stop advertising the methods in page.js.",
+      "Wire JS/native wallet discover handlers to a host overlay provider implementing \u00a710.3, or stop advertising the methods in page.js.",
       "Fixtures for >32 issuer partitioning and limit/offset honoring once execution exists."
     ],
     "related_brcs": [
@@ -1946,7 +1946,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R025",
-    "requirement": "Discovery validation pipeline: before returning overlay identity as accepted a conforming wallet MUST apply current issuer policy+permission, acquire bounded evidence preserving received-vs-verified distinction, validate transaction evidence and authenticate output/subject-script/publication+issuer signatures and public decryptions, rebind results to the query (subject or declared matching profile), dedup before trust with source attribution, honor pagination, and perform current-reliance checks for any current claim — MUST NOT label unperformed checks complete; caches MUST respect network/profile/query/trust/source context and late responses MUST NOT overwrite newer selections.",
+    "requirement": "Discovery validation pipeline: before returning overlay identity as accepted a conforming wallet MUST apply current issuer policy+permission, acquire bounded evidence preserving received-vs-verified distinction, validate transaction evidence and authenticate output/subject-script/publication+issuer signatures and public decryptions, rebind results to the query (subject or declared matching profile), dedup before trust with source attribution, honor pagination, and perform current-reliance checks for any current claim \u2014 MUST NOT label unperformed checks complete; caches MUST respect network/profile/query/trust/source context and late responses MUST NOT overwrite newer selections.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -1986,7 +1986,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "Overlay ports are typed Unavailable — the module honestly declares the missing host half.",
+        "scope": "Overlay ports are typed Unavailable \u2014 the module honestly declares the missing host half.",
         "limitations": "Cache-key/invalidation and late-response rules are host concurrency duties with no implementation to inspect."
       }
     ],
@@ -2012,9 +2012,9 @@
     "verdict": "PARTIALLY_SATISFIED",
     "rationale": "Steps 3-5 have exact Bend primitives (signature, anyone-decryption via reveal path, dedup+weight in trust_decision, subject grouping), and step 6's status separation exists in trust_status. Partial because the pipeline as a wallet operation does not exist in any shipped surface, caches/races are unimplemented, and trust_decision consumes host-asserted AssertionEvidence (no signature/fields/query binding in its type).",
     "confidence": "HIGH",
-    "risk": "The risk is integrator-side composition errors: accepting overlay JSON (decryptedFields cache, §5.1) or stale cached trust after issuer removal — §16.3's recompute row. No shipped wallet commits this error today because none executes discovery.",
+    "risk": "The risk is integrator-side composition errors: accepting overlay JSON (decryptedFields cache, \u00a75.1) or stale cached trust after issuer removal \u2014 \u00a716.3's recompute row. No shipped wallet commits this error today because none executes discovery.",
     "recommended_verification": [
-      "Implement wallet discovery composition in JS wallet (host provider + Bend/core verification per step) with cache-context and late-response tests from §16.2/§16.3.",
+      "Implement wallet discovery composition in JS wallet (host provider + Bend/core verification per step) with cache-context and late-response tests from \u00a716.2/\u00a716.3.",
       "Bind AssertionEvidence to verified Certificate bytes (signature+fields) before trust_decision consumes it."
     ],
     "related_brcs": [
@@ -2058,7 +2058,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "Engine maps omitted discovery seekPermission to false (no prompt) while explicit true/false pass through request_seek (4986-4999) — the pinned BRC-100 discovery exception, with laws bsv_av1e_brc100_discover_* (LAWS:16420-16429).",
+        "scope": "Engine maps omitted discovery seekPermission to false (no prompt) while explicit true/false pass through request_seek (4986-4999) \u2014 the pinned BRC-100 discovery exception, with laws bsv_av1e_brc100_discover_* (LAWS:16420-16429).",
         "limitations": "Honoring explicit transport values still depends on wallet permission layer; JS wallet discovery is unsupported (R024), so end-to-end honoring is untestable in shipped wallets."
       },
       {
@@ -2091,7 +2091,7 @@
       "Wallets must not require vendor/registry prerequisites for user-selected anchors and must surface honest errors instead of silently overriding user policy."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: user selects a self-hosted certifier absent from any registry — Bend trust_policy/trust_status accept it by SEC bytes alone (no registry check exists to block it); whether shipped wallet UIs expose that choice is unverified/absent, hence PARTIAL not SATISFIED.",
+      "description": "Hypothetical distinguishing case: user selects a self-hosted certifier absent from any registry \u2014 Bend trust_policy/trust_status accept it by SEC bytes alone (no registry check exists to block it); whether shipped wallet UIs expose that choice is unverified/absent, hence PARTIAL not SATISFIED.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -2141,7 +2141,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Module-level BRC-68 decision validates name/note/icon/publicKey fields of a manifest proposal as data; fetching/selection is not performed.",
-        "limitations": "identity_discovery is imported only by LAWS/PROOF/conformance runners and names.bend — no production wallet caller fetches manifests or installs anchors; domain attribution of a fetched manifest is entirely host transport."
+        "limitations": "identity_discovery is imported only by LAWS/PROOF/conformance runners and names.bend \u2014 no production wallet caller fetches manifests or installs anchors; domain attribution of a fetched manifest is entirely host transport."
       },
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -2173,7 +2173,7 @@
       "Hosts must treat manifests as proposals, never auto-install rotations, and disclose any settings coupling between certifier trust, providers and permissions."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: manifest rotates to a new key at the same domain — Bend trust_policy only honors the key bytes the user selected in TrustAnchor values, so rotation cannot silently inherit trust at this layer; a host auto-importer would be the violator and none was found shipped.",
+      "description": "Hypothetical distinguishing case: manifest rotates to a new key at the same domain \u2014 Bend trust_policy only honors the key bytes the user selected in TrustAnchor values, so rotation cannot silently inherit trust at this layer; a host auto-importer would be the violator and none was found shipped.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -2222,7 +2222,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "Exact algorithm: subject_matches filter, contributing() excludes Revoked, dedup_pair by (type,serial,certifier) (pair_eq:604-607), distinct_issuers once-per-key, sum_anchor_weights, Qualifies iff trust_level<=weight; unselected issuers weight 0 (anchor_weight:599-602).",
-        "limitations": "AssertionEvidence carries no signature/fields/query binding — cryptographic validity and query-matching are host-asserted inputs, so trust_decision alone cannot establish 'verified, query-matching set' (L526). Ordering by weight descending (L533) is not implemented (decision only)."
+        "limitations": "AssertionEvidence carries no signature/fields/query binding \u2014 cryptographic validity and query-matching are host-asserted inputs, so trust_decision alone cannot establish 'verified, query-matching set' (L526). Ordering by weight descending (L533) is not implemented (decision only)."
       },
       {
         "classification": "TEST_PRESENT_UNCONFIRMED",
@@ -2234,7 +2234,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "§16.3 rows present: A+B=5 qualifies at 5, rejects at 6, removed-issuer recompute, repeated-certifier, threshold-3, revoked-excluded, status-unavailable explicit (lines 24-31).",
+        "scope": "\u00a716.3 rows present: A+B=5 qualifies at 5, rejects at 6, removed-issuer recompute, repeated-certifier, threshold-3, revoked-excluded, status-unavailable explicit (lines 24-31).",
         "limitations": "Retained fixtures not executed in this audit (source_inspection_only); closed laws in LAWS:5907-5925 pin single cases, not a quantified theorem."
       },
       {
@@ -2265,13 +2265,13 @@
       "Hosts must supply only signature-verified, query-bound evidence and must recompute decisions when policy changes (no cached Qualifies across anchor removal)."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing cases: (a) ten A-certificates — distinct_issuers sums A once (weight 3, fails at 5) as specified; (b) StatusUnavailable evidence reaching threshold — returns Qualifies{weight, StatusUnavailable}: status is disclosed in-type, but callers reading only Qualifies over-claim current certification (see R014); (c) conflicting signed cores under one (type,serial,certifier) — dedup silently keeps first (matching pinned transformer note L541) but AssertionEvidence cannot even represent the conflict.",
+      "description": "Hypothetical distinguishing cases: (a) ten A-certificates \u2014 distinct_issuers sums A once (weight 3, fails at 5) as specified; (b) StatusUnavailable evidence reaching threshold \u2014 returns Qualifies{weight, StatusUnavailable}: status is disclosed in-type, but callers reading only Qualifies over-claim current certification (see R014); (c) conflicting signed cores under one (type,serial,certifier) \u2014 dedup silently keeps first (matching pinned transformer note L541) but AssertionEvidence cannot even represent the conflict.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "The arithmetic core is an exact match to §11.2/§16.3 on inspected code with closed-vector laws/fixtures for every §16.3 row. Partial because (1) unreachable from production library/CLI/consumer/wallet graphs, (2) evidence cryptographic/query binding is host-asserted rather than type-enforced, (3) weight-descending ordering is absent, and (4) StatusUnavailable can accompany Qualifies (disclosed, but a presentation hazard).",
+    "rationale": "The arithmetic core is an exact match to \u00a711.2/\u00a716.3 on inspected code with closed-vector laws/fixtures for every \u00a716.3 row. Partial because (1) unreachable from production library/CLI/consumer/wallet graphs, (2) evidence cryptographic/query binding is host-asserted rather than type-enforced, (3) weight-descending ordering is absent, and (4) StatusUnavailable can accompany Qualifies (disclosed, but a presentation hazard).",
     "confidence": "MEDIUM",
-    "risk": "Fabricated AssertionEvidence records would qualify without any certificate existing — safe only while callers exclusively feed it from verified certificates, which no shipped caller does (module unreachable).",
+    "risk": "Fabricated AssertionEvidence records would qualify without any certificate existing \u2014 safe only while callers exclusively feed it from verified certificates, which no shipped caller does (module unreachable).",
     "recommended_verification": [
       "Compose trust_decision behind a verified-evidence constructor (Certificate bytes -> AssertionEvidence after signature+query binding) in library/consumer surfaces.",
       "Implement weight-descending ordering or document decision-only scope.",
@@ -2347,7 +2347,7 @@
       "Applications must present multiple qualifying subjects for user disambiguation (contact, checked key, fresh authenticated conversation)."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: two subjects share an email attribute — Bend decision model admits both (no ownership rule); a host UI picking certificates[0] would violate, and no shipped discovery UI exists to contradict.",
+      "description": "Hypothetical distinguishing case: two subjects share an email attribute \u2014 Bend decision model admits both (no ownership rule); a host UI picking certificates[0] would violate, and no shipped discovery UI exists to contradict.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -2395,7 +2395,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "identity_app header explicitly excludes contact storage/resolution (§12) — GAP G2 (identity-app.md:99). Grep across pkgs/adapters/cli/wallet src finds no contacts basket, ContactsManager or ContactSource (only PIKE add-contact in messages.bend, a different protocol).",
+        "scope": "identity_app header explicitly excludes contact storage/resolution (\u00a712) \u2014 GAP G2 (identity-app.md:99). Grep across pkgs/adapters/cli/wallet src finds no contacts basket, ContactsManager or ContactSource (only PIKE add-contact in messages.bend, a different protocol).",
         "limitations": "Absence evidence this audit at Bend 61f4305 / wallet 992d7e1."
       }
     ],
@@ -2421,7 +2421,7 @@
     "verdict": "JUSTIFIED_DEFERRAL",
     "rationale": "The consent/attribution semantics are partly formalizable types (local assertion vs issuer certificate), but the feature is a wallet storage+UI subsystem BendBSV does not ship in either wallet. Deferral is justified as a named separate boundary (GAP G2); the deterministic record format is assessed in R031 and CRUD/precedence in R032 so the deferral does not hide specifiable obligations.",
     "confidence": "MEDIUM",
-    "risk": "Without contacts, users cannot exercise the personal-authority path §11.3/§13.3 promise; applications may then over-rely on certifier discovery.",
+    "risk": "Without contacts, users cannot exercise the personal-authority path \u00a711.3/\u00a713.3 promise; applications may then over-rely on certifier discovery.",
     "recommended_verification": [
       "Implement contacts as a distinct Bend/wallet module (record format R031) with local-assertion typing that cannot be cast to Certificate."
     ],
@@ -2465,7 +2465,7 @@
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
         "scope": "No contact record type, [2,'contact'] derivation, PushDrop layout, bounds validator or HMAC tag exists in Bend (grep 'contact' in pkgs/*.bend: only PIKE messages and commands scope policy). Generic BRC-100 encrypt/sign + PushDrop primitives exist elsewhere but are not composed for contacts.",
-        "limitations": "§16.1 contact vector (plaintext, keyID, derived key, ciphertext, locking key, signatures, tag — L892-916) is not in compiled conformance fixtures."
+        "limitations": "\u00a716.1 contact vector (plaintext, keyID, derived key, ciphertext, locking key, signatures, tag \u2014 L892-916) is not in compiled conformance fixtures."
       }
     ],
     "surfaces": {
@@ -2484,15 +2484,15 @@
       "Hosts must preserve keyID+basket+key context in backup; readers must authenticate before decrypting and treat URLs/images as untrusted."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: unauthenticated JSON placed in the contacts basket — spec: malformed records must not acquire authority; no Bend reader exists to enforce or violate this today.",
+      "description": "Hypothetical distinguishing case: unauthenticated JSON placed in the contacts basket \u2014 spec: malformed records must not acquire authority; no Bend reader exists to enforce or violate this today.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "This is a fully deterministic format (an ideal Bend contract+fixture target, including the §16.1 vector), but it is wallet-storage functionality neither wallet ships. Deferral is justified only as an explicit named gap: unlike R008's ceremony duties, nothing here is inherently non-formal, so the recommendation is concrete implementation rather than permanent host trust.",
+    "rationale": "This is a fully deterministic format (an ideal Bend contract+fixture target, including the \u00a716.1 vector), but it is wallet-storage functionality neither wallet ships. Deferral is justified only as an explicit named gap: unlike R008's ceremony duties, nothing here is inherently non-formal, so the recommendation is concrete implementation rather than permanent host trust.",
     "confidence": "HIGH",
-    "risk": "Until implemented, §12's personal-authority story has no interoperable storage; ad-hoc host contact formats would fragment the ecosystem the section standardizes.",
+    "risk": "Until implemented, \u00a712's personal-authority story has no interoperable storage; ad-hoc host contact formats would fragment the ecosystem the section standardizes.",
     "recommended_verification": [
-      "Implement contact contract in Bend: bounds validator, [2,'contact'] encrypt/sign/verify, tag HMAC, customInstructions exactness — with §16.1 contact vector as compiled fixture (scriptSHA256 b9ae0f0a..., tag 24bf289d...)."
+      "Implement contact contract in Bend: bounds validator, [2,'contact'] encrypt/sign/verify, tag HMAC, customInstructions exactness \u2014 with \u00a716.1 contact vector as compiled fixture (scriptSHA256 b9ae0f0a..., tag 24bf289d...)."
     ],
     "related_brcs": [
       2,
@@ -2536,7 +2536,7 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "No contacts CRUD, cache, resolution helper or ContactSource exists in Bend or either wallet (grep). The MUST-NOT-fabricate-certificate half is vacuously honored: no code path creates synthetic issuer signatures/serials for contacts (identity_app AssertionEvidence cannot be serialized as a Certificate — different types, certificates_real Certificate requires real signature verification).",
+        "scope": "No contacts CRUD, cache, resolution helper or ContactSource exists in Bend or either wallet (grep). The MUST-NOT-fabricate-certificate half is vacuously honored: no code path creates synthetic issuer signatures/serials for contacts (identity_app AssertionEvidence cannot be serialized as a Certificate \u2014 different types, certificates_real Certificate requires real signature verification).",
         "limitations": "Vacuous satisfaction of the negative half only; positive CRUD/precedence semantics unimplemented."
       }
     ],
@@ -2556,15 +2556,15 @@
       "Hosts must bind update/removal spends to authenticated outpoints, refuse ambiguity, and keep local assertions typographically distinct from certificates across transports."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: injected ContactSource cast to certificate result and sent over BRC-100 binary — spec forbids; no such transport code exists in-tree (wallet discovery unsupported, R024), so the hazard is documented for implementers rather than observed.",
+      "description": "Hypothetical distinguishing case: injected ContactSource cast to certificate result and sent over BRC-100 binary \u2014 spec forbids; no such transport code exists in-tree (wallet discovery unsupported, R024), so the hazard is documented for implementers rather than observed.",
       "status": "hypothetical"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "CRUD/cache/precedence are deterministic wallet behaviours but belong to the unshipped contacts subsystem (with R031). The one presently-checkable invariant — synthetic local assertions cannot become valid certificates through Bend types — holds structurally. Deferral is justified as a single contacts work-package with the §16.3 contact-resolution rows as acceptance tests.",
+    "rationale": "CRUD/cache/precedence are deterministic wallet behaviours but belong to the unshipped contacts subsystem (with R031). The one presently-checkable invariant \u2014 synthetic local assertions cannot become valid certificates through Bend types \u2014 holds structurally. Deferral is justified as a single contacts work-package with the \u00a716.3 contact-resolution rows as acceptance tests.",
     "confidence": "MEDIUM",
     "risk": "Future ContactSource injection is a known footgun (Infinity priority, empty proof fields per L615); the type boundary must survive any implementation.",
     "recommended_verification": [
-      "Implement CRUD+resolution with §16.3 rows (sequential short-circuit, parallel override-not-union, contacts-disabled ignores) as fixtures; keep local-assertion result type unserializable as BRC-52."
+      "Implement CRUD+resolution with \u00a716.3 rows (sequential short-circuit, parallel override-not-union, contacts-disabled ignores) as fixtures; keep local-assertion result type unserializable as BRC-52."
     ],
     "related_brcs": [
       46,
@@ -2605,8 +2605,8 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "Decision layer preserves per-subject ambiguity and per-issuer attribution inputs needed by §13.1, but performs no exact-attribute comparison, recipient selection or payment binding.",
-        "limitations": "Journeys are labelled informative in §1 (L13); only the embedded MUST sentences are normative here. Exact comparison rules are per-type host policy (R022), payment binding is BRC-29/wallet composition, display provenance is UI."
+        "scope": "Decision layer preserves per-subject ambiguity and per-issuer attribution inputs needed by \u00a713.1, but performs no exact-attribute comparison, recipient selection or payment binding.",
+        "limitations": "Journeys are labelled informative in \u00a71 (L13); only the embedded MUST sentences are normative here. Exact comparison rules are per-type host policy (R022), payment binding is BRC-29/wallet composition, display provenance is UI."
       }
     ],
     "surfaces": {
@@ -2625,11 +2625,11 @@
       "Applications must exact-compare before presenting matches, require explicit recipient selection under ambiguity, and bind payment derivation to the selected key."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: Bob pays certificates[0] for a fuzzy email hit without exact compare — no shipped discovery/payment journey composes search-to-pay for identity (discovery unsupported R024; BRC-29 payment path exists wallet-side but takes caller-selected keys), so the hazard is prospective, not observed.",
+      "description": "Hypothetical distinguishing case: Bob pays certificates[0] for a fuzzy email hit without exact compare \u2014 no shipped discovery/payment journey composes search-to-pay for identity (discovery unsupported R024; BRC-29 payment path exists wallet-side but takes caller-selected keys), so the hazard is prospective, not observed.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Bend supplies the safe primitives (no first-claim rule, per-issuer attribution, per-subject decisions, authenticated peer binding R013) and no shipped surface commits the journey errors. Partial because the composition itself — exact compare, selection, provenance display, personal-authority path — is unimplemented host logic; the normative residue beyond primitives is presentation policy.",
+    "rationale": "Bend supplies the safe primitives (no first-claim rule, per-issuer attribution, per-subject decisions, authenticated peer binding R013) and no shipped surface commits the journey errors. Partial because the composition itself \u2014 exact compare, selection, provenance display, personal-authority path \u2014 is unimplemented host logic; the normative residue beyond primitives is presentation policy.",
     "confidence": "MEDIUM",
     "risk": "Once discovery ships, first-result/fuzzy-match payment selection is the highest-impact UX hazard in the document.",
     "recommended_verification": [
@@ -2718,7 +2718,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R035",
-    "requirement": "BRC-184 registration requests: before publishing the operator MUST inspect existing records for exact identifiers and correct/update rather than imply new allocation; author/operator overlap MUST be disclosed; tm_identity/ls_identity MUST NOT be published as invented ProtoMap tuples; historical 'username' field spelling MUST be preserved as distinct (inspect existing records, do not silently rename signed fields); registrations remain descriptive metadata — never wallet permission, issuer trust, exclusivity or signed-schema changes; the ten exact ProtoMap tuples, contacts BasketMap and four CertMap types/fields are requested descriptions, not on-chain claims until published.",
+    "requirement": "BRC-184 registration requests: before publishing the operator MUST inspect existing records for exact identifiers and correct/update rather than imply new allocation; author/operator overlap MUST be disclosed; tm_identity/ls_identity MUST NOT be published as invented ProtoMap tuples; historical 'username' field spelling MUST be preserved as distinct (inspect existing records, do not silently rename signed fields); registrations remain descriptive metadata \u2014 never wallet permission, issuer trust, exclusivity or signed-schema changes; the ten exact ProtoMap tuples, contacts BasketMap and four CertMap types/fields are requested descriptions, not on-chain claims until published.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -2769,11 +2769,11 @@
       "status": "not_applicable"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "Registration is a stewardship process (inspect, disclose, publish, correct) with exact-string data tables; the only code-relevant invariant — metadata never feeds acceptance — already holds by absence of any registry input to Bend trust paths. The process residue is genuinely non-formal and deferral is justified; the string tables are recorded in the source for a future registry client.",
+    "rationale": "Registration is a stewardship process (inspect, disclose, publish, correct) with exact-string data tables; the only code-relevant invariant \u2014 metadata never feeds acceptance \u2014 already holds by absence of any registry input to Bend trust paths. The process residue is genuinely non-formal and deferral is justified; the string tables are recorded in the source for a future registry client.",
     "confidence": "LOW",
     "risk": "Treating CertMap/programme listings as issuer appointment is the named hazard; Bend's selected-anchor model (R027/R028) structurally prevents it today.",
     "recommended_verification": [
-      "If a registry client is added, pin the §15.2/15.4 strings as fixtures and assert acceptance functions take no registry input."
+      "If a registry client is added, pin the \u00a715.2/15.4 strings as fixtures and assert acceptance functions take no registry input."
     ],
     "related_brcs": [
       184,
@@ -2787,7 +2787,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R036",
-    "requirement": "Test vectors and acceptance cases: §16.1 synthetic fixture (fixed keys/IVs test-only, MUST NOT be used for real accounts) with certificate binary lengths/hashes, derived signing key, master/verifier/anyone wrapper ciphertexts, publicRevelation payload/script/revelationID hashes, contact ciphertext/script/tag and issuance serial — expected: issuer signature verifies, master keys decrypt for intended parties, scalar-4 reveals only name, anyone reveals only email, subject+contact field signatures verify, both parties derive the same serial, public payload does not reveal name; §16.2 identity/lookup cases and §16.3 trust/contact-resolution rows are deterministic conformance cases.",
+    "requirement": "Test vectors and acceptance cases: \u00a716.1 synthetic fixture (fixed keys/IVs test-only, MUST NOT be used for real accounts) with certificate binary lengths/hashes, derived signing key, master/verifier/anyone wrapper ciphertexts, publicRevelation payload/script/revelationID hashes, contact ciphertext/script/tag and issuance serial \u2014 expected: issuer signature verifies, master keys decrypt for intended parties, scalar-4 reveals only name, anyone reveals only email, subject+contact field signatures verify, both parties derive the same serial, public payload does not reveal name; \u00a716.2 identity/lookup cases and \u00a716.3 trust/contact-resolution rows are deterministic conformance cases.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -2814,8 +2814,8 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "Certificates lane has 9 state-constructor rows (sig valid/invalid, trust trusted/untrusted/revoked, reveal ok/unauthorized/decrypt-fail/missing) — related BRC-52/53 coverage, NOT the §16.1 full-width vector (grep: §16.1 hashes/payload strings absent from conformance/).",
-        "limitations": "Fixtures not executed in this audit; §16.1 expected hashes (cert binary 353/424, payloadSHA256 adf73cef..., scriptSHA256 a4dd9d3d..., contact b9ae0f0a...) have no compiled Bend consumer test."
+        "scope": "Certificates lane has 9 state-constructor rows (sig valid/invalid, trust trusted/untrusted/revoked, reveal ok/unauthorized/decrypt-fail/missing) \u2014 related BRC-52/53 coverage, NOT the \u00a716.1 full-width vector (grep: \u00a716.1 hashes/payload strings absent from conformance/).",
+        "limitations": "Fixtures not executed in this audit; \u00a716.1 expected hashes (cert binary 353/424, payloadSHA256 adf73cef..., scriptSHA256 a4dd9d3d..., contact b9ae0f0a...) have no compiled Bend consumer test."
       },
       {
         "classification": "TEST_PRESENT_UNCONFIRMED",
@@ -2827,8 +2827,8 @@
         ],
         "revision": "61f43051fadf46075c799484ce7490174e860a4b",
         "execution_status": "source_inspection_only",
-        "scope": "§16.3 trust rows are present as fixtures+closed laws (A3+B2@5 qualifies, @6 rejects, removed-issuer, repeats, revoked-exclusion, status-unavailable, disabled-ok).",
-        "limitations": "§16.2 rows (tm/ls/withdrawal/selector/profile cases) and §16.3 contact-resolution rows have no fixtures because those subsystems are unimplemented (R016-R023,R030-R032)."
+        "scope": "\u00a716.3 trust rows are present as fixtures+closed laws (A3+B2@5 qualifies, @6 rejects, removed-issuer, repeats, revoked-exclusion, status-unavailable, disabled-ok).",
+        "limitations": "\u00a716.2 rows (tm/ls/withdrawal/selector/profile cases) and \u00a716.3 contact-resolution rows have no fixtures because those subsystems are unimplemented (R016-R023,R030-R032)."
       }
     ],
     "surfaces": {
@@ -2844,19 +2844,19 @@
       "Live-service submission is explicitly unnecessary per L946; vectors are offline conformance material."
     ],
     "host_responsibilities": [
-      "Hosts must never use §16.1 scalars/IVs for real accounts (test-only material)."
+      "Hosts must never use \u00a716.1 scalars/IVs for real accounts (test-only material)."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: running the §16.1 certificate through Bend verify — inspected preimage/signature code should accept (R005), but no compiled fixture proves byte-exact script/payload reconstruction; a subtle push-encoding or ordering divergence would only surface in interop.",
+      "description": "Hypothetical distinguishing case: running the \u00a716.1 certificate through Bend verify \u2014 inspected preimage/signature code should accept (R005), but no compiled fixture proves byte-exact script/payload reconstruction; a subtle push-encoding or ordering divergence would only surface in interop.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "§16.3 trust arithmetic is fixture+law pinned; certificate primitives have lane fixtures. Partial because the document's own full-width §16.1 vector (the strongest interop evidence, independently checked with Python/cryptography per L942) is not compiled anywhere in BendBSV, and §16.2/§16.3-contact rows await their subsystems.",
+    "rationale": "\u00a716.3 trust arithmetic is fixture+law pinned; certificate primitives have lane fixtures. Partial because the document's own full-width \u00a716.1 vector (the strongest interop evidence, independently checked with Python/cryptography per L942) is not compiled anywhere in BendBSV, and \u00a716.2/\u00a716.3-contact rows await their subsystems.",
     "confidence": "MEDIUM",
-    "risk": "Absent the §16.1 compiled vector, cross-implementation divergence in preimage ordering, anyone-keyring derivation or PushDrop encoding could persist undetected despite code inspection agreement.",
+    "risk": "Absent the \u00a716.1 compiled vector, cross-implementation divergence in preimage ordering, anyone-keyring derivation or PushDrop encoding could persist undetected despite code inspection agreement.",
     "recommended_verification": [
-      "Compile §16.1 as consumer fixtures: certificate verify+preimage hashes, four wrappers, public payload/script hashes, contact decrypt+tag, issuance serial — one lane per expected result in L940.",
-      "Add §16.2 rows as host-predicate fixtures when R018-R023 land."
+      "Compile \u00a716.1 as consumer fixtures: certificate verify+preimage hashes, four wrappers, public payload/script hashes, contact decrypt+tag, issuance serial \u2014 one lane per expected result in L940.",
+      "Add \u00a716.2 rows as host-predicate fixtures when R018-R023 land."
     ],
     "related_brcs": [
       52,
@@ -2871,7 +2871,7 @@
   {
     "brc": 189,
     "requirement_id": "BRC-0189-R037",
-    "requirement": "Compatibility boundaries (§17.2) implementers MUST retain: documented field ordering/preserved signed bytes (no silent normalization), verify before assuming non-issuer revealer support, honor documented discovery permission behaviour, actual pagination semantics (not cache-key-only, >32 issuers partitioned), declared search profiles, separation of signature/BEEF/withdrawal/revocation current-state checks, no synthetic-contact-as-certificate serialization, presentation heuristics != signed assertions, and honest SocialCert scope (disabled-revocation sentinel is not a revocation service); conformance claims MUST identify release, profile, role and remaining differences.",
+    "requirement": "Compatibility boundaries (\u00a717.2) implementers MUST retain: documented field ordering/preserved signed bytes (no silent normalization), verify before assuming non-issuer revealer support, honor documented discovery permission behaviour, actual pagination semantics (not cache-key-only, >32 issuers partitioned), declared search profiles, separation of signature/BEEF/withdrawal/revocation current-state checks, no synthetic-contact-as-certificate serialization, presentation heuristics != signed assertions, and honest SocialCert scope (disabled-revocation sentinel is not a revocation service); conformance claims MUST identify release, profile, role and remaining differences.",
     "normative_strength": "MUST",
     "source": {
       "path": "ReferenceRepos/BRCs/wallet/0189.md",
@@ -2917,7 +2917,7 @@
       "Hosts making conformance claims must name release/profile/role/differences."
     ],
     "counterexample": {
-      "description": "Hypothetical distinguishing case: claiming 'BRC-189 conformant wallet' from certificate custody alone — shipped JS wallet implements custody/disclosure but not discovery/publication/contacts; no in-tree claim text was found making the blanket claim, hence prospective.",
+      "description": "Hypothetical distinguishing case: claiming 'BRC-189 conformant wallet' from certificate custody alone \u2014 shipped JS wallet implements custody/disclosure but not discovery/publication/contacts; no in-tree claim text was found making the blanket claim, hence prospective.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
@@ -2989,7 +2989,7 @@
       "status": "not_applicable"
     },
     "verdict": "JUSTIFIED_DEFERRAL",
-    "rationale": "The formalizable core — evidence/trust/permission type separation — is implemented and assessed in R001-R007/R014/R028. The residue (consent quality, backup practice, rendering safety, provider continuity) is operational host behaviour that cannot be reduced to a pure predicate without inventing host contracts; deferral is justified while the boundary types that make misuse visible are in place.",
+    "rationale": "The formalizable core \u2014 evidence/trust/permission type separation \u2014 is implemented and assessed in R001-R007/R014/R028. The residue (consent quality, backup practice, rendering safety, provider continuity) is operational host behaviour that cannot be reduced to a pure predicate without inventing host contracts; deferral is justified while the boundary types that make misuse visible are in place.",
     "confidence": "MEDIUM",
     "risk": "Backup loss of master keyrings/contacts derivation data is the irreversible-failure mode; currently contacts do not exist and certificate backup flows through wallet store CAS (R009) without a documented BRC-189 backup checklist.",
     "recommended_verification": [

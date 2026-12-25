@@ -76,6 +76,7 @@ const OP_BRC36_VERIFY = 28;
 const OP_TSC_VERIFY = 29;
 const OP_TX_FRAME = 30;
 const OP_BUMP = 70;
+const OP_SPV_KNOWN = 77;
 
 const utf8Enc = new TextEncoder();
 const utf8Dec = new TextDecoder('utf-8', { fatal: true });
@@ -126,6 +127,9 @@ function domainStatusAllowed(op, code) {
   if (op === 1) return code >= 2 && code <= 8;
   if (op === 2 || op === OP_SPV || op === OP_SPV_AT_HEIGHTS || op === OP_BEEF_HEIGHTS) {
     return code >= 9 && code <= 18;
+  }
+  if (op === OP_SPV_KNOWN) {
+    return (code >= 9 && code <= 18) || code === 29;
   }
   if (op === OP_VERIFY_PAYMENT) {
     return (code >= 9 && code <= 18) || code === 40 || code === 41;
@@ -328,6 +332,91 @@ export function verifySpv(bytes, options) {
   ], 40);
   if (!r.ok) return r.res;
   return { status: 'ok', txid: r.payload.slice(0, 32), totalFeeLE: r.payload.slice(32) };
+}
+
+function encodeCompactSize(n) {
+  if (!Number.isInteger(n) || n < 0) return null;
+  if (n < 253) return Uint8Array.of(n);
+  if (n <= 0xffff) return Uint8Array.of(253, n & 0xff, (n >>> 8) & 0xff);
+  if (n <= 0xffffffff) return Uint8Array.of(254, n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff);
+  return null;
+}
+
+function encodeKnownSource(src) {
+  if (!src || typeof src !== 'object' || !isBytes(src.txid, 32) || !Array.isArray(src.outputs)) return null;
+  const nEnc = encodeCompactSize(src.outputs.length);
+  if (!nEnc) return null;
+  const parts = [Uint8Array.of(1), src.txid, nEnc];
+  let total = 1 + 32 + nEnc.length;
+  for (const out of src.outputs) {
+    if (!out || typeof out !== 'object' || !isU64(out.satoshis) || !isBytes(out.lockingScript)) return null;
+    const scLen = encodeCompactSize(out.lockingScript.length);
+    if (!scLen) return null;
+    parts.push(u64Bytes(out.satoshis), scLen, out.lockingScript);
+    total += 8 + scLen.length + out.lockingScript.length;
+    if (total > 1 + limits.rawBytes) return 'limit';
+  }
+  const merged = new Uint8Array(total);
+  let off = 0;
+  for (const p of parts) {
+    merged.set(p, off);
+    off += p.length;
+  }
+  return merged;
+}
+
+export function verifySpvWithKnown(bytes, options) {
+  if (!isBytes(bytes) || !options || typeof options !== 'object') return failed(1);
+  const {
+    mode, baseHeight, anchor = null, headers, flags, scriptWork, minimumFee,
+    finality = null, knownTransactions = [], knownSources = [],
+  } = options;
+  if ((mode !== 'beef' && mode !== 'atomic') || !isU64(baseHeight)
+      || (anchor !== null && (!isU64(anchor.height) || !isBytes(anchor.id, 32)))
+      || !Array.isArray(headers) || !isU32(flags) || flags > 63
+      || !isU32(scriptWork) || !isU64(minimumFee)
+      || (finality !== null && (!isU64(finality.height) || !isU64(finality.medianTimePast)))
+      || !Array.isArray(knownTransactions) || !Array.isArray(knownSources)) return failed(1);
+  const knownCount = knownTransactions.length + knownSources.length;
+  if (bytes.length > limits.receiptBytes || headers.length > limits.headers
+      || scriptWork > limits.scriptWork || knownCount > limits.buildSources) return failed(17);
+  for (const header of headers) if (!isBytes(header, 80)) return failed(1);
+
+  const knownFields = [];
+  for (const rawTx of knownTransactions) {
+    if (!isBytes(rawTx)) return failed(1);
+    if (rawTx.length > limits.rawBytes) return failed(17);
+    const tagged = new Uint8Array(1 + rawTx.length);
+    tagged[0] = 0;
+    tagged.set(rawTx, 1);
+    knownFields.push(tagged);
+  }
+  for (const src of knownSources) {
+    const encSrc = encodeKnownSource(src);
+    if (encSrc === null) return failed(1);
+    if (encSrc === 'limit') return failed(17);
+    knownFields.push(encSrc);
+  }
+
+  const meta = new Uint8Array(8);
+  meta.set([Number(mode === 'atomic'), Number(anchor !== null), Number(finality !== null), flags]);
+  const mv = new DataView(meta.buffer);
+  mv.setUint16(4, scriptWork, true);
+  mv.setUint16(6, knownCount, true);
+  const r = callBridge(OP_SPV_KNOWN, [
+    bytes, meta, u64Bytes(baseHeight), u64Bytes(anchor?.height ?? 0n),
+    anchor?.id ?? new Uint8Array(32), u64Bytes(minimumFee), u64Bytes(finality?.height ?? 0n),
+    u64Bytes(finality?.medianTimePast ?? 0n), ...knownFields, ...headers,
+  ], 41);
+  if (!r.ok) return r.res;
+  const tier = r.payload[0];
+  if (tier !== 0 && tier !== 1) return runtimeFailed();
+  return {
+    status: 'ok',
+    trustTier: tier === 0 ? 'full-spv' : 'known-assumed',
+    txid: r.payload.slice(1, 33),
+    totalFeeLE: r.payload.slice(33, 41),
+  };
 }
 
 export function verifySpvAtHeights(bytes, options) {

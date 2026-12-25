@@ -818,6 +818,78 @@ static bendbsv_status impl_verify_spv(exec_target t, const uint8_t *pkg,
     return execute_result(t, OP_SPV, fields, SPV_FIELDS + o->header_count, result);
 }
 
+static bendbsv_status impl_verify_spv_with_known(exec_target t, const uint8_t *pkg,
+                                                 size_t pkg_len,
+                                                 const bendbsv_spv_options *o,
+                                                 const bendbsv_known_parent *known_parents,
+                                                 size_t known_count,
+                                                 bendbsv_known_spv_result *result) {
+    if (!valid_target(t) || !valid_buf(pkg, pkg_len) || !result || !o ||
+        o->mode > BENDBSV_ATOMIC_BEEF || o->script_flags > 63 || o->has_anchor > 1 ||
+        o->has_finality > 1 || (!o->headers && o->header_count) ||
+        (!known_parents && known_count))
+        return BENDBSV_BAD_ARGUMENT;
+    if (pkg_len > BENDBSV_MAX_RECEIPT_BYTES || o->header_count > BENDBSV_MAX_HEADERS ||
+        o->script_work > BENDBSV_MAX_SCRIPT_WORK || known_count > BENDBSV_MAX_BUILD_SOURCES)
+        return BENDBSV_RESOURCE_LIMIT;
+
+    uint8_t meta[8] = {o->mode, o->has_anchor, o->has_finality, o->script_flags};
+    le(meta + 4, 2, o->script_work);
+    le(meta + 6, 2, known_count);
+    uint8_t heights_fees[5][8];
+    le(heights_fees[0], 8, o->base_height);
+    le(heights_fees[1], 8, o->anchor_height);
+    le(heights_fees[2], 8, o->minimum_fee);
+    le(heights_fees[3], 8, o->finality_height);
+    le(heights_fees[4], 8, o->finality_mtp);
+
+    size_t total_known_bytes = 0;
+    for (size_t i = 0; i < known_count; ++i) {
+        if (known_parents[i].kind > BENDBSV_KNOWN_SOURCE_OUTPUTS ||
+            !valid_buf(known_parents[i].bytes, known_parents[i].len))
+            return BENDBSV_BAD_ARGUMENT;
+        if (known_parents[i].len > BENDBSV_MAX_RAW_BYTES)
+            return BENDBSV_RESOURCE_LIMIT;
+        total_known_bytes += 1 + known_parents[i].len;
+    }
+
+    uint8_t *known_buf = NULL;
+    if (total_known_bytes > 0) {
+        known_buf = (uint8_t *)malloc(total_known_bytes);
+        if (!known_buf) return BENDBSV_WORKER_START_FAILED;
+    }
+
+    field fields[SPV_FIELDS + BENDBSV_MAX_BUILD_SOURCES + BENDBSV_MAX_HEADERS] = {
+        {pkg, pkg_len}, {meta, sizeof meta}, {heights_fees[0], 8},
+        {heights_fees[1], 8}, {o->anchor_id, 32}, {heights_fees[2], 8},
+        {heights_fees[3], 8}, {heights_fees[4], 8}
+    };
+    size_t off = 0;
+    for (size_t i = 0; i < known_count; ++i) {
+        known_buf[off] = known_parents[i].kind;
+        if (known_parents[i].len > 0)
+            memcpy(known_buf + off + 1, known_parents[i].bytes, known_parents[i].len);
+        fields[SPV_FIELDS + i] = (field){known_buf + off, 1 + known_parents[i].len};
+        off += 1 + known_parents[i].len;
+    }
+    for (size_t i = 0; i < o->header_count; ++i)
+        fields[SPV_FIELDS + known_count + i] = (field){o->headers[i], 80};
+
+    uint8_t reply[41];
+    size_t got = 0;
+    bendbsv_status st = execute_raw(t, OP_SPV_KNOWN, fields,
+                                    SPV_FIELDS + known_count + o->header_count,
+                                    41, reply, sizeof reply, &got);
+    free(known_buf);
+    if (st == BENDBSV_OK) {
+        if (got != 41 || reply[0] > BENDBSV_SPV_KNOWN_ASSUMED) return BENDBSV_WORKER_PROTOCOL;
+        result->trust_tier = reply[0];
+        memcpy(result->txid, reply + 1, 32);
+        memcpy(result->amount_le, reply + 33, 8);
+    }
+    return st;
+}
+
 static bendbsv_status impl_verify_spv_at_heights(exec_target t, const uint8_t *pkg,
     size_t len, const bendbsv_sparse_spv_options *o, bendbsv_result *result) {
     if (!valid_target(t) || !valid_buf(pkg, len) || !o || !result ||
@@ -2711,6 +2783,8 @@ bendbsv_status bendbsv_tsc_verify(const char *w, const uint8_t *proof, size_t le
 { return impl_tsc_verify(oneshot(w), proof, len, o, out); }
 bendbsv_status bendbsv_verify_spv(const char *w, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(oneshot(w), pkg, len, o, r); }
+bendbsv_status bendbsv_verify_spv_with_known(const char *w, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, const bendbsv_known_parent *kp, size_t klen, bendbsv_known_spv_result *r)
+{ return impl_verify_spv_with_known(oneshot(w), pkg, len, o, kp, klen, r); }
 bendbsv_status bendbsv_verify_spv_at_heights(const char *w, const uint8_t *pkg, size_t len,
     const bendbsv_sparse_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv_at_heights(oneshot(w), pkg, len, o, r); }
@@ -2974,6 +3048,8 @@ bendbsv_status bendbsv_session_tsc_verify(bendbsv_session *s, const uint8_t *pro
 { return impl_tsc_verify(sess_t(s), proof, len, o, out); }
 bendbsv_status bendbsv_session_verify_spv(bendbsv_session *s, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv(sess_t(s), pkg, len, o, r); }
+bendbsv_status bendbsv_session_verify_spv_with_known(bendbsv_session *s, const uint8_t *pkg, size_t len, const bendbsv_spv_options *o, const bendbsv_known_parent *kp, size_t klen, bendbsv_known_spv_result *r)
+{ return impl_verify_spv_with_known(sess_t(s), pkg, len, o, kp, klen, r); }
 bendbsv_status bendbsv_session_verify_spv_at_heights(bendbsv_session *s, const uint8_t *pkg, size_t len,
     const bendbsv_sparse_spv_options *o, bendbsv_result *r)
 { return impl_verify_spv_at_heights(sess_t(s), pkg, len, o, r); }

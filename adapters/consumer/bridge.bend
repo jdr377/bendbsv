@@ -1,5 +1,6 @@
 import Base
 import ./canonical_headers.bend as Canonical
+import ../../pkgs/primitives/cursor.bend as Cursor
 import ../../pkgs/primitives/validated.bend as Validated
 import ../../pkgs/primitives/hash.bend as Hash
 import ../../pkgs/primitives/u64.bend as U64
@@ -2309,11 +2310,130 @@ def op_bump(args: +List<+List<U32>>) -> +List<U32>:
     case _:
       [1]
 
-def dispatch_op.bump(+op: U32, args: +List<+List<U32>>, b70: Bool) -> +List<U32>:
-  match b70:
+# ==============================================================================
+# OP 77: OP_SPV_KNOWN (BRC-96 agreed-parent BEEF V2 / Atomic SPV verification)
+# ==============================================================================
+
+type SplitKnown is Data:
+  SplitKnown{known: +List<Value.SourceOutput>, headers: +List<+List<U32>>}
+
+def parse_known_raw(r: Result<&2, &2, Tx.TxWireError, Tx.TransactionBytes>, +raw: +List<U32>) -> Maybe<&2, Value.SourceOutput>:
+  match r:
+    case Fail{_}:
+      None{}
+    case Done{Tx.TransactionBytes{_, _, outputs, _}}:
+      Some{Value.SourceOutput{Hash.hash256(raw), outputs}}
+
+def parse_known_outs.eof(is_eof: Bool, +txid: +List<U32>, +outputs: +List<Tx.TxOutBytes>) -> Maybe<&2, Value.SourceOutput>:
+  match is_eof:
     case True{}:
-      op_bump(args)
+      Some{Value.SourceOutput{txid, outputs}}
     case False{}:
+      None{}
+
+def parse_known_outs.done(+txid: +List<U32>, r: Result<&2, &2, Tx.TxWireError, Tx.OutputsOut>) -> Maybe<&2, Value.SourceOutput>:
+  match r:
+    case Fail{_}:
+      None{}
+    case Done{Tx.OutputsOut{outputs, rest}}:
+      parse_known_outs.eof(Nat.is_eq(Cursor.remaining(rest), 0n), txid, outputs)
+
+def parse_known_outs.count(+txid: +List<U32>, r: Result<&2, &2, Tx.TxWireError, Tx.CountOut>) -> Maybe<&2, Value.SourceOutput>:
+  match r:
+    case Fail{_}:
+      None{}
+    case Done{Tx.CountOut{n_out, rest}}:
+      parse_known_outs.done(txid, Tx.parse_outputs(rest, n_out))
+
+def parse_known_outs.txid(r: Result<&2, &2, Cursor.ParseError, Cursor.CursorExact>) -> Maybe<&2, Value.SourceOutput>:
+  match r:
+    case Fail{_}:
+      None{}
+    case Done{Cursor.CursorExact{txid, rest}}:
+      parse_known_outs.count(txid, Tx.read_count(rest))
+
+def parse_known_outs.checked(ok: Bool, +body: +List<U32>) -> Maybe<&2, Value.SourceOutput>:
+  match ok:
+    case False{}:
+      None{}
+    case True{}:
+      parse_known_outs.txid(Cursor.read_exact(32, 32, Cursor.Cursor{body}))
+
+def parse_known_parent(entry: +List<U32>) -> Maybe<&2, Value.SourceOutput>:
+  match entry:
+    case 0 <> +raw:
+      parse_known_raw(Tx.deserialize_checked(raw), raw)
+    case 1 <> +body:
+      parse_known_outs.checked(Validated.bytes_ok(body), body)
+    case _:
+      None{}
+
+def split_known.join(item: Maybe<&2, Value.SourceOutput>, rest: Maybe<&2, SplitKnown>) -> Maybe<&2, SplitKnown>:
+  match item rest:
+    case Some{src} Some{SplitKnown{items, headers}}:
+      Some{SplitKnown{Con{src, items}, headers}}
+    case _ _:
+      None{}
+
+def split_known(n: Nat, fields: +List<+List<U32>>) -> Maybe<&2, SplitKnown>:
+  match n fields:
+    case 0n rest:
+      Some{SplitKnown{Nil{}, rest}}
+    case 1n+more entry <> rest:
+      split_known.join(parse_known_parent(entry), split_known(more, rest))
+    case _ _:
+      None{}
+
+def known_spv_result(r: Result<&2, &2, Package.PackageError, Package.KnownPackageResult>) -> +List<U32>:
+  match r:
+    case Done{Package.FullSpv{id, total_fee}}:
+      0 <> 0 <> List.append(&2, U32, id, U64.to_le_bytes(total_fee))
+    case Done{Package.KnownAssumedSpv{id, total_fee}}:
+      0 <> 1 <> List.append(&2, U32, id, U64.to_le_bytes(total_fee))
+    case Fail{e}:
+      receipt_error(e)
+
+def known_spv_view(atomic: Bool, bytes: +List<U32>, view: Maybe<Spv.ChainView>, policy: Package.PackagePolicy, +known: +List<Value.SourceOutput>) -> +List<U32>:
+  match atomic view:
+    case _ None{}:
+      [9]
+    case True{} Some{chain}:
+      known_spv_result(Package.verify_atomic_spv_with_known(bytes, chain, policy, known))
+    case False{} Some{chain}:
+      known_spv_result(Package.verify_beef_spv_with_known(bytes, chain, policy, known))
+
+def known_spv_fields.split(split: Maybe<&2, SplitKnown>, bytes: +List<U32>, mode: U32, has_anchor: U32, base_value: U64.U64, anchor_value: U64.U64, anchor_id: +List<U32>, policy: Package.PackagePolicy) -> +List<U32>:
+  match split:
+    case None{}:
+      [29]
+    case Some{SplitKnown{known, headers}}:
+      view = Verify.wrap_view(U32.is_eq(has_anchor, 1), base_value, anchor_value, anchor_id, headers)
+      known_spv_view(U32.is_eq(mode, 1), bytes, view, policy, known)
+
+def known_spv_fields(bytes: +List<U32>, meta: +List<U32>, base: Maybe<U64.U64>, anchor: Maybe<U64.U64>, anchor_id: +List<U32>, fee: Maybe<U64.U64>, height: Maybe<U64.U64>, mtp: Maybe<U64.U64>, tail: +List<+List<U32>>) -> +List<U32>:
+  match meta base anchor fee height mtp:
+    case [mode, has_anchor, has_finality, flags, budget_lo, budget_hi, kn_lo, kn_hi] Some{base_value} Some{anchor_value} Some{min_fee} Some{final_height} Some{final_mtp}:
+      budget = U32.to_nat(U64.reasm_word(budget_lo, budget_hi, 0, 0))
+      kn_count = U32.to_nat(U64.reasm_word(kn_lo, kn_hi, 0, 0))
+      policy = Verify.spv_spend_policy(flags, budget, min_fee, U32.is_eq(has_finality, 1), final_height, final_mtp)
+      known_spv_fields.split(split_known(kn_count, tail), bytes, mode, has_anchor, base_value, anchor_value, anchor_id, policy)
+    case _ _ _ _ _ _:
+      [1]
+
+def op_spv_known(args: +List<+List<U32>>) -> +List<U32>:
+  match args:
+    case bytes <> meta <> base <> anchor <> anchor_id <> fee <> height <> mtp <> tail:
+      known_spv_fields(bytes, meta, U64.from_le_bytes(base), U64.from_le_bytes(anchor), anchor_id, U64.from_le_bytes(fee), U64.from_le_bytes(height), U64.from_le_bytes(mtp), tail)
+    case _:
+      [1]
+
+def dispatch_op.bump(+op: U32, args: +List<+List<U32>>, b70: Bool, b77: Bool) -> +List<U32>:
+  match b70 b77:
+    case True{} _:
+      op_bump(args)
+    case _ True{}:
+      op_spv_known(args)
+    case _ _:
       dispatch_op.lo(U32.is_eq(op, 3), U32.is_eq(op, 4), U32.is_eq(op, 5), U32.is_eq(op, 6), U32.is_eq(op, 7), U32.is_eq(op, 8), op, args)
 
 def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b29: Bool, b30: Bool) -> +List<U32>:
@@ -2327,7 +2447,7 @@ def dispatch_op.brc36(+op: U32, args: +List<+List<U32>>, b27: Bool, b28: Bool, b
     case _ _ _ True{}:
       op_frame(args)
     case _ _ _ _:
-      dispatch_op.bump(op, args, U32.is_eq(op, 70))
+      dispatch_op.bump(op, args, U32.is_eq(op, 70), U32.is_eq(op, 77))
 
 def dispatch_op.extra(+op: U32, args: +List<+List<U32>>, mainnet: Bool, inputs: Bool, source_outputs: Bool, payment: Bool) -> +List<U32>:
   match mainnet inputs source_outputs payment:

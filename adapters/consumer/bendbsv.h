@@ -333,11 +333,36 @@ bendbsv_status bendbsv_tsc_verify(const char *worker,
                                   const bendbsv_tsc_verify_options *options,
                                   bendbsv_tsc_verified *out);
 
-/* --- BRC-9 / BRC-62 general SPV package & header-chain verification --- */
+/* --- BRC-9 / BRC-62 / BRC-96 general SPV package & header-chain verification --- */
+enum {
+    BENDBSV_SPV_FULL = 0,
+    BENDBSV_SPV_KNOWN_ASSUMED = 1
+};
+enum {
+    BENDBSV_KNOWN_RAW_TX = 0,
+    BENDBSV_KNOWN_SOURCE_OUTPUTS = 1
+};
+typedef struct {
+    uint8_t kind;            /* BENDBSV_KNOWN_RAW_TX (0) or BENDBSV_KNOWN_SOURCE_OUTPUTS (1). */
+    const uint8_t *bytes;    /* Raw tx bytes (kind=0) or txid(32)||varint(n)||TxOut* (kind=1). */
+    size_t len;
+} bendbsv_known_parent;
+typedef struct {
+    uint8_t trust_tier;      /* BENDBSV_SPV_FULL (0) or BENDBSV_SPV_KNOWN_ASSUMED (1). */
+    uint8_t txid[32];        /* Internal byte order. */
+    uint8_t amount_le[8];    /* Total verified unmined SPV fee (LE). */
+} bendbsv_known_spv_result;
+
 bendbsv_status bendbsv_verify_spv(const char *worker, const uint8_t *pkg,
                                   size_t pkg_len,
                                   const bendbsv_spv_options *options,
                                   bendbsv_result *result);
+bendbsv_status bendbsv_verify_spv_with_known(const char *worker, const uint8_t *pkg,
+                                             size_t pkg_len,
+                                             const bendbsv_spv_options *options,
+                                             const bendbsv_known_parent *known_parents,
+                                             size_t known_count,
+                                             bendbsv_known_spv_result *result);
 bendbsv_status bendbsv_verify_spv_at_heights(const char *worker, const uint8_t *pkg, size_t len,
     const bendbsv_sparse_spv_options *options, bendbsv_result *result);
 bendbsv_status bendbsv_beef_required_heights(const char *worker, const uint8_t *pkg, size_t len,
@@ -1105,6 +1130,12 @@ bendbsv_status bendbsv_session_verify_spv(bendbsv_session *session,
                                           const uint8_t *pkg, size_t pkg_len,
                                           const bendbsv_spv_options *options,
                                           bendbsv_result *result);
+bendbsv_status bendbsv_session_verify_spv_with_known(bendbsv_session *session,
+                                                     const uint8_t *pkg, size_t pkg_len,
+                                                     const bendbsv_spv_options *options,
+                                                     const bendbsv_known_parent *known_parents,
+                                                     size_t known_count,
+                                                     bendbsv_known_spv_result *result);
 bendbsv_status bendbsv_session_verify_spv_at_heights(bendbsv_session *session, const uint8_t *pkg, size_t len,
     const bendbsv_sparse_spv_options *options, bendbsv_result *result);
 bendbsv_status bendbsv_session_beef_required_heights(bendbsv_session *session, const uint8_t *pkg, size_t len,

@@ -467,3 +467,10 @@ def brc38_validated_canonical_document(+bytes: +List<U32>) -> Result<&2, &2, Brc
 def brc38_open_and_validate(+bytes: +List<U32>, +key: +List<U32>) -> Result<&2, &2, Brc38Document.Br38ImportError, Unit>:
   Brc38Document.open_brc38_and_validate(bytes, key)
 
+# BRC-96 BEEF V2 / Atomic BEEF SPV verification with explicit agreed-parent outputs (bsv-av1e.67).
+def spv_verify_beef_with_known(+bytes: +List<U32>, view: Spv.ChainView, policy: SpvPackage.PackagePolicy, +known_sources: +List<TxValidate.SourceOutput>) -> Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>:
+  SpvPackage.verify_beef_spv_with_known(bytes, view, policy, known_sources)
+
+def spv_verify_atomic_with_known(bytes: +List<U32>, view: Spv.ChainView, policy: SpvPackage.PackagePolicy, +known_sources: +List<TxValidate.SourceOutput>) -> Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>:
+  SpvPackage.verify_atomic_spv_with_known(bytes, view, policy, known_sources)
+

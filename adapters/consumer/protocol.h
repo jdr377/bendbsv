@@ -99,7 +99,9 @@ enum {
     /* BRC-69 / BRC-72 / BRC-94 / BRC-97 key linkage provers & verifiers (bsv-av1e.66):
        sub-ops 0..4 (revealSpecific, decryptSpecific, revealCounterparty,
        decryptCounterparty, deriveChildPublicFromOffset). */
-    OP_BRC69_LINKAGE = 76
+    OP_BRC69_LINKAGE = 76,
+    /* BRC-96 BEEF V2 / Atomic SPV verification with explicit agreed parents (bsv-av1e.67). */
+    OP_SPV_KNOWN = 77
 };
 
 enum {
@@ -162,7 +164,7 @@ static inline int frame_valid(const uint8_t *in, uint8_t op) {
 }
 
 static inline int valid_op(uint8_t op) {
-    return (op >= RAW && op <= OP_TX_FRAME) || op == OP_BUMP;
+    return (op >= RAW && op <= OP_TX_FRAME) || op == OP_BUMP || op == OP_SPV_KNOWN;
 }
 
 static inline int valid_wallet_op(uint8_t op) {
@@ -184,6 +186,9 @@ static inline int domain_status(uint8_t op, uint8_t code) {
         return code >= BENDBSV_BAD_BYTE && code <= BENDBSV_NO_OUTPUT;
     if (op == RECEIPT || op == OP_SPV || op == OP_SPV_AT_HEIGHTS || op == OP_BEEF_HEIGHTS)
         return code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY;
+    if (op == OP_SPV_KNOWN)
+        return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
+            || code == BENDBSV_INVALID_FORMAT;
     if (op == OP_VERIFY_PAYMENT)
         return (code >= BENDBSV_INVALID_RECEIPT && code <= BENDBSV_FEE_BELOW_POLICY)
             || code == BENDBSV_PAYMENT_SCRIPT_MISMATCH

@@ -19039,3 +19039,98 @@ law bsv_brc100_linkage_counterparty_bad_priv_rejected:
   for +iv_l: +List<U32>
   for +iv_p: +List<U32>
   {KeyLink.reveal_counterparty_key_linkage(Nil{}, cp_sec, ver_sec, rtime, nonce_r, iv_l, iv_p) == Fail{KeyLink.BadPrivateKey{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyRevelation>}
+
+# ==============================================================================
+# BRC-96 BEEF V2, Txid Only Extension & Agreed-Parent SPV (bsv-av1e.67)
+# Pinned ReferenceRepos/BRCs/transactions/0096.md
+# SHA-256 a926b71552b4bb6f8bb95f0dabd7e21a445beaee7c1360edc9508e8d86944e79
+# ==============================================================================
+
+law bsv_brc96_v2_bad_version_rejected:
+  # BRC-96 R001 (0096.md:46,54). Any BEEF V2 header failing the exact 0x0200BEEF (4022206466) version check rejects with BadVersion for every remainder cursor.
+  for value: U32
+  for +rest: Cursor.Cursor
+  {BeefWireS.parse_beef_v2.version_check(value, rest, False{}) == Fail{BeefWireS.BadVersion{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV2>}
+
+law bsv_brc96_v2_bad_format_flag_3:
+  # BRC-96 R009 (0096.md:58-61). Tx Data Format 03 (outside {00, 01, 02}) rejects with BadFormatFlag for every remainder cursor.
+  for +rest: Cursor.Cursor
+  {BeefWireS.tx_v2.format(3, rest) == Fail{BeefWireS.BadFormatFlag{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.TxV2Out>}
+
+law bsv_brc96_v2_bad_format_flag_ff:
+  # BRC-96 R009 (0096.md:58-61). Tx Data Format 0xff (outside {00, 01, 02}) rejects with BadFormatFlag for every remainder cursor.
+  for +rest: Cursor.Cursor
+  {BeefWireS.tx_v2.format(255, rest) == Fail{BeefWireS.BadFormatFlag{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.TxV2Out>}
+
+law bsv_brc96_v2_trailing_rejected:
+  # BRC-96 R001/R009 (0096.md:52-61). Any non-empty trailing remainder after the declared V2 transaction records rejects with Trailing for every BUMP and record list.
+  for +b: U32
+  for +tail: +List<U32>
+  for +bumps: +List<BumpWire.Bump>
+  for +txs: +List<BeefWireS.BeefV2Record>
+  {BeefWireS.finish_beef_v2(Cursor.Cursor{b <> tail}, bumps, txs) == Fail{BeefWireS.Trailing{}} : Result<&2, &2, BeefWireS.BeefWireError, BeefWireS.BeefV2>}
+
+law bsv_brc96_v2_serialize_txid_short_rejected:
+  # BRC-96 R004 (0096.md:61). Checked V2 serializer rejects any format-02 txid shorter than 32 bytes with Truncated.
+  for +txid: +List<U32>
+  for big: Bool
+  {BeefWireS.serialize_v2_record.txid_len(txid, True{}, big) == Fail{BeefWireS.Truncated{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+law bsv_brc96_v2_serialize_txid_long_rejected:
+  # BRC-96 R004 (0096.md:61). Checked V2 serializer rejects any format-02 txid longer than 32 bytes with Trailing.
+  for +txid: +List<U32>
+  {BeefWireS.serialize_v2_record.txid_len(txid, False{}, True{}) == Fail{BeefWireS.Trailing{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+law bsv_brc96_v2_serialize_txid_bad_byte_rejected:
+  # BRC-96 R004 (0096.md:61). Checked V2 serializer rejects any format-02 txid containing a non-byte word with BadFormatFlag.
+  for +txid: +List<U32>
+  {BeefWireS.serialize_v2_record.txid_bytes(txid, False{}) == Fail{BeefWireS.BadFormatFlag{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+law bsv_brc96_v2_serialize_bump_out_of_range_rejected:
+  # BRC-96 R003 (0096.md:59). Checked V2 serializer rejects any format-01 BumpAt index outside the BUMPs table with BadBumpIndex.
+  for +tx: TBytes.TransactionBytes
+  for +index: Nat
+  {BeefWireS.serialize_v2_record.bump.go(tx, index, False{}) == Fail{BeefWireS.BadBumpIndex{}} : Result<&2, &2, BeefWireS.BeefWireError, +List<U32>>}
+
+law bsv_brc96_known_spv_untrusted_anchor_rejected:
+  # BRC-96 R005/R006 & BRC-67. Explicit agreed-parent SPV fails closed with UntrustedAnchor whenever any BUMP anchor is untrusted, regardless of known_sources.
+  for beef: BeefWireS.BeefV2
+  for policy: SpvPackage.PackagePolicy
+  for +known: +List<TValidate.SourceOutput>
+  {SpvPackage.verify_known_graph_status(GraphValidate.GraphUntrustedAnchor{}, beef, policy, known) == Fail{SpvPackage.UntrustedAnchor{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>}
+
+law bsv_brc96_known_spv_structural_rejected:
+  # BRC-96 R005/R006 & BRC-67. Explicit agreed-parent SPV fails closed with UntrustedAnchor on GraphStructural (zero anchored and zero agreed roots).
+  for beef: BeefWireS.BeefV2
+  for policy: SpvPackage.PackagePolicy
+  for +known: +List<TValidate.SourceOutput>
+  {SpvPackage.verify_known_graph_status(GraphValidate.GraphStructural{}, beef, policy, known) == Fail{SpvPackage.UntrustedAnchor{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>}
+
+law bsv_brc96_known_spv_unknown_txid_rejected:
+  # BRC-96 R005 (0096.md:15,65). A format-02 txid-only record fails closed with MissingParentOutput when known_sources is empty.
+  for +txid: +List<U32>
+  for prefix: SpvPackage.CheckedPrefix
+  for policy: SpvPackage.PackagePolicy
+  {SpvPackage.verify_record_known(BeefWireS.TxidOnlyV2{txid}, prefix, Nil{}, policy) == Fail{SpvPackage.MissingParentOutput{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.CheckedPrefix>}
+
+law bsv_brc96_known_spv_agreement_yields_known_assumed:
+  # BRC-96 R005/R006. When any txid-only agreement participated (assumed=True), package_known_result never claims FullSpv and always tags the result KnownAssumedSpv.
+  for sources: +List<TValidate.SourceOutput>
+  for fee: U64.U64
+  for txid: +List<U32>
+  {SpvPackage.package_known_result(True{}, Done{SpvPackage.CheckedPrefix{sources, fee, Some{txid}}}) == Done{SpvPackage.KnownAssumedSpv{txid, fee}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>}
+
+law bsv_brc96_known_spv_full_yields_full_spv:
+  # BRC-96 R005/R008. When zero txid-only agreements participated (assumed=False) and all records verified, package_known_result yields FullSpv.
+  for sources: +List<TValidate.SourceOutput>
+  for fee: U64.U64
+  for txid: +List<U32>
+  {SpvPackage.package_known_result(False{}, Done{SpvPackage.CheckedPrefix{sources, fee, Some{txid}}}) == Done{SpvPackage.FullSpv{txid, fee}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>}
+
+law bsv_brc96_known_spv_empty_records_rejected:
+  # BRC-96 R005/R008. An empty BEEF record sequence fails closed with MissingRecords on the known-parents SPV path.
+  for assumed: Bool
+  for bumps: +List<BumpWire.Bump>
+  for policy: SpvPackage.PackagePolicy
+  for +known: +List<TValidate.SourceOutput>
+  {SpvPackage.verify_known_graph_records(assumed, BeefWireS.BeefV2{bumps, Nil{}}, policy, known) == Fail{SpvPackage.MissingRecords{}} : Result<&2, &2, SpvPackage.PackageError, SpvPackage.KnownPackageResult>}
