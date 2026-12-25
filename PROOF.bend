@@ -13206,3 +13206,65 @@ def Laws.bsv_brc75_word_count_13_rejected():
 
 def Laws.bsv_brc75_empty_mnemonic_rejected():
   {==}
+
+def Laws.bsv_brc140_threshold_one_rejected(m):
+  {==}
+
+def Laws.bsv_brc140_split_bad_threshold_rejected(bounded, key_ok, seed_ok, key, n, m, seed, blocks):
+  match bounded key_ok seed_ok:
+    case True{} True{} True{}: {==}
+    case True{} True{} False{}: {==}
+    case True{} False{} True{}: {==}
+    case True{} False{} False{}: {==}
+    case False{} True{} True{}: {==}
+    case False{} True{} False{}: {==}
+    case False{} False{} True{}: {==}
+    case False{} False{} False{}: {==}
+
+def Laws.bsv_brc140_split_over_cap_rejected(key_ok, seed_ok, key, n, m, seed, blocks):
+  match key_ok seed_ok:
+    case True{} True{}: {==}
+    case True{} False{}: {==}
+    case False{} True{}: {==}
+    case False{} False{}: {==}
+
+def Laws.bsv_brc140_split_bad_secret_rejected(seed_ok, key, n, m, seed, blocks):
+  match seed_ok:
+    case True{}: {==}
+    case False{}: {==}
+
+def Laws.bsv_brc140_split_bad_seed_rejected(key, n, m, seed, blocks):
+  {==}
+
+def Laws.bsv_brc140_reconstruct_empty_rejected():
+  {==}
+
+def Laws.bsv_brc140_reconstruct_below_threshold_rejected(points, n, tag):
+  {==}
+
+def Laws.bsv_brc140_decode_wrong_field_count_rejected(tag):
+  {==}
+
+def Laws.bsv_brc157_entropy_length_rejected(bs, width):
+  {==}
+
+def Laws.bsv_brc157_entropy_zero_rejected(bs, width):
+  {==}
+
+def Laws.bsv_brc157_entropy_scalar_range_rejected():
+  {==}
+
+def Laws.bsv_brc157_import_over_24_words_rejected(words):
+  {==}
+
+def Laws.bsv_brc157_import_bad_mnemonic_propagates(err):
+  {==}
+
+def Laws.bsv_brc157_restore_width_bad_rejected(key, drop):
+  {==}
+
+def Laws.bsv_brc157_recorded_width_honored(width, key):
+  {==}
+
+def Laws.bsv_brc157_fallback_width_boundaries():
+  {==}

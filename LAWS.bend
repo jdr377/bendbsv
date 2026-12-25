@@ -19589,3 +19589,120 @@ law bsv_brc75_word_count_13_rejected:
 law bsv_brc75_empty_mnemonic_rejected:
   # BRC-75 R002/R007. Empty word list fails closed with WrongWordCount.
   {Hd.mnemonic_input(Nil{}) == Fail{Hd.WrongWordCount{}} : Result<&2, &2, Hd.HdError, Hd.MnemonicInput>}
+
+# ==============================================================================
+# BRC-140 Threshold Key Sharing via Shamir's Secret Sharing over Fp (bsv-79e9.7)
+# Pinned ReferenceRepos/BRCs/key-derivation/0140.md
+# SHA-256 bc0140ee806eeeab5052f29c6b7ceaa9e26279d255dbdb685dde140d1831b9f8
+# ==============================================================================
+
+law bsv_brc140_threshold_one_rejected:
+  # BRC-140 R010 (0140.md:118-123). Threshold n=1 is always rejected for any totalShares m.
+  for +m: Nat
+  {Rr.threshold_pair_ok(1n, m) == False{} : Bool}
+
+law bsv_brc140_split_bad_threshold_rejected:
+  # BRC-140 R010. Invalid (n, m) threshold pair fails closed with InvalidThreshold before RNG/key work.
+  for bounded: Bool
+  for key_ok: Bool
+  for seed_ok: Bool
+  for +key: +List<U32>
+  for n: Nat
+  for m: Nat
+  for seed: +List<U32>
+  for blocks: +List<+List<U32>>
+  {Rr.split_valid(False{}, bounded, key_ok, seed_ok, key, n, m, seed, blocks) == Fail{Rr.InvalidThreshold{}} : Result<&2, &2, Rr.ShareError, +List<String>>}
+
+law bsv_brc140_split_over_cap_rejected:
+  # BRC-140 R010 (local profile m <= 256). Exceeding the 256-share local cap rejects with ShareResourceLimit.
+  for key_ok: Bool
+  for seed_ok: Bool
+  for +key: +List<U32>
+  for n: Nat
+  for m: Nat
+  for seed: +List<U32>
+  for blocks: +List<+List<U32>>
+  {Rr.split_valid(True{}, False{}, key_ok, seed_ok, key, n, m, seed, blocks) == Fail{Rr.ShareResourceLimit{}} : Result<&2, &2, Rr.ShareError, +List<String>>}
+
+law bsv_brc140_split_bad_secret_rejected:
+  # BRC-140 R002. Malformed secret key block fails closed with InvalidSecret.
+  for seed_ok: Bool
+  for +key: +List<U32>
+  for n: Nat
+  for m: Nat
+  for seed: +List<U32>
+  for blocks: +List<+List<U32>>
+  {Rr.split_valid(True{}, True{}, False{}, seed_ok, key, n, m, seed, blocks) == Fail{Rr.InvalidSecret{}} : Result<&2, &2, Rr.ShareError, +List<String>>}
+
+law bsv_brc140_split_bad_seed_rejected:
+  # BRC-140 R004. Invalid 64-byte CSPRNG master seed fails closed with InvalidRandomness.
+  for +key: +List<U32>
+  for n: Nat
+  for m: Nat
+  for seed: +List<U32>
+  for blocks: +List<+List<U32>>
+  {Rr.split_valid(True{}, True{}, True{}, False{}, key, n, m, seed, blocks) == Fail{Rr.InvalidRandomness{}} : Result<&2, &2, Rr.ShareError, +List<String>>}
+
+law bsv_brc140_reconstruct_empty_rejected:
+  # BRC-140 R008 (0140.md:103-111). Empty share set fails with TooFewShares.
+  {Rr.reconstruct_shares(Nil{}) == Fail{Rr.TooFewShares{}} : Result<&2, &2, Rr.ShareError, +List<U32>>}
+
+law bsv_brc140_reconstruct_below_threshold_rejected:
+  # BRC-140 R008. Any quorum with fewer than n shares fails closed with TooFewShares without interpolating.
+  for points: +List<Rr.Point140>
+  for n: Nat
+  for tag: String
+  {Rr.reconstruct.enough(False{}, points, n, tag) == Fail{Rr.TooFewShares{}} : Result<&2, &2, Rr.ShareError, +List<U32>>}
+
+law bsv_brc140_decode_wrong_field_count_rejected:
+  # BRC-140 R007 (0140.md:99). A share without four dot-separated fields fails closed with InvalidShare.
+  for +tag: String
+  {Rr.decode_backup.fields(Nil{}, tag) == Fail{Rr.InvalidShare{}} : Result<&2, &2, Rr.ShareError, Rr.Backup140>}
+
+# ==============================================================================
+# BRC-157 Entropy-Rooted Backup and Recovery (bsv-79e9.8)
+# Pinned ReferenceRepos/BRCs/key-derivation/0157.md
+# SHA-256 72a519f7df9428f5ebc68a689478d28435659a90474c5c6be967ce1e13f6715c
+# ==============================================================================
+
+law bsv_brc157_entropy_length_rejected:
+  # BRC-157 R002/R009. Disallowed entropy width rejects with EntropyLength.
+  for +bs: +List<U32>
+  for width: Nat
+  {Rr.entropy_decision.width(False{}, bs, width) == Rr.EntropyLength{} : Rr.EntropyDecision}
+
+law bsv_brc157_entropy_zero_rejected:
+  # BRC-157 R003 (0157.md:47-57). All-zero entropy fails closed with EntropyZero even when bytes are valid octets.
+  for +bs: +List<U32>
+  for width: Nat
+  {Rr.entropy_decision.value(True{}, False{}, bs, width) == Rr.EntropyZero{} : Rr.EntropyDecision}
+
+law bsv_brc157_entropy_scalar_range_rejected:
+  # BRC-157 R002/R003. Entropy >= secp256k1 group order n rejects with EntropyScalarRange.
+  {Rr.entropy_range(None{}) == Rr.EntropyScalarRange{} : Rr.EntropyDecision}
+
+law bsv_brc157_import_over_24_words_rejected:
+  # BRC-157 R003. Mnemonics exceeding 24 words fail closed with WrongWordCount before decoding.
+  for +words: +List<String>
+  {Rr.import_mnemonic.bounded(False{}, words) == Fail{Rr.InvalidMnemonic{Hd.WrongWordCount{}}} : Result<&2, &2, Rr.RecoveryError, Rr.RecoveryEntropy>}
+
+law bsv_brc157_import_bad_mnemonic_propagates:
+  # BRC-157 R003/R004. Any BIP-39 wordlist/count/checksum failure propagates as InvalidMnemonic.
+  for err: Hd.HdError
+  {Rr.import_mnemonic.decode(Fail{err}) == Fail{Rr.InvalidMnemonic{err}} : Result<&2, &2, Rr.RecoveryError, Rr.RecoveryEntropy>}
+
+law bsv_brc157_restore_width_bad_rejected:
+  # BRC-157 R010 (0157.md:124-128). Attempting to trim non-zero leading bytes or use an invalid width fails with InvalidEntropyWidth.
+  for +key: +List<U32>
+  for drop: Nat
+  {Rr.restore_width(False{}, key, drop) == Fail{Rr.InvalidEntropyWidth{}} : Result<&2, &2, Rr.RecoveryError, Rr.RecoveryEntropy>}
+
+law bsv_brc157_recorded_width_honored:
+  # BRC-157 R010. Recorded entropy width metadata always overrides the leading-zero fallback heuristic.
+  for width: Nat
+  for +key: +List<U32>
+  {Rr.recovered_width(Some{width}, key) == width : Nat}
+
+law bsv_brc157_fallback_width_boundaries:
+  # BRC-157 R010. Fallback heuristic max(16, roundUpToMultipleOf4(32 - L)) maps all 5 zero-prefix tiers exactly.
+  {(Rr.fallback_width(False{}, False{}, False{}, False{}), Rr.fallback_width(False{}, False{}, False{}, True{}), Rr.fallback_width(False{}, False{}, True{}, True{}), Rr.fallback_width(False{}, True{}, True{}, True{}), Rr.fallback_width(True{}, True{}, True{}, True{})) == (32n, 28n, 24n, 20n, 16n) : (Nat & Nat & Nat & Nat & Nat)}

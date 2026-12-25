@@ -557,3 +557,31 @@ def brc97_serialize_counterparty_proof(p: KeyLink.SchnorrProof) -> +List<U32>:
 def brc97_parse_response_scalar_bytes(+z: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
   KeyLink.parse_response_scalar_bytes(z)
 
+# BRC-140 Threshold Key Sharing (Shamir over Fp) & BRC-157 Entropy-Rooted Backup and Recovery (bsv-79e9.7, bsv-79e9.8).
+def brc140_threshold_pair_ok(+n: Nat, +m: Nat) -> Bool:
+  Recovery.threshold_pair_ok(n, m)
+
+def brc140_share_check(+r: Recovery.ShareRecord) -> Recovery.ShareDecision:
+  Recovery.share_check(r)
+
+def brc140_decode_backup(s: String) -> Result<&2, &2, Recovery.ShareError, Recovery.Backup140>:
+  Recovery.decode_backup(s)
+
+def brc140_split_shares(+key: +List<U32>, +n: Nat, +m: Nat, +seed: +List<U32>, blocks: +List<+List<U32>>) -> Result<&2, &2, Recovery.ShareError, +List<String>>:
+  Recovery.split_shares(key, n, m, seed, blocks)
+
+def brc140_reconstruct_shares(shares: +List<String>) -> Result<&2, &2, Recovery.ShareError, +List<U32>>:
+  Recovery.reconstruct_shares(shares)
+
+def brc157_entropy_decision(+bs: +List<U32>) -> Recovery.EntropyDecision:
+  Recovery.entropy_decision(bs)
+
+def brc157_import_mnemonic(+words: +List<String>) -> Result<&2, &2, Recovery.RecoveryError, Recovery.RecoveryEntropy>:
+  Recovery.import_mnemonic(words)
+
+def brc157_recover_entropy(+tag: String, +key: +List<U32>, +original_width: Maybe<&2, Nat>) -> Result<&2, &2, Recovery.RecoveryError, Recovery.RecoveryEntropy>:
+  Recovery.recover_entropy(tag, key, original_width)
+
+def brc157_recover_mnemonic(+tag: String, +key: +List<U32>, +original_width: Maybe<&2, Nat>) -> Result<&2, &2, Recovery.RecoveryError, +List<String>>:
+  Recovery.recover_mnemonic(tag, key, original_width)
+
