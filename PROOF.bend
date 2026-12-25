@@ -12824,3 +12824,39 @@ def Laws.bsv_brc52_trust_revoked_overrides_certifier(authorized):
 
 def Laws.bsv_brc52_decode_envelope_trailing_rejected(t, s, sub, c, txid, vout, fs, sig, raw, b, tail):
   {==}
+
+def Laws.bsv_brc103_init_req_bad_version_rejected(k_ok, n_ok, ss, rs, tm, priv, sn, pp, pn, pol, certs):
+  match k_ok n_ok:
+    case True{} True{}: {==}
+    case True{} False{}: {==}
+    case False{} True{}: {==}
+    case False{} False{}: {==}
+
+def Laws.bsv_brc103_init_req_bad_key_rejected(n_ok, ss, rs, tm, priv, sn, pp, pn, pol, certs):
+  match n_ok:
+    case True{}: {==}
+    case False{}: {==}
+
+def Laws.bsv_brc103_init_req_bad_nonce_rejected(ss, rs, tm, priv, sn, pp, pn, pol, certs):
+  {==}
+
+def Laws.bsv_brc103_init_resp_missing_session_rejected(st, tm, priv, pp, pn, sig, certs):
+  {==}
+
+def Laws.bsv_brc103_send_general_unauthenticated_rejected(st, sn, pn, pk, creq, cval, pol, lu, used, tm, priv, mn, pl):
+  match pn pk:
+    case Some{_} Some{_}: {==}
+    case Some{_} None{}: {==}
+    case None{} Some{_}: {==}
+    case None{} None{}: {==}
+
+def Laws.bsv_brc103_send_general_cert_required_blocks(st, sess, tm, priv, mn, pp, pn, pl):
+  {==}
+
+def Laws.bsv_brc103_cert_req_bad_sig_rejected(st, sess, tm, pp, mn, req):
+  match sess tm:
+    case AuthReal.AuthSession{_, _, _, _, _, _, _, _, _} AuthReal.TimePolicy{_, _, _}:
+      {==}
+
+def Laws.bsv_brc103_cert_resp_unknown_revocation_rejected(cert, tid, entries, pp, pol, priv):
+  {==}

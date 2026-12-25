@@ -151,6 +151,7 @@ def build(native, esm, version=DEFAULT_VERSION):
             esm / spec["esm_core"]: work / spec["esm_core"],
             esm / "wallet.mjs": SOURCE / "wallet.mjs",
             esm / "wallet_certificates.mjs": SOURCE / "wallet_certificates.mjs",
+            esm / "wallet_brc103.mjs": SOURCE / "wallet_brc103.mjs",
             esm / "wallet.d.ts": SOURCE / "wallet.d.ts",
             esm / "wallet_core.mjs": work / "wallet_core.mjs",
         }

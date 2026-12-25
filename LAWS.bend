@@ -18561,3 +18561,105 @@ law bsv_brc52_decode_envelope_trailing_rejected:
   for +b: U32
   for +tail: +List<U32>
   {CertificatesReal.decode_certificate_with_keyring.entries(CertificatesReal.Certificate{t, s, sub, c, txid, vout, fs, sig}, CertificatesReal.WireFields{raw, Cursor.Cursor{b <> tail}}) == Fail{CertificatesReal.InvalidCertificate{}} : Result<&2, &2, CertificatesReal.RevealError, CertificatesReal.CertificateWithKeyring>}
+
+law bsv_brc103_init_req_bad_version_rejected:
+  # BRC-103 R004/R007 (0103.md:68-120). Any initialRequest failing version_ok rejects with InvalidVersion.
+  for k_ok: Bool
+  for n_ok: Bool
+  for ss: +List<AuthReal.AuthSession>
+  for rs: +List<AuthReal.ReplayEntry>
+  for +tm: AuthReal.TimePolicy
+  for +priv: +List<U32>
+  for +sn: +List<U32>
+  for +pp: +List<U32>
+  for +pn: +List<U32>
+  for +pol: AuthReal.CertificatePolicy
+  for certs: +List<CertificatesReal.CertificateWithKeyring>
+  {AuthReal.receive_initial_request.fields(False{}, k_ok, n_ok, AuthReal.AuthState{ss, rs}, tm, priv, sn, pp, pn, pol, certs) == Fail{AuthReal.InvalidVersion{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialRequestOut>}
+
+law bsv_brc103_init_req_bad_key_rejected:
+  # BRC-103 R007/R018 (0103.md:105-195). Any initialRequest with an invalid peer identity key rejects with InvalidIdentityKey.
+  for n_ok: Bool
+  for ss: +List<AuthReal.AuthSession>
+  for rs: +List<AuthReal.ReplayEntry>
+  for +tm: AuthReal.TimePolicy
+  for +priv: +List<U32>
+  for +sn: +List<U32>
+  for +pp: +List<U32>
+  for +pn: +List<U32>
+  for +pol: AuthReal.CertificatePolicy
+  for certs: +List<CertificatesReal.CertificateWithKeyring>
+  {AuthReal.receive_initial_request.fields(True{}, False{}, n_ok, AuthReal.AuthState{ss, rs}, tm, priv, sn, pp, pn, pol, certs) == Fail{AuthReal.InvalidIdentityKey{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialRequestOut>}
+
+law bsv_brc103_init_req_bad_nonce_rejected:
+  # BRC-103 R008/R018 (0103.md:124-195). Any initialRequest with a non-32-byte nonce rejects with InvalidNonce.
+  for ss: +List<AuthReal.AuthSession>
+  for rs: +List<AuthReal.ReplayEntry>
+  for +tm: AuthReal.TimePolicy
+  for +priv: +List<U32>
+  for +sn: +List<U32>
+  for +pp: +List<U32>
+  for +pn: +List<U32>
+  for +pol: AuthReal.CertificatePolicy
+  for certs: +List<CertificatesReal.CertificateWithKeyring>
+  {AuthReal.receive_initial_request.fields(True{}, True{}, False{}, AuthReal.AuthState{ss, rs}, tm, priv, sn, pp, pn, pol, certs) == Fail{AuthReal.InvalidNonce{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialRequestOut>}
+
+law bsv_brc103_init_resp_missing_session_rejected:
+  # BRC-103 R006/R007 (0103.md:88-122). An initialResponse referencing an unknown session nonce rejects with SessionNotFound.
+  for st: AuthReal.AuthState
+  for +tm: AuthReal.TimePolicy
+  for +priv: +List<U32>
+  for +pp: +List<U32>
+  for +pn: +List<U32>
+  for +sig: +List<U32>
+  for certs: +List<CertificatesReal.CertificateWithKeyring>
+  {AuthReal.receive_initial_response.sess(None{}, st, tm, priv, pp, pn, sig, certs) == Fail{AuthReal.SessionNotFound{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.InitialResponseOut>}
+
+law bsv_brc103_send_general_unauthenticated_rejected:
+  # BRC-103 R011/R016 (0103.md:166-188). An unauthenticated session can never send a general message (SessionNotAuthenticated).
+  for st: AuthReal.AuthState
+  for +sn: +List<U32>
+  for pn: Maybe<&2, +List<U32>>
+  for pk: Maybe<&2, +List<U32>>
+  for creq: Bool
+  for cval: Bool
+  for pol: AuthReal.CertificatePolicy
+  for lu: U64.U64
+  for used: +List<+List<U32>>
+  for +tm: AuthReal.TimePolicy
+  for +priv: +List<U32>
+  for +mn: +List<U32>
+  for +pl: +List<U32>
+  {AuthReal.send_general_message.time(Done{Unit{}}, st, AuthReal.AuthSession{sn, pn, pk, False{}, creq, cval, pol, lu, used}, tm, priv, mn, pl) == Fail{AuthReal.SessionNotAuthenticated{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.GeneralSendOut>}
+
+law bsv_brc103_send_general_cert_required_blocks:
+  # BRC-103 R010/R016 (0103.md:145-188). Outbound general messaging is blocked (CertificateRequired) whenever required certificates are unvalidated.
+  for st: AuthReal.AuthState
+  for +sess: AuthReal.AuthSession
+  for +tm: AuthReal.TimePolicy
+  for +priv: +List<U32>
+  for +mn: +List<U32>
+  for +pp: +List<U32>
+  for +pn: +List<U32>
+  for +pl: +List<U32>
+  {AuthReal.send_general_message.cert_gate(True{}, False{}, st, sess, tm, priv, mn, pp, pn, pl) == Fail{AuthReal.CertificateRequired{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.GeneralSendOut>}
+
+law bsv_brc103_cert_req_bad_sig_rejected:
+  # BRC-103 R009/R010/R013 (0103.md:131-180). Any certificateRequest with a failed signature rejects with InvalidSignature.
+  for st: AuthReal.AuthState
+  for +sess: AuthReal.AuthSession
+  for +tm: AuthReal.TimePolicy
+  for +pp: +List<U32>
+  for +mn: +List<U32>
+  for +req: AuthReal.CertificatePolicy
+  {AuthReal.receive_certificate_request.sig(False{}, st, sess, tm, pp, mn, req) == Fail{AuthReal.InvalidSignature{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.CertRequestRecvOut>}
+
+law bsv_brc103_cert_resp_unknown_revocation_rejected:
+  # BRC-103 R003/R014 (0103.md:62,182). Unknown revocation status fails certificate exchange closed with UnknownCertificateRevocation.
+  for +cert: CertificatesReal.Certificate
+  for +tid: +List<U32>
+  for +entries: +List<CertificatesReal.KeyringEntry>
+  for +pp: +List<U32>
+  for +pol: AuthReal.CertificatePolicy
+  for +priv: +List<U32>
+  {AuthReal.verify_one_cert.trust(CertificatesReal.UnknownRevocation{}, cert, tid, entries, pp, pol, priv) == Fail{AuthReal.UnknownCertificateRevocation{}} : Result<&2, &2, AuthReal.AuthRealError, AuthReal.VerifiedCertificate>}
