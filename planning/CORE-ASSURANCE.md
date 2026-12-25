@@ -69,40 +69,40 @@ Across the 250 pinned BRCs (231 active normative specs, 16 `opinions/`, 3 withdr
    [BRC-29](brc-reviews/0029.md) (authenticated P2PKH payments) + [BRC-46](brc-reviews/0046.md) (output baskets) + [BRC-116](brc-reviews/0116.md) / [BRC-73](brc-reviews/0073.md) (permissions, PACT & grouped manifests) -> [BRC-100](brc-reviews/0100.md) (28-method unified wallet interface).
 
 *Layer 0 open residuals tracked honestly (do not bury):*
-- `BRC-0100-R029` (`pkgs/wallet/interface100.bend` `execute_engine_with_host` still denies Call 9 `revealCounterpartyKeyLinkage`, even though `OP_BRC69_LINKAGE = 76` and `bendbsv-wallet` `5530a31` execute it live) — resolved as the first step of Spine E ([BRC-69](brc-reviews/0069.md) family).
-- `bendbsv-wallet` sibling checkout currently pins `@bendbsv/core` at `3b40466` (pre-OP 77); refresh its installed package when bundling `978e0b6` (BRC-96) + upcoming Spine D/E opcodes.
-- `native-c` desktop wallet daemon parity is tracked separately from JS `bendbsv-wallet`.
+- ~~`BRC-0100-R029`~~ — **resolved in `bsv-79e9.1` (`ce77811` / wallet `7d6e51a`)** via `Interface100.exec_reveal_counterparty_key_linkage_privileged` + `OP 76` + live `bendbsv-wallet` Call 9 with BRC-69 `R003` pre-authorization warning (preserving BRC-44 fail-closed refusal on the unprivileged default engine).
+- ~~Stale `bendbsv-wallet` `@bendbsv/core` pin (`3b40466`)~~ — **refreshed in `bendbsv-wallet` `7d6e51a`** to `ce77811` (includes `OP 77` BRC-96 + `OP 76` sub-ops `0..10` BRC-69/72; 23/23 `npm run test:installed` suites passing).
+- `native-c` desktop wallet daemon parity remains tracked separately from JS `bendbsv-wallet`.
 
 #### Layer 1 — Fundamental Primitives & Wallet Sovereignty (zero or near-zero unmet dependencies)
 
-4. **Spine D — Script, Outpoints, Extended Formats & Script Templates (unlocks Overlays & Tokens):**
+4. **Spine D (`bsv-0ola`) — Script, Outpoints, Extended Formats & Script Templates (unlocks Overlays & Tokens):**
    - *Script codecs & assembly:* [BRC-14](brc-reviews/0014.md) (binary/hex/ASM/SASM — closes SASM `VIOL`) & `BRC-106` (ASM format) -> `BRC-15` (Script assembly).
    - *Standard locking templates:* [BRC-16](brc-reviews/0016.md) (P2PKH) & `BRC-18` / `BRC-19` (`OP_FALSE OP_RETURN` / `OP_TRUE OP_RETURN`) -> **`BRC-48`** (Pay to PushDrop — 14 normative dependents, 0 unmet deps; unlocks overlays, handles, and on-chain permission tokens) *(sibling templates: `BRC-17` R-Puzzle, `BRC-21` `OP_PUSH_TX`, `BRC-47` Bare Multisig)*.
    - *Outpoints & transaction extensions:* [BRC-36](brc-reviews/0036.md) (Outpoint format — 11 dependents, C/JS done, needs wallet wiring) -> `BRC-37` (Basket & custom-instructions extension, 9 dependents); `BRC-30` (Extended Format EF — 8 dependents, 0 unmet deps); `BRC-45` (UTXOs as Bitcoin Tokens — 8 dependents); `BRC-158` / `BRC-233` (Outpoint BEEF / Subject BEEF — direct Spine B extensions).
-5. **Spine E — Key Linkage Proofs, Backup/Recovery & Portable Wallet State (extends Spine A):**
-   - *Key linkage revelation (immediate — `OP 76` already exists):* [BRC-69](brc-reviews/0069.md) (12 dependents; clears `BRC-0069-R007` and `BRC-0100-R029`) -> [BRC-72](brc-reviews/0072.md) (in-transit encryption, 10 dependents) -> `BRC-94` (Schnorr verifiable shared-secret proof) -> `BRC-97` (extensible proof types) *(informative `BRC-93`)*.
+5. **Spine E (`bsv-79e9`) — Key Linkage Proofs, Backup/Recovery & Portable Wallet State (extends Spine A):**
+   - *Key linkage revelation:* [BRC-69](brc-reviews/0069.md) (**done**, `bsv-79e9.1`) -> [BRC-72](brc-reviews/0072.md) (**done**, `bsv-79e9.2`) -> `BRC-94` (Schnorr verifiable shared-secret proof) -> `BRC-97` (extensible proof types) *(informative `BRC-93`)*.
    - *Master key backup & recovery:* [BRC-32](brc-reviews/0032.md) (BIP32) -> [BRC-75](brc-reviews/0075.md) (Mnemonic) -> [BRC-140](brc-reviews/0140.md) (Shamir shares — 7 dependents, 0 unmet deps) -> [BRC-157](brc-reviews/0157.md) (entropy-rooted backup/recovery) -> `BRC-154` (pluggable share vaults).
    - *Portable wallet data & sync:* [BRC-38](brc-reviews/0038.md) (Wallet Data Format) -> [BRC-39](brc-reviews/0039.md) (encryption extension — closes 3 `VIOL`s) -> `BRC-40` (data sync) -> `BRC-76` (GASP graph-aware sync).
 
 #### Layer 2 — Wallet Extensibility, Substrates & Network Services (unlocks Ecosystem)
 
-6. **Spine F — Modular Permissions, Wallet Lifecycle, Substrates & Agent Policy (extends Spine C):**
+6. **Spine F (`bsv-6q7p`) — Modular Permissions, Wallet Lifecycle, Substrates & Agent Policy (extends Spine C):**
    - *Modular permission schemes (highest leverage — 0 unmet deps, mostly coded already):* [BRC-98](brc-reviews/0098.md) (`P` Protocols — 14 dependents) & [BRC-99](brc-reviews/0099.md) (`P` Baskets — 18 dependents) -> `BRC-123` (basket scheme registry); [BRC-65](brc-reviews/0065.md) (action labels — closes `VIOL`) -> [BRC-111](brc-reviews/0111.md) (`P` Labels — 13 dependents).
    - *Core wallet lifecycle & hygiene:* [BRC-53](brc-reviews/0053.md) (certificate creation/revelation — 11 dependents), `BRC-66` (basket removal/cert deletion), [BRC-112](brc-reviews/0112.md) (balance baskets), [BRC-114](brc-reviews/0114.md) (time labels), [BRC-153](brc-reviews/0153.md) (action ref labels), [BRC-155](brc-reviews/0155.md) (pull-based receive discovery), [BRC-164](brc-reviews/0164.md) (output identity tags), `BRC-177` (`noSend` expiry), `BRC-205` / `BRC-212` (version strings & feature flags), `BRC-219` (prompt liveness), `BRC-221` (deterministic coin selection — closes `VIOL`).
    - *Wallet-to-app substrates:* `BRC-56` (abstract messaging layer — 10 dependents, closes `VIOL`) -> `BRC-5` (HTTP, 0 unmet deps), `BRC-6` (XDM), `BRC-7` (Window) -> `BRC-185` (substrate discovery & encrypted mobile).
    - *Agent & vault extensions:* `BRC-179` (capability manifest), `BRC-181` (autonomous-agent spend policy — closes `VIOL`), `BRC-204` (agent allowances), `BRC-208` / `BRC-249` (vault sub-accounts), `BRC-206` / `BRC-229` (Rabin & EC point-mul BRC-98 modules).
-7. **Spine G — Monetized HTTP, Peer Messaging, Trust Anchors & Identity Discovery (extends Spines A, B, C):**
+7. **Spine G (`bsv-u0gz`) — Monetized HTTP, Peer Messaging, Trust Anchors & Identity Discovery (extends Spines A, B, C):**
    - *HTTP monetization:* **`BRC-105`** (HTTP Service Monetization — 20 dependents; composes `103 + 104 + 29 + 96 §5.3 + 100`) -> `BRC-118` (multipart BRC-105) & `BRC-120` / `BRC-121` / `BRC-166` (x402 / Simple 402 / P2PKH 402).
    - *Trust anchors & peer relay:* **`BRC-68`** (domain trust anchors — 12 dependents, 0 unmet deps); **`BRC-33`** (PeerServ Message Relay — 21 dependents) -> `BRC-34` (PHIP) & `BRC-231` (binary relay).
    - *Handles & personal trust (converges with Spine D `48` & Spine H `24`):* `BRC-169` (Universal Handle Addressing — 19 dependents) -> `BRC-189` (identity/discovery/personal trust), `BRC-202` / `BRC-203` (DIDs / VC interop), `BRC-232` (mailbox delivery).
 
 #### Layer 3 — Distributed Overlays & Token Lineages
 
-8. **Spine H — Overlay Networks (builds on Spine B `62/95/96/67`, Spine D `36/48`, Spine G `105`):**
+8. **Spine H (`bsv-ze32`) — Overlay Networks (builds on Spine B `62/95/96/67`, Spine D `36/48`, Spine G `105`):**
    - *Core sync & lookup:* **`BRC-22`** (Overlay Data Sync — 30 dependents) <-> **`BRC-24`** (Overlay Lookup Services — 33 dependents) -> `BRC-87` (Topic/Lookup naming — 18 dependents) -> `BRC-64` (overlay tx history).
    - *Discovery & federation:* `BRC-101` (SHIP/SLAP advertisements — 9 dependents, 0 unmet deps) -> `BRC-88` (overlay sync architecture — 13 dependents) -> `BRC-23` (CHIP), `BRC-25` (CLAP), `BRC-26` (UHRP) -> `BRC-180` / `BRC-183` / `BRC-199`.
    - *Private, incremental & paid overlays:* `BRC-81`, `BRC-136` (BASM), `BRC-192` -> `BRC-193` -> `BRC-194` -> `BRC-195` -> `BRC-196`.
-9. **Spine I — Token Standards & Asset Exchange (builds on Spine D `14/36/37/45/48`, Spine F `98/99/111/123`, Spine H `22/24`):**
+9. **Spine I (`bsv-ljc8`) — Token Standards & Asset Exchange (builds on Spine D `14/36/37/45/48`, Spine F `98/99/111/123`, Spine H `22/24`):**
    - *1Sat Ordinals / BSV-21:* `BRC-159` + `BRC-160` -> `BRC-147` -> `BRC-150` -> `BRC-165` -> `BRC-161` -> `BRC-163` -> `BRC-176` -> `BRC-217` / `BRC-370`.
    - *1Color:* `BRC-162` -> `BRC-207` (1Color Wallet Module — 17 dependents) -> `BRC-209` -> `BRC-175`.
    - *Bitcoin Native Tokens (BNT) & Issuer-Permissioned Tokens (IPT):* `BRC-214` -> `BRC-251` -> `BRC-252` / `BRC-255` -> `BRC-253` -> `BRC-254`.
@@ -119,7 +119,9 @@ Complete Layer 1 roots (Spines D & E) and zero-dependency Layer 2 roots (Spine F
 
 | Order | Owner | Finish line |
 |---|---|---|
-| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following Layer 0 Spines A–C (21 BRCs done). Recommended Layer 1/2 next unlocks in strict dependency order: Spine E `[BRC-69/72/94/97]` (clears `BRC-0100-R029`), Spine D `[BRC-14 -> BRC-36/37 -> BRC-48 -> BRC-30]`, Spine F `[BRC-98 -> BRC-99 -> BRC-65/111 -> BRC-53/66]`, Spine G `[BRC-105 -> BRC-68 -> BRC-33]`, then Spine H `[BRC-22 <-> BRC-24]`. |
+| Active | Direct BRC-N assignment | [Implement BRC-N end-to-end](../AGENTS.md#implement-brc-n-end-to-end), following Layer 0 Spines A–C (21 BRCs) + Spine E `[BRC-69, BRC-72]` (23 BRCs total done E2E). Recommended next unlocks in strict dependency order: Spine E `[BRC-94 -> BRC-97; BRC-32 -> BRC-75 -> BRC-140 -> BRC-157]`, Spine D `[BRC-14 -> BRC-36/37 -> BRC-48 -> BRC-30]`, Spine F `[BRC-98 -> BRC-99 -> BRC-65/111 -> BRC-53/66]`, Spine G `[BRC-105 -> BRC-68 -> BRC-33]`, then Spine H `[BRC-22 <-> BRC-24]`. |
+| Completed | `bsv-79e9.2` | [BRC-72 end-to-end](brc-reviews/0072.md) on BendBSV `ce77811` and `bendbsv-wallet` `7d6e51a` (pure BRC-72 counterparty/specific encrypt & decrypt without proof fields + `iso8601_utc_ok` + `verifier != anyone` guard + `OP 76` sub-ops `5..8`, 13 `bsv_brc72_*` laws + 3 Bend mutations, C99 `13` cases + JS/node:crypto byte-exact oracle `12` cases + Bend-bypass control + local/delegated wallet custody, `bash conformance/brc72/replay.sh`). |
+| Completed | `bsv-79e9.1` | [BRC-69 end-to-end](brc-reviews/0069.md) on BendBSV `ce77811` and `bendbsv-wallet` `7d6e51a` (Method 1 root ECDH shared point, Method 2 specific offset, pair-wide BRC-2 key derivation from `S`, `Interface100.exec_reveal_counterparty_key_linkage_privileged` resolving `BRC-0100-R029`, `library.bend` exports, `OP 76` sub-ops `0..4, 9..10`, 8 `bsv_brc69_*` laws + 3 Bend mutations, C99 `14` cases + JS/oracle `12` cases + Bend-bypass control + live wallet `disclosureWarning`, `bash conformance/brc69/replay.sh`). |
 | Completed | `bsv-av1e.67` | [BRC-96 end-to-end](brc-reviews/0096.md) on BendBSV (`bsv-av1e.67`, `SpvPackage.verify_beef_spv_with_known` / `verify_atomic_spv_with_known` + `OP_SPV_KNOWN = 77` agreed-parent SPV with `FullSpv` vs `KnownAssumedSpv` trust tiers, 14 quantified `bsv_brc96_*` laws + 5 mutations, CLI + C + JS + unmodified `bendbsv-wallet` `5530a31`, `bash conformance/brc96/replay.sh`). |
 | Completed | `bsv-av1e.66` | [BRC-100 end-to-end](brc-reviews/0100.md) on BendBSV (`bsv-av1e.66`, `OP_BRC69_LINKAGE = 76` BRC-69/72/94/97 provers & verifiers + 28-method Bend-gated Wallet Wire transceiver `wallet.brc100Wire` + normative `InternalizeOutput` protocol fix + full 28-method `bendbsv-wallet` runtime & extension wiring, `bash conformance/brc100/replay.sh`). |
 | Completed | `bsv-av1e.65` | [BRC-116 / BRC-73 end-to-end](brc-reviews/0116.md) on BendBSV `8b73585` (`bsv-av1e.65`, `OP_BRC116 = 75`, `permissions116.bend`, 64-bit UNIX epoch renewal + PACT/peer-grouped/grouped routing + `metanet`/`babbage` manifest parser & security scan, C + JS + unmodified wallet `afea188`, `bash conformance/brc116/replay.sh`). |

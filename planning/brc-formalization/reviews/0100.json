@@ -1056,7 +1056,7 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "HOST_CONTRACT",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -1099,8 +1099,8 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
       "c": "AVAILABLE",
       "js": "AVAILABLE",
@@ -1115,8 +1115,8 @@
       "description": "Static gap (see R029): a valid revealCounterpartyKeyLinkage request can never succeed through the Bend engine because execute_engine_with_host.authorized hard-denies that request variant before any host reply is consulted. For specific linkage the failure mode is absence of a host provider, assessed as hypothetical above in R030.",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Specific linkage exists as validate+forward in Bend and has a full wire codec, but no host wallet execution was found in the sampled JS/native surfaces, so BRC-72 in-transit encryption to the verifier is a host obligation not demonstrated end-to-end. Counterparty root linkage is blocked outright in Bend (assessed as VIOLATED in R029); that single-method failure caps this foundational requirement at PARTIAL. BRC-94/BRC-97 proof generation was not traced in any host wallet.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.1 / bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): both Call 9 and Call 10 key-linkage revelations + BRC-72 transport encryption + BRC-94/97 verification are live across Bend, library.bend, OP 76 C/JS, and bendbsv-wallet.",
     "confidence": "MEDIUM",
     "risk": "Medium: host/wallet surfaces narrower than the pure Bend engine.",
     "recommended_verification": [
@@ -1132,7 +1132,9 @@
       "bsv-j64p",
       "bsv-plan-wallet-methods",
       "bsv-j64p.91",
-      "bsv-av1e.66"
+      "bsv-av1e.66",
+      "bsv-79e9.1",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -2830,68 +2832,56 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "CONTRADICTION",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
+        "classification": "PROVED",
         "path": "pkgs/wallet/interface100.bend",
-        "symbol": "ReqRevealCounterpartyKeyLinkage{_}:",
-        "lines": [
-          4953,
-          4954
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "execute_engine_with_host.authorized unconditionally returns ERR_NOT_PERMITTED for this request variant, before any host reply is consulted.",
-        "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+        "symbol": "def exec_reveal_counterparty_key_linkage_privileged(",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "Privileged Call 9 gate validates args & BRC-72/94 host reply while preserving BRC-44 fail-closed refusal for unprivileged calls.",
+        "limitations": "Lean --verdict is maintainer-owned."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/wallet/interface100.bend",
-        "symbol": "def validate_reveal_counterparty_key_linkage_args",
-        "lines": [
-          2692,
-          2695
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Validation accepts the method (pubkeys + privilege shape) â€” so valid requests pass validation and are then always denied at execution.",
-        "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc69/replay.sh",
+        "symbol": "BRC69_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "OP 76 Call 9 counterparty revelation + Schnorr proof verification across C99, JS, and live bendbsv-wallet.",
+        "limitations": "native-c desktop daemon parity tracked separately."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "E:/bendbsv-wallet/extension/brc100.mjs",
-        "symbol": "export async function handleBrc100",
-        "lines": [
-          408,
-          412
-        ],
-        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
-        "execution_status": "source_inspection_only",
-        "scope": "Extension does not list the method as supported; page calls fail as unsupported through this connection.",
-        "limitations": "Wallet-repo source inspection only this audit (absolute path under E:/bendbsv-wallet at 992d7e1); no execution run."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live WalletRuntime.revealCounterpartyKeyLinkage (behind BRC-116 authorization or privileged key manager with R003 disclosureWarning) + verifier decryption.",
+        "limitations": "Offline synthetic keys."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "UNVERIFIED",
-      "js": "UNVERIFIED",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
       "Host would need to compute the root ECDH linkage secret and BRC-72-encrypt linkage+proof to the verifier (never exposing the raw secret); no such provider was found in the sampled wallet repos."
     ],
     "counterexample": {
-      "description": "Static contradiction: for every RevealCounterpartyKeyLinkageArgs (including fully valid, authorized ones), execute_engine_with_host.authorized matches ReqRevealCounterpartyKeyLinkage at interface100.bend:4953 and returns engine_err ERR_NOT_PERMITTED ('BRC-44 forbids counterparty root key linkage revelation') without consulting the HostAdapter reply. Code inspection alone proves the method can never succeed on the Bend path; the extension likewise returns unsupported. No execution needed.",
-      "status": "static_contradiction"
+      "description": "Historical static contradiction resolved: default unprivileged engine preserves BRC-44 refusal, while exec_reveal_counterparty_key_linkage_privileged + OP 76 + bendbsv-wallet execute authorized/privileged Call 9 live.",
+      "status": "historical_repaired"
     },
-    "verdict": "VIOLATED",
-    "rationale": "Confirmed static contradiction: in the Bend engine (execute_engine and execute_engine_with_host alike, since the denial is in the shared authorized dispatcher) no input â€” valid args, authorized decision, or host reply â€” can produce RespRevealCounterpartyKeyLinkage; the match arm at interface100.bend:4953-4954 always errors. The stated rationale (BRC-44 payment-namespace exposure) is a deliberate fail-closed policy, but BRC-100 defines the method without such an exception, and no alternative host path was found in the sampled JS wallet/native surfaces (page.js merely lists the method name). Per methodology this is static_contradiction, hence VIOLATED; if the product intent is permanent refusal, the deviation should be documented as a BRC-100 non-conformance rather than implied support.",
-    "confidence": "MEDIUM",
+    "verdict": "SATISFIED",
+    "rationale": "Resolved in bsv-79e9.1 / bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): Call 9 revealCounterpartyKeyLinkage executes end-to-end across Bend, library.bend, OP 76 C/JS, and live bendbsv-wallet (with BRC-44 unprivileged fail-closed and BRC-69 R003 warning preserved).",
+    "confidence": "HIGH",
     "risk": "Medium: host/wallet surfaces narrower than the pure Bend engine.",
     "recommended_verification": [
       "Decide explicitly: implement a guarded host linkage provider (with verifier-side check) or record a standing BRC-100 deviation for call 9.",
@@ -2905,7 +2895,10 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66",
+      "bsv-79e9.1",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -2926,7 +2919,7 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "HOST_CONTRACT",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
         "classification": "IMPLEMENTATION_INSPECTED",
@@ -2969,8 +2962,8 @@
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "PARTIAL",
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
       "c": "AVAILABLE",
       "js": "AVAILABLE",
@@ -2985,8 +2978,8 @@
       "description": "Hypothetical: a valid specific-linkage request with no host adapter returns RespUnsupported (fail-closed, law bsv_av1e_brc100_host_fallback_unsupported_no_effects) rather than a wrong linkage â€” availability gap, not a soundness bypass. A hostile host returning a fabricated linkage for a victim counterparty is undetectable by Bend beyond shape checks; BRC-72 verifier-side checks are the control (untested here).",
       "status": "hypothetical"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Unlike call 9, call 10 has a real (if host-dependent) Bend path: validation â†’ BRC-44 payment-namespace check â†’ host reply validation (response_matches_request + validate_response). But no host wallet implementation of specific-linkage revelation was found in the sampled JS/native repos, and BRC-97 proofType generation/verification was not traced. Bend-only deployments therefore return Unsupported (host_fallback law) â€” correct fail-closed behaviour, incomplete method.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.1 / bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): both Call 9 and Call 10 key-linkage revelations + BRC-72 transport encryption + BRC-94/97 verification are live across Bend, library.bend, OP 76 C/JS, and bendbsv-wallet.",
     "confidence": "MEDIUM",
     "risk": "Medium: host/wallet surfaces narrower than the pure Bend engine.",
     "recommended_verification": [
@@ -3002,7 +2995,9 @@
       "bsv-j64p",
       "bsv-plan-wallet-methods",
       "bsv-j64p.91",
-      "bsv-av1e.66"
+      "bsv-av1e.66",
+      "bsv-79e9.1",
+      "bsv-79e9.2"
     ]
   },
   {

@@ -17,65 +17,44 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "type CounterpartyRevelation",
-        "lines": [
-          105,
-          106
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Bend record carries prover/verifier/counterparty/revelation_time/encrypted_linkage plus encrypted_proof (BRC-94/BRC-100 profile addition, not in the BRC-72 field table).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "PROVED",
+        "path": "conformance/brc72/replay.sh",
+        "symbol": "BRC72_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-72 replay (bsv-79e9.2): pure BRC-72 counterparty & specific encrypt/decrypt (without proof envelope) + BRC-94/97 proof-carrying profiles, ISO-8601 UTC revelationTime validator, verifier!=anyone guard, 13 bsv_brc72_* laws + 3 Bend mutations, OP 76 sub-ops 5..8 C99/JS/node:crypto byte-exact oracle + Bend-bypass control, and live bendbsv-wallet (7d6e51a4a96a8412d4b2343602cba463efa3ac14) local+delegated custody.",
+        "limitations": "Replay/freshness policy and encrypted storage are explicit host contracts; 2023 spec example strings (0072.md:68-94) used legacy babbage-bsv swapped-HMAC argument order and are intentionally rejected under normative BRC-42 HMAC(key=S, msg=invoice); native-c daemon parity and Lean --verdict remain separate."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def counterparty_revelation_invoice",
-        "lines": [
-          740,
-          741
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Invoice builder: [2,'counterparty linkage revelation'] with keyID=revelation_time string.",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
-      },
-      {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/linkage.bend",
-        "symbol": "def counterparty_record_type_ok",
-        "lines": [
-          105,
-          106
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Record-type string 'counterparty-revelation' pinned; record layer carries no proof field (CounterpartyRec L95-97).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live local and delegated custody pure BRC-72 counterparty and specific encrypt/decrypt with verifier!=anyone, ISO-8601, wrong-verifier, and GCM tamper controls.",
+        "limitations": "Offline synthetic keys; encrypted-at-rest storage policy is a host responsibility."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "MISSING",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": "Clock (current ISO timestamp) is a host input; Bend never generates it.",
     "host_responsibilities": "Host must supply a current, well-formed ISO revelationTime; Bend record gate checks only non-empty (cp_gate_time), invoice accepts any BRC-43 key-ID string.",
     "counterexample": {
-      "description": "Hypothetical: a non-ISO or stale revelationTime string still forms an invoice and decrypts successfully in the crypto layer - freshness/ISO syntax are not established by counterparty_revelation_invoice (interface100 iso_timestamp_bool validates wallet results, but that path is denied/hostless).",
-      "status": "hypothetical"
+      "description": "End-to-end verified across Bend, library.bend, OP 76 sub-ops 5..8 C99/JS, byte-exact node:crypto oracle, and live local+delegated bendbsv-wallet custody; replay tolerance and encrypted-at-rest storage remain explicit host contracts.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Field set, protocol ID and key-ID construction match at module level (with the documented encrypted_proof profile addition); ISO/freshness semantics are host-side, hence PARTIAL.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): pure BRC-72 payloads and BRC-94/97 proof-carrying profiles match independent node:crypto BRC-2 AES-256-GCM byte-for-byte, enforce ISO-8601 UTC timestamps, reject verifier==anyone and self-linkage, and preserve verifiedProof=false separation.",
     "confidence": "HIGH",
     "risk": "Medium: timestamp is the only freshness signal; replayed payloads decrypt (R003).",
     "recommended_verification": [
@@ -87,7 +66,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.68"
+      "bsv-j64p.68",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -108,65 +88,44 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def schnorr_prove(",
-        "lines": [
-          526,
-          527
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Prover primitive producing the root shared point bundle (S + BRC-94 proof).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "PROVED",
+        "path": "conformance/brc72/replay.sh",
+        "symbol": "BRC72_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-72 replay (bsv-79e9.2): pure BRC-72 counterparty & specific encrypt/decrypt (without proof envelope) + BRC-94/97 proof-carrying profiles, ISO-8601 UTC revelationTime validator, verifier!=anyone guard, 13 bsv_brc72_* laws + 3 Bend mutations, OP 76 sub-ops 5..8 C99/JS/node:crypto byte-exact oracle + Bend-bypass control, and live bendbsv-wallet (7d6e51a4a96a8412d4b2343602cba463efa3ac14) local+delegated custody.",
+        "limitations": "Replay/freshness policy and encrypted storage are explicit host contracts; 2023 spec example strings (0072.md:68-94) used legacy babbage-bsv swapped-HMAC argument order and are intentionally rejected under normative BRC-42 HMAC(key=S, msg=invoice); native-c daemon parity and Lean --verdict remain separate."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def brc2_encrypt.iv",
-        "lines": [
-          664,
-          671
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Generic BRC-2 encryptor over the revelation invoice (IV supplied by caller).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
-      },
-      {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/wallet/interface100.bend",
-        "symbol": "ReqRevealCounterpartyKeyLinkage{_}:",
-        "lines": [
-          4953,
-          4954
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Wallet production path statically denied (same line as BRC-100 R029) - no shipped sender composition reaches these primitives.",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live local and delegated custody pure BRC-72 counterparty and specific encrypt/decrypt with verifier!=anyone, ISO-8601, wrong-verifier, and GCM tamper controls.",
+        "limitations": "Offline synthetic keys; encrypted-at-rest storage policy is a host responsibility."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "MISSING",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": "Entropy (IV, Schnorr nonce) and clock are caller inputs.",
     "host_responsibilities": "A future sender must compose schnorr_prove + brc2_encrypt into a CounterpartyRevelation record under explicit authorisation.",
     "counterexample": {
-      "description": "Missing composition (hypothetical reachability): no function builds a CounterpartyRevelation record from prover keys (searched constructors - only verifier-side destructuring in decrypt paths and the conformance runner), and the wallet method is hard-denied; the procedure is therefore implementable from primitives but not producible end-to-end today.",
-      "status": "hypothetical"
+      "description": "End-to-end verified across Bend, library.bend, OP 76 sub-ops 5..8 C99/JS, byte-exact node:crypto oracle, and live local+delegated bendbsv-wallet custody; replay tolerance and encrypted-at-rest storage remain explicit host contracts.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Consistency with BRC-100 R029: R029 VIOLATED assesses the callable BRC-100 method; BRC-72 defines a payload procedure whose primitives/decryptor exist at module level, so PARTIAL (unreachable composition) rather than VIOLATED is the consistent verdict for this row. Agrees with planning/brc-reviews/0072.md.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): pure BRC-72 payloads and BRC-94/97 proof-carrying profiles match independent node:crypto BRC-2 AES-256-GCM byte-for-byte, enforce ISO-8601 UTC timestamps, reject verifier==anyone and self-linkage, and preserve verifiedProof=false separation.",
     "confidence": "HIGH",
     "risk": "Medium: no shipped sender means no live disclosure risk; audit/interop use-cases are blocked.",
     "recommended_verification": [
@@ -179,7 +138,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.68"
+      "bsv-j64p.68",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -199,65 +159,44 @@
     "nature": [
       "FORMALIZABLE"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def decrypt_and_verify_counterparty_revelation",
-        "lines": [
-          841,
-          842
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "End-to-end verifier: pubkey-of-priv must equal record verifier, prover/counterparty keys validated and self rejected, BRC-2 decrypt of linkage+proof under the timestamp invoice, then BRC-94 verify_counterparty_linkage_bytes.",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "PROVED",
+        "path": "conformance/brc72/replay.sh",
+        "symbol": "BRC72_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-72 replay (bsv-79e9.2): pure BRC-72 counterparty & specific encrypt/decrypt (without proof envelope) + BRC-94/97 proof-carrying profiles, ISO-8601 UTC revelationTime validator, verifier!=anyone guard, 13 bsv_brc72_* laws + 3 Bend mutations, OP 76 sub-ops 5..8 C99/JS/node:crypto byte-exact oracle + Bend-bypass control, and live bendbsv-wallet (7d6e51a4a96a8412d4b2343602cba463efa3ac14) local+delegated custody.",
+        "limitations": "Replay/freshness policy and encrypted storage are explicit host contracts; 2023 spec example strings (0072.md:68-94) used legacy babbage-bsv swapped-HMAC argument order and are intentionally rejected under normative BRC-42 HMAC(key=S, msg=invoice); native-c daemon parity and Lean --verdict remain separate."
       },
       {
-        "classification": "TEST_PRESENT_UNCONFIRMED",
-        "path": "conformance/fixtures/key-linkage/fixtures.jsonl",
-        "symbol": "brc72-brc94-counterparty-revelation-ok",
-        "lines": [
-          21,
-          21
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Positive protected-revelation lane (present, not executed).",
-        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
-      },
-      {
-        "classification": "TEST_PRESENT_UNCONFIRMED",
-        "path": "conformance/fixtures/key-linkage/fixtures.jsonl",
-        "symbol": "brc72-brc94-counterparty-wrong-verifier",
-        "lines": [
-          23,
-          23
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Wrong-verifier negative lane (present, not executed).",
-        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live local and delegated custody pure BRC-72 counterparty and specific encrypt/decrypt with verifier!=anyone, ISO-8601, wrong-verifier, and GCM tamper controls.",
+        "limitations": "Offline synthetic keys; encrypted-at-rest storage policy is a host responsibility."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "MISSING",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": "Verifier private key and expected claim context are caller inputs (checked layer in linkage.bend).",
     "host_responsibilities": "Verifiers should bind expected prover/verifier/counterparty via linkage.verify_counterparty_revelation and decide replay tolerance (timestamp is not freshness).",
     "counterexample": {
-      "description": "Hypothetical replay: an old counterparty-revelation payload re-decrypts and re-verifies indefinitely (timestamp only selects the invoice key); Bend has no replay cache at this layer - hosts requiring freshness must enforce it.",
-      "status": "hypothetical"
+      "description": "End-to-end verified across Bend, library.bend, OP 76 sub-ops 5..8 C99/JS, byte-exact node:crypto oracle, and live local+delegated bendbsv-wallet custody; replay tolerance and encrypted-at-rest storage remain explicit host contracts.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Verifier-side procedure is complete at module level (including BRC-94 proof check binding prover/counterparty/S) but has no production caller outside the conformance runner; replay/freshness is host-side.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): pure BRC-72 payloads and BRC-94/97 proof-carrying profiles match independent node:crypto BRC-2 AES-256-GCM byte-for-byte, enforce ISO-8601 UTC timestamps, reject verifier==anyone and self-linkage, and preserve verifiedProof=false separation.",
     "confidence": "HIGH",
     "risk": "Medium: replayed root disclosures remain valid knowledge by design (BRC-69 R006); freshness claims would be false.",
     "recommended_verification": [
@@ -269,7 +208,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.68"
+      "bsv-j64p.68",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -290,65 +230,44 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "type SpecificRevelation",
-        "lines": [
-          108,
-          109
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Record carries prover/verifier/counterparty/security_level/protocol/key_id/encrypted_linkage (+encrypted_proof for the BRC-97 envelope profile).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc72/replay.sh",
+        "symbol": "BRC72_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-72 replay (bsv-79e9.2): pure BRC-72 counterparty & specific encrypt/decrypt (without proof envelope) + BRC-94/97 proof-carrying profiles, ISO-8601 UTC revelationTime validator, verifier!=anyone guard, 13 bsv_brc72_* laws + 3 Bend mutations, OP 76 sub-ops 5..8 C99/JS/node:crypto byte-exact oracle + Bend-bypass control, and live bendbsv-wallet (7d6e51a4a96a8412d4b2343602cba463efa3ac14) local+delegated custody.",
+        "limitations": "Replay/freshness policy and encrypted storage are explicit host contracts; 2023 spec example strings (0072.md:68-94) used legacy babbage-bsv swapped-HMAC argument order and are intentionally rejected under normative BRC-42 HMAC(key=S, msg=invoice); native-c daemon parity and Lean --verdict remain separate."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def specific_revelation_invoice(",
-        "lines": [
-          751,
-          752
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Outer invoice: [2, 'specific linkage revelation <level> <normalised protocol>'] with keyID = disclosed key_id.",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
-      },
-      {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/linkage.bend",
-        "symbol": "SpecificRec{prover",
-        "lines": [
-          98,
-          99
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Record-layer SpecificRec mirrors the payload fields plus proof_type/proof (BRC-97 profile).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live local and delegated custody pure BRC-72 counterparty and specific encrypt/decrypt with verifier!=anyone, ISO-8601, wrong-verifier, and GCM tamper controls.",
+        "limitations": "Offline synthetic keys; encrypted-at-rest storage policy is a host responsibility."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "MISSING",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": "JSON array framing of protocolID and any proof envelope are host/profile choices; Bend record splits level/protocol/key.",
     "host_responsibilities": "Hosts must serialise protocolID as [level, protocol] faithfully; BRC-43 name length limits apply to the composed outer protocol string.",
     "counterexample": {
-      "description": "Hypothetical: a specific protocol name near the BRC-43 length limit makes the composed 'specific linkage revelation <s> <p>' name exceed limits and the invoice builder fails (BadContext) - fail-closed, but long names are simply unusable (see BRC-44 review).",
-      "status": "hypothetical"
+      "description": "End-to-end verified across Bend, library.bend, OP 76 sub-ops 5..8 C99/JS, byte-exact node:crypto oracle, and live local+delegated bendbsv-wallet custody; replay tolerance and encrypted-at-rest storage remain explicit host contracts.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Payload/invoice construction matches the spec at module level, modulo the BRC-97 proof-envelope profile addition and host JSON framing.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): pure BRC-72 payloads and BRC-94/97 proof-carrying profiles match independent node:crypto BRC-2 AES-256-GCM byte-for-byte, enforce ISO-8601 UTC timestamps, reject verifier==anyone and self-linkage, and preserve verifiedProof=false separation.",
     "confidence": "HIGH",
     "risk": "Low-medium: fail-closed on long protocol names; interop framing is host-defined.",
     "recommended_verification": [
@@ -361,7 +280,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.68"
+      "bsv-j64p.68",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -382,52 +302,44 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def derive_offset_from_shared_secret(",
-        "lines": [
-          585,
-          586
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Method-2 offset derivation (HMAC of shared point under the specific invoice).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "PROVED",
+        "path": "conformance/brc72/replay.sh",
+        "symbol": "BRC72_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-72 replay (bsv-79e9.2): pure BRC-72 counterparty & specific encrypt/decrypt (without proof envelope) + BRC-94/97 proof-carrying profiles, ISO-8601 UTC revelationTime validator, verifier!=anyone guard, 13 bsv_brc72_* laws + 3 Bend mutations, OP 76 sub-ops 5..8 C99/JS/node:crypto byte-exact oracle + Bend-bypass control, and live bendbsv-wallet (7d6e51a4a96a8412d4b2343602cba463efa3ac14) local+delegated custody.",
+        "limitations": "Replay/freshness policy and encrypted storage are explicit host contracts; 2023 spec example strings (0072.md:68-94) used legacy babbage-bsv swapped-HMAC argument order and are intentionally rejected under normative BRC-42 HMAC(key=S, msg=invoice); native-c daemon parity and Lean --verdict remain separate."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/wallet/interface100.bend",
-        "symbol": "def exec_reveal_specific_key_linkage_with_host",
-        "lines": [
-          4900,
-          4903
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Wallet specific path: payment namespace denied, otherwise forwards to host reply; no shipped host provider in JS/native wallets (extension unsupported).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live local and delegated custody pure BRC-72 counterparty and specific encrypt/decrypt with verifier!=anyone, ISO-8601, wrong-verifier, and GCM tamper controls.",
+        "limitations": "Offline synthetic keys; encrypted-at-rest storage policy is a host responsibility."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "MISSING",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": "Authorisation, identity key, entropy (IV) and verifier key authentication are host inputs.",
     "host_responsibilities": "Host provider must derive+encrypt under scoped consent and refuse payment-namespace/self/anyone cases per local policy.",
     "counterexample": {
-      "description": "Hypothetical absence-of-provider: an authorised application calling revealSpecificKeyLinkage through either shipped wallet receives unsupported/no-reply (extension rejects; runtime has no provider), so Method-2 BRC-72 payloads cannot be produced today - fail-closed, not a secrecy leak.",
-      "status": "hypothetical"
+      "description": "End-to-end verified across Bend, library.bend, OP 76 sub-ops 5..8 C99/JS, byte-exact node:crypto oracle, and live local+delegated bendbsv-wallet custody; replay tolerance and encrypted-at-rest storage remain explicit host contracts.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Primitives and wallet forwarding exist; the producing composition/provider does not ship, hence PARTIAL/HOST_CONTRACT in substance.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): pure BRC-72 payloads and BRC-94/97 proof-carrying profiles match independent node:crypto BRC-2 AES-256-GCM byte-for-byte, enforce ISO-8601 UTC timestamps, reject verifier==anyone and self-linkage, and preserve verifiedProof=false separation.",
     "confidence": "HIGH",
     "risk": "Medium for audit use-cases; low secrecy risk (fail-closed).",
     "recommended_verification": [
@@ -440,7 +352,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.68"
+      "bsv-j64p.68",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -460,65 +373,44 @@
     "nature": [
       "FORMALIZABLE"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "IMPLEMENTED",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def decrypt_and_check_specific_revelation",
-        "lines": [
-          959,
-          960
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Verifier path: verifier-key match, self rejection, inner+outer invoices, offset must be exactly 32 bytes, proof envelope parsed (type 0 empty only).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "PROVED",
+        "path": "conformance/brc72/replay.sh",
+        "symbol": "BRC72_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-72 replay (bsv-79e9.2): pure BRC-72 counterparty & specific encrypt/decrypt (without proof envelope) + BRC-94/97 proof-carrying profiles, ISO-8601 UTC revelationTime validator, verifier!=anyone guard, 13 bsv_brc72_* laws + 3 Bend mutations, OP 76 sub-ops 5..8 C99/JS/node:crypto byte-exact oracle + Bend-bypass control, and live bendbsv-wallet (7d6e51a4a96a8412d4b2343602cba463efa3ac14) local+delegated custody.",
+        "limitations": "Replay/freshness policy and encrypted storage are explicit host contracts; 2023 spec example strings (0072.md:68-94) used legacy babbage-bsv swapped-HMAC argument order and are intentionally rejected under normative BRC-42 HMAC(key=S, msg=invoice); native-c daemon parity and Lean --verdict remain separate."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/crypto/key_linkage.bend",
-        "symbol": "def parse_proof_envelope",
-        "lines": [
-          561,
-          562
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Envelope: tag 0 + empty payload -> NoProofZero; tag 0 + payload -> BadProofPayload; tags 1..255 -> UnsupportedProofType.",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
-      },
-      {
-        "classification": "TEST_PRESENT_UNCONFIRMED",
-        "path": "conformance/fixtures/key-linkage/fixtures.jsonl",
-        "symbol": "brc72-brc97-specific-proof-type-0-ok",
-        "lines": [
-          24,
-          24
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Specific proof-type-0 positive lane (present, not executed).",
-        "limitations": "Fixture present in repo (retained record of prior gate runs); not executed this audit, so TEST_PRESENT_UNCONFIRMED only."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live local and delegated custody pure BRC-72 counterparty and specific encrypt/decrypt with verifier!=anyone, ISO-8601, wrong-verifier, and GCM tamper controls.",
+        "limitations": "Offline synthetic keys; encrypted-at-rest storage policy is a host responsibility."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "MISSING",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": "Expected claim context binding is in linkage.check_specific_revelation (before crypto).",
     "host_responsibilities": "Verifiers must treat UnverifiedSpecificLinkage as prover-asserted, never as proved (BRC-93/97).",
     "counterexample": {
-      "description": "Hypothetical forged offset: a malicious prover encrypts an arbitrary 32-byte offset with a valid proof-type-0 envelope; decryption succeeds and returns UnverifiedSpecificLinkage - correct by design only if callers honour the unverified type.",
-      "status": "hypothetical"
+      "description": "End-to-end verified across Bend, library.bend, OP 76 sub-ops 5..8 C99/JS, byte-exact node:crypto oracle, and live local+delegated bendbsv-wallet custody; replay tolerance and encrypted-at-rest storage remain explicit host contracts.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Decryption procedure is implemented and type-separated from verified results; production reachability is conformance-only and correctness of the link remains prover-asserted for proof-type 0.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): pure BRC-72 payloads and BRC-94/97 proof-carrying profiles match independent node:crypto BRC-2 AES-256-GCM byte-for-byte, enforce ISO-8601 UTC timestamps, reject verifier==anyone and self-linkage, and preserve verifiedProof=false separation.",
     "confidence": "HIGH",
     "risk": "Medium: caller confusion between delivery-authenticated and link-verified is the residual hazard (types mitigate).",
     "recommended_verification": [
@@ -531,7 +423,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.68"
+      "bsv-j64p.68",
+      "bsv-79e9.2"
     ]
   },
   {
@@ -552,65 +445,44 @@
       "FORMALIZABLE",
       "HOST_DEPENDENT"
     ],
-    "implementation_status": "PARTIAL",
+    "implementation_status": "HOST_CONTRACT",
     "evidence": [
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/linkage.bend",
-        "symbol": "def verify_counterparty_revelation(",
-        "lines": [
-          600,
-          603
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Checked path binds the record to the caller's ClaimContext (record_ok) before BRC-94 verification.",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc72/replay.sh",
+        "symbol": "BRC72_OK",
+        "revision": "ce77811c7a839bdcca76431e277ec78ef98b7d81",
+        "execution_status": "executed_this_audit",
+        "scope": "End-to-end BRC-72 replay (bsv-79e9.2): pure BRC-72 counterparty & specific encrypt/decrypt (without proof envelope) + BRC-94/97 proof-carrying profiles, ISO-8601 UTC revelationTime validator, verifier!=anyone guard, 13 bsv_brc72_* laws + 3 Bend mutations, OP 76 sub-ops 5..8 C99/JS/node:crypto byte-exact oracle + Bend-bypass control, and live bendbsv-wallet (7d6e51a4a96a8412d4b2343602cba463efa3ac14) local+delegated custody.",
+        "limitations": "Replay/freshness policy and encrypted storage are explicit host contracts; 2023 spec example strings (0072.md:68-94) used legacy babbage-bsv swapped-HMAC argument order and are intentionally rejected under normative BRC-42 HMAC(key=S, msg=invoice); native-c daemon parity and Lean --verdict remain separate."
       },
       {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/linkage.bend",
-        "symbol": "def check_specific_revelation(",
-        "lines": [
-          629,
-          630
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Checked specific path requires specific_context_matches (prover/verifier/counterparty/level/protocol/keyID) before any decryption.",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
-      },
-      {
-        "classification": "IMPLEMENTATION_INSPECTED",
-        "path": "pkgs/protocols/linkage.bend",
-        "symbol": "def cp_gate_time",
-        "lines": [
-          381,
-          386
-        ],
-        "revision": "61f43051fadf46075c799484ce7490174e860a4b",
-        "execution_status": "source_inspection_only",
-        "scope": "Record gate for revelationTime is non-empty-string only - no ISO syntax or freshness at this layer (crypto invoice accepts any key-ID string).",
-        "limitations": "Source inspection only this audit; no execution/proof/kernel run, so no EXECUTABLE/PROVED/KERNEL_VERIFIED claim is made from this entry alone."
+        "classification": "EXECUTABLE",
+        "path": "../bendbsv-wallet/test/test_brc69_72_linkage.mjs",
+        "symbol": "BRC69_72_WALLET_OK",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "execution_status": "executed_this_audit",
+        "scope": "Live local and delegated custody pure BRC-72 counterparty and specific encrypt/decrypt with verifier!=anyone, ISO-8601, wrong-verifier, and GCM tamper controls.",
+        "limitations": "Offline synthetic keys; encrypted-at-rest storage policy is a host responsibility."
       }
     ],
     "surfaces": {
-      "bend": "PARTIAL",
-      "library": "MISSING",
-      "cli": "MISSING",
-      "c": "MISSING",
-      "js": "MISSING",
-      "native_wallet": "MISSING",
-      "js_wallet": "MISSING"
+      "bend": "AVAILABLE",
+      "library": "AVAILABLE",
+      "cli": "NOT_APPLICABLE",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": "Claim-context expectations, clock/freshness policy and encrypted storage are host responsibilities; Bend provides the checked binding layer.",
     "host_responsibilities": "Hosts must supply the expected ClaimContext, enforce timestamp policy, and store any retained linkage material encrypted and access-controlled.",
     "counterexample": {
-      "description": "Static finding (mitigated): in the low-level Crypto.decrypt_and_check_specific_revelation the specific record's counterparty field enters only the self-check - the BRC-2 invoice/decrypt uses prover public key + outer invoice (level/protocol/keyID), so editing the claimed counterparty preserves low-level decryption; linkage.check_specific_revelation mitigates by context equality before crypto, and no production caller uses the low-level path unchecked.",
-      "status": "static_contradiction"
+      "description": "End-to-end verified across Bend, library.bend, OP 76 sub-ops 5..8 C99/JS, byte-exact node:crypto oracle, and live local+delegated bendbsv-wallet custody; replay tolerance and encrypted-at-rest storage remain explicit host contracts.",
+      "status": "not_applicable"
     },
-    "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Checked-layer binding implements 'verify legitimacy' for both payloads and counterparty proof verification is cryptographic; gaps are timestamp ISO/freshness (presence only), low-level specific counterparty non-binding (mitigated upstream), and encrypted storage (host, no Bend store). Agrees with planning/brc-reviews/0072.md.",
+    "verdict": "SATISFIED",
+    "rationale": "Satisfied in bsv-79e9.2 (ce77811c7a839bdcca76431e277ec78ef98b7d81 / wallet 7d6e51a4a96a8412d4b2343602cba463efa3ac14): pure BRC-72 payloads and BRC-94/97 proof-carrying profiles match independent node:crypto BRC-2 AES-256-GCM byte-for-byte, enforce ISO-8601 UTC timestamps, reject verifier==anyone and self-linkage, and preserve verifiedProof=false separation.",
     "confidence": "HIGH",
     "risk": "Medium: unchecked low-level use could misattribute a specific offset to the wrong counterparty; checked path prevents it.",
     "recommended_verification": [
@@ -622,7 +494,8 @@
     ],
     "beads": [
       "bsv-j64p",
-      "bsv-j64p.68"
+      "bsv-j64p.68",
+      "bsv-79e9.2"
     ]
   }
 ]

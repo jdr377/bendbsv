@@ -68,7 +68,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -342,7 +342,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -447,7 +447,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -566,7 +566,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -670,7 +670,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -772,7 +772,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -889,7 +889,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -994,7 +994,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -1347,7 +1347,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -1476,7 +1476,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -1607,7 +1607,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -1712,7 +1712,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -1816,7 +1816,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -1934,7 +1934,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -2066,7 +2066,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -2183,14 +2183,14 @@
     },
     "assumptions": [],
     "host_responsibilities": [
-      "Host must serialize/deduplicate concurrent permission flows (grouped \u00a76.3 and PACT) so one decision is observed by all affected requests; Bend provides per-call atomicity only."
+      "Host must serialize/deduplicate concurrent permission flows (grouped §6.3 and PACT) so one decision is observed by all affected requests; Bend provides per-call atomicity only."
     ],
     "counterexample": {
       "description": "Concurrent divergence: two simultaneous first-time Level 2 requests could each prompt (or worse, one grant + one denial from double prompts) if the host does not serialize; Bend's pure per-call evaluation cannot enforce cross-call consistency.",
       "status": "hypothetical"
     },
     "verdict": "PARTIALLY_SATISFIED",
-    "rationale": "Closely related to R025 serialization and \u00a77.9 dedup. Bend guarantees each pure transition is atomic and deterministic given identical supplied state, but the MUST is inherently a host concurrency property with no in-tree lock/queue implementation sampled.",
+    "rationale": "Closely related to R025 serialization and §7.9 dedup. Bend guarantees each pure transition is atomic and deterministic given identical supplied state, but the MUST is inherently a host concurrency property with no in-tree lock/queue implementation sampled.",
     "confidence": "MEDIUM",
     "risk": "Double-prompt approve/deny divergence trains users to approve reflexively and can grant a denied PACT.",
     "recommended_verification": [
@@ -2286,7 +2286,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -2482,7 +2482,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -2592,7 +2592,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -2696,7 +2696,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -2800,7 +2800,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -2905,7 +2905,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -3100,7 +3100,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -3355,8 +3355,8 @@
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "async _requireApproval(request)",
         "lines": [],
-        "revision": "5530a31",
-        "binding_sha256": "4633807b17942aac944ccdd285901c5daa5d160cf4a88f7b8216df3900ef6655",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "binding_sha256": "9f44c7d80d46e687779b0407d618e8678ac0fbe3d8fdd966ba211fcbeed17911",
         "execution_status": "source_inspection_only",
         "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
         "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
@@ -3404,7 +3404,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -3614,7 +3614,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -3935,8 +3935,8 @@
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "async _requireApproval(request)",
         "lines": [],
-        "revision": "5530a31",
-        "binding_sha256": "4633807b17942aac944ccdd285901c5daa5d160cf4a88f7b8216df3900ef6655",
+        "revision": "7d6e51a4a96a8412d4b2343602cba463efa3ac14",
+        "binding_sha256": "9f44c7d80d46e687779b0407d618e8678ac0fbe3d8fdd966ba211fcbeed17911",
         "execution_status": "source_inspection_only",
         "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
         "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
@@ -3984,7 +3984,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
@@ -4172,7 +4172,7 @@
         ],
         "revision": "fb5098cb74a7bc5f76d887216feb3ff4bc687199",
         "execution_status": "executed_this_audit",
-        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/\u00a79.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
+        "scope": "Executed OP_BRC116=75 across pure Bend (permissions116.bend, permissions=30, wallet-permissions=31, interface100=395), public C (22 shared + 3 wire negatives + oneshot), public JS (22 shared + metanet/babbage manifest parser + URL/§9.1 security scan), unmodified bendbsv-wallet (afea188), and 2 Bend-bypass controls.",
         "limitations": "Offline synthetic keys and supplied manifests; network manifest fetch, interactive prompt UI, concurrent PACT serialization, and on-chain encrypted PushDrop persistence remain host duties."
       },
       {
