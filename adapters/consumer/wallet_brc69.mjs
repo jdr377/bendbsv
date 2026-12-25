@@ -413,5 +413,90 @@ export function brc69Api(callWallet) {
       if (r.payload.length !== 32) return { status: 'runtime-failed' };
       return { status: 'ok', offset: r.payload, offsetHex: toHex(r.payload) };
     },
+
+    schnorrProve({ proverPriv, counterparty, nonceR } = {}) {
+      const priv = hexOrBytes(proverPriv, 32);
+      const cp = hexOrBytes(counterparty, 33);
+      const nonce = hexOrBytes(nonceR, 32);
+      if (!priv || !cp || !nonce) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [Uint8Array.of(11), priv, cp, nonce]);
+      if (!r.ok) return r.res;
+      if (r.payload.length !== 164) return { status: 'runtime-failed' };
+      const prover = r.payload.slice(0, 33);
+      const sharedSecret = r.payload.slice(33, 66);
+      const rPoint = r.payload.slice(66, 99);
+      const sPrime = r.payload.slice(99, 132);
+      const z = r.payload.slice(132, 164);
+      const proofBytes = r.payload.slice(66, 164);
+      return {
+        status: 'ok',
+        prover: toHex(prover),
+        sharedSecret: toHex(sharedSecret),
+        sharedSecretBytes: sharedSecret,
+        r: toHex(rPoint),
+        sPrime: toHex(sPrime),
+        z: toHex(z),
+        proofBytes,
+      };
+    },
+
+    schnorrVerify({ prover, counterparty, sharedSecret, proof } = {}) {
+      const pr = hexOrBytes(prover, 33);
+      const cp = hexOrBytes(counterparty, 33);
+      const ss = hexOrBytes(sharedSecret, 33);
+      const pb = proof instanceof Uint8Array ? proof
+        : (Array.isArray(proof) ? Uint8Array.from(proof) : hexOrBytes(proof));
+      if (!pr || !cp || !ss || !isBytes(pb)) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [Uint8Array.of(12), pr, cp, ss, pb]);
+      if (!r.ok) return r.res;
+      if (r.payload.length !== 131) return { status: 'runtime-failed' };
+      return {
+        status: 'ok',
+        prover: toHex(r.payload.slice(0, 33)),
+        counterparty: toHex(r.payload.slice(33, 66)),
+        sharedSecret: toHex(r.payload.slice(66, 99)),
+        challenge: toHex(r.payload.slice(99, 131)),
+        verifiedProof: true,
+      };
+    },
+
+    parseSpecificProofEnvelope(envelope) {
+      const env = envelope instanceof Uint8Array ? envelope
+        : (Array.isArray(envelope) ? Uint8Array.from(envelope) : hexOrBytes(envelope));
+      if (!isBytes(env)) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [Uint8Array.of(13), env]);
+      if (!r.ok) return r.res;
+      if (r.payload.length !== 1 || r.payload[0] !== 0) return { status: 'runtime-failed' };
+      return {
+        status: 'ok',
+        proofType: 0,
+        verifiedProof: false,
+      };
+    },
+
+    parseCounterpartyProof(proof) {
+      const pb = proof instanceof Uint8Array ? proof
+        : (Array.isArray(proof) ? Uint8Array.from(proof) : hexOrBytes(proof));
+      if (!isBytes(pb)) return bad();
+      const r = callWallet(OP_BRC69_LINKAGE, [Uint8Array.of(14), pb]);
+      if (!r.ok) return r.res;
+      try {
+        const rd = new Reader(r.payload);
+        const rPoint = rd.exact(33);
+        const sPrime = rd.exact(33);
+        const zPadded = rd.exact(32);
+        const zRaw = rd.blob();
+        rd.done();
+        return {
+          status: 'ok',
+          r: toHex(rPoint),
+          sPrime: toHex(sPrime),
+          z: toHex(zPadded),
+          zRaw,
+        };
+      } catch {
+        return { status: 'runtime-failed' };
+      }
+    },
   };
 }

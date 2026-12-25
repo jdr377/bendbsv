@@ -203,12 +203,48 @@ def op_dec_sp72.go(mlv: Maybe<Brc43.SecurityLevel>, mp: Maybe<&2, String>, mk: M
     case _ _ _:
       [29]
 
-# --- Sub-op 9: deriveBrc2KeyFromRootSecret (BRC-69 Method 1 pair-wide BRC-2 key) ---
+# --- Sub-op 9 & 10: BRC-69 pair-wide BRC-2 key & offset derivation ---
 
 def op_bytes32.res(r: Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>) -> +List<U32>:
   match r:
     case Fail{e}: err_code(e)
     case Done{bs}: 0 <> bs
+
+# --- Sub-op 11: standalone BRC-94 schnorrProve ---
+
+def op_schnorr_prove.res(r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.RevealedProofBundle>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.RevealedProofBundle{prover, shared, KeyLink.SchnorrProof{r_sec, sp_sec, z_bs}}}:
+      0 <> app(prover, app(shared, app(r_sec, app(sp_sec, z_bs))))
+
+# --- Sub-op 12: standalone BRC-94 schnorrVerify (public keys only) ---
+
+def op_schnorr_verify.res(r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.VerifiedCounterpartyLinkage>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.VerifiedCounterpartyLinkage{prover, cp, shared, chal}}:
+      0 <> app(prover, app(cp, app(shared, chal)))
+
+# --- Sub-op 13: standalone BRC-97 parseSpecificProofEnvelope ---
+
+def op_parse_env.res(r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.NoProofZero{}}: [0, 0]
+
+# --- Sub-op 14: standalone BRC-97 parseCounterpartyProof (wire + 1 <= z < n) ---
+
+def op_parse_cp_proof.z(+r_sec: +List<U32>, +sp_sec: +List<U32>, +z_raw: +List<U32>, rz: Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>) -> +List<U32>:
+  match rz:
+    case Fail{e}: err_code(e)
+    case Done{z32}: 0 <> app(r_sec, app(sp_sec, app(z32, framed(z_raw))))
+
+def op_parse_cp_proof.res(r: Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SchnorrProof>) -> +List<U32>:
+  match r:
+    case Fail{e}: err_code(e)
+    case Done{KeyLink.SchnorrProof{r_sec, sp_sec, +z_raw}}:
+      op_parse_cp_proof.z(r_sec, sp_sec, z_raw, KeyLink.parse_response_scalar_bytes(z_raw))
 
 # --- Entrypoint ---
 
@@ -236,5 +272,13 @@ def call_brc69(args: +List<+List<U32>>) -> +List<U32>:
       op_bytes32.res(KeyLink.derive_brc2_key_from_root_secret(shared_sec, prover_sec, cp_sec, inv_bs))
     case [[10], shared_sec, inv_bs]:
       op_bytes32.res(KeyLink.derive_offset_from_shared_secret(shared_sec, inv_bs))
+    case [[11], priv, cp, nonce]:
+      op_schnorr_prove.res(KeyLink.schnorr_prove(priv, cp, nonce))
+    case [[12], prover, cp, shared, proof_bs]:
+      op_schnorr_verify.res(KeyLink.verify_counterparty_linkage_bytes(prover, cp, shared, proof_bs))
+    case [[13], env_bs]:
+      op_parse_env.res(KeyLink.parse_proof_envelope(env_bs))
+    case [[14], proof_bs]:
+      op_parse_cp_proof.res(KeyLink.parse_schnorr_proof_bytes(proof_bs))
     case _:
       [1]

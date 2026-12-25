@@ -19333,3 +19333,147 @@ law bsv_brc72_iso_spec_example_valid:
 law bsv_brc72_anyone_pubkey_detected:
   # BRC-69 R004 / BRC-72 R007. Compressed secp256k1 generator G (scalar 1) is recognized as anyone.
   {KeyLink.is_anyone_pubkey(KeyLink.anyone_compressed_pubkey()) == True{} : Bool}
+
+# ==============================================================================
+# BRC-94 Verifiable Shared-Secret Proof (Schnorr DLEQ) (bsv-79e9.3)
+# Pinned ReferenceRepos/BRCs/key-derivation/0094.md
+# SHA-256 dedb1810ab51aed0e29fe2040c4f420b73ea97b0aa32058193919527cd578e23
+# ==============================================================================
+
+law bsv_brc94_prove_self_linkage_rejected:
+  # BRC-94 R002 / BRC-69 R004. Schnorr prover rejects prover == counterparty (SelfLinkage) for all scalars and counterparty points.
+  for +a_sc: Scalar.Scalar256
+  for +r_sc: Scalar.Scalar256
+  for +a_comp: +List<U32>
+  for +b_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  {KeyLink.schnorr_prove.a_self(True{}, a_sc, r_sc, a_comp, b_comp, b_pk) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.RevealedProofBundle>}
+
+law bsv_brc94_prove_zero_z_rejected:
+  # BRC-94 R004 (local fail-closed guard). Schnorr prover rejects a zero response scalar z == 0 mod n with CryptoInternal.
+  for +a_comp: +List<U32>
+  for +s_comp: +List<U32>
+  for +r_comp: +List<U32>
+  for +sp_comp: +List<U32>
+  for +z_sc: Scalar.Scalar256
+  {KeyLink.schnorr_prove.finish(True{}, a_comp, s_comp, r_comp, sp_comp, z_sc) == Fail{KeyLink.CryptoInternal{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.RevealedProofBundle>}
+
+law bsv_brc94_prove_empty_priv_rejected:
+  # BRC-94 R002. Schnorr prover rejects an empty/invalid prover private key unconditionally.
+  for +cp_sec: +List<U32>
+  for +nonce_r: +List<U32>
+  {KeyLink.schnorr_prove(Nil{}, cp_sec, nonce_r) == Fail{KeyLink.BadPrivateKey{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.RevealedProofBundle>}
+
+law bsv_brc94_prove_invalid_nonce_rejected:
+  # BRC-94 R002/R012. Schnorr prover rejects an out-of-range/invalid nonce scalar r with BadPrivateKey.
+  for +a_sc: Scalar.Scalar256
+  for +cp_sec: +List<U32>
+  {KeyLink.schnorr_prove.nonce(None{}, a_sc, cp_sec) == Fail{KeyLink.BadPrivateKey{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.RevealedProofBundle>}
+
+law bsv_brc94_verify_eq1_fail_rejected:
+  # BRC-94 R006 (0094.md:83-88). When equation 1 (z*G == R + e*A) fails, verification fails with Equation1Failed regardless of B, S, S', z, e.
+  for +a_comp: +List<U32>
+  for +b_comp: +List<U32>
+  for +s_comp: +List<U32>
+  for +b_pt: SecpLimb.Point
+  for +s_pt: SecpLimb.Point
+  for +sp_pt: SecpLimb.Point
+  for +z_fe: Fe256.Fe256
+  for +e_fe: Fe256.Fe256
+  for +e_bytes: +List<U32>
+  {KeyLink.schnorr_verify.eq1(False{}, a_comp, b_comp, s_comp, b_pt, s_pt, sp_pt, z_fe, e_fe, e_bytes) == Fail{KeyLink.Equation1Failed{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.VerifiedCounterpartyLinkage>}
+
+law bsv_brc94_verify_eq2_fail_rejected:
+  # BRC-94 R006 (0094.md:83-88). When equation 2 (z*B == S' + e*S) fails after equation 1 passes, verification fails with Equation2Failed.
+  for +a_comp: +List<U32>
+  for +b_comp: +List<U32>
+  for +s_comp: +List<U32>
+  for +e_bytes: +List<U32>
+  {KeyLink.schnorr_verify.eq2(False{}, a_comp, b_comp, s_comp, e_bytes) == Fail{KeyLink.Equation2Failed{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.VerifiedCounterpartyLinkage>}
+
+law bsv_brc94_verify_self_linkage_rejected:
+  # BRC-94 R006 / BRC-69 R004. Public verifier rejects prover == counterparty (SelfLinkage) for all points and proofs.
+  for +a_pk: SecKey.SecPubKey
+  for +b_pk: SecKey.SecPubKey
+  for +s_sec: +List<U32>
+  for +r_sec: +List<U32>
+  for +sp_sec: +List<U32>
+  for +z_bytes: +List<U32>
+  {KeyLink.schnorr_verify.b_self(True{}, a_pk, b_pk, s_sec, r_sec, sp_sec, z_bytes) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.VerifiedCounterpartyLinkage>}
+
+law bsv_brc94_verify_empty_proof_rejected:
+  # BRC-94 R004 / R011. Public verifier rejects an empty proof payload unconditionally with BadProofWidth.
+  for +a_sec: +List<U32>
+  for +b_sec: +List<U32>
+  for +s_sec: +List<U32>
+  {KeyLink.verify_counterparty_linkage_bytes(a_sec, b_sec, s_sec, Nil{}) == Fail{KeyLink.BadProofWidth{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.VerifiedCounterpartyLinkage>}
+
+law bsv_brc94_transcript_exact_order:
+  # BRC-94 R003 / R005 (0094.md:67,81). Challenge transcript concatenates A || B || S || S' || R in exact spec order for all byte lists.
+  for +a: +List<U32>
+  for +b: +List<U32>
+  for +s: +List<U32>
+  for +sp: +List<U32>
+  for +r: +List<U32>
+  {KeyLink.schnorr_transcript(a, b, s, sp, r) == List.append(&2, U32, List.append(&2, U32, List.append(&2, U32, List.append(&2, U32, a, b), s), sp), r) : +List<U32>}
+
+# ==============================================================================
+# BRC-97 Extensible Proof-Type Format for Specific Key Linkage (bsv-79e9.4)
+# Pinned ReferenceRepos/BRCs/wallet/0097.md
+# SHA-256 154f8afca46c0fc8a441ca7d9c53a2589bd6bf1d6a169a097d5da5b58362da63
+# ==============================================================================
+
+law bsv_brc97_envelope_zero_empty_accepted:
+  # BRC-97 R007 (0097.md:71). Proof-Type 0 with empty payload parses to explicit NoProofZero (unverified).
+  {KeyLink.parse_proof_envelope(KeyLink.serialize_proof_envelope(0, Nil{})) == Done{KeyLink.NoProofZero{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>}
+
+law bsv_brc97_envelope_empty_rejected:
+  # BRC-97 R006 (0097.md:60-65). Empty proof envelope fails with BadProofWidth.
+  {KeyLink.parse_proof_envelope(Nil{}) == Fail{KeyLink.BadProofWidth{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>}
+
+law bsv_brc97_envelope_zero_nonempty_rejected:
+  # BRC-97 R007 (0097.md:71). Proof-Type 0 with any non-empty valid-byte payload fails with BadProofPayload.
+  for +b: U32
+  for +rest: +List<U32>
+  for hok: {Validated.bytes_ok(0 <> (b <> rest)) == True{} : Bool}
+  {KeyLink.parse_proof_envelope(0 <> (b <> rest)) == Fail{KeyLink.BadProofPayload{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>}
+
+law bsv_brc97_envelope_reserved_types_rejected:
+  # BRC-97 R008 (0097.md:72). Every reserved Proof-Type 1..255 with any valid-byte payload fails closed with UnsupportedProofType{tag}.
+  for +tag: U32
+  for +payload: +List<U32>
+  for hok: {Validated.bytes_ok(tag <> payload) == True{} : Bool}
+  for hnz: {U32.is_eq(tag, 0) == False{} : Bool}
+  {KeyLink.parse_proof_envelope(tag <> payload) == Fail{KeyLink.UnsupportedProofType{tag}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>}
+
+law bsv_brc97_counterparty_proof_bad_width_rejected:
+  # BRC-97 R005 (0097.md:48-54). Counterparty proof payloads outside 67..98 bytes fail with BadProofWidth.
+  for +bs: +List<U32>
+  {KeyLink.parse_schnorr_proof_bytes.len(False{}, bs) == Fail{KeyLink.BadProofWidth{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SchnorrProof>}
+
+law bsv_brc97_counterparty_proof_bad_r_rejected:
+  # BRC-97 R005. Counterparty proof with non-compressed R prefix fails with BadNoncePointR.
+  for +r_sec: +List<U32>
+  for +sp_sec: +List<U32>
+  for +z_bs: +List<U32>
+  {KeyLink.parse_schnorr_proof_bytes.r(False{}, r_sec, sp_sec, z_bs) == Fail{KeyLink.BadNoncePointR{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SchnorrProof>}
+
+law bsv_brc97_counterparty_proof_bad_sp_rejected:
+  # BRC-97 R005. Counterparty proof with non-compressed S' prefix fails with BadNoncePointSPrime.
+  for +r_sec: +List<U32>
+  for +sp_sec: +List<U32>
+  for +z_bs: +List<U32>
+  {KeyLink.parse_schnorr_proof_bytes.s_prime(False{}, r_sec, sp_sec, z_bs) == Fail{KeyLink.BadNoncePointSPrime{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SchnorrProof>}
+
+law bsv_brc97_interface100_proof_type_gt255_rejected:
+  # BRC-97 R006 / BRC-100. RevealSpecificKeyLinkageResult rejects any proofType > 255 (outside unsigned byte 0..255).
+  for +enc_l: +List<U32>
+  for +enc_p: +List<U32>
+  for prover: String
+  for verifier: String
+  for cp: String
+  for pid: Interface100.WalletProtocol
+  for kid: String
+  for +pt: U32
+  for hgt: {U32.is_le(pt, 255) == False{} : Bool}
+  {Interface100.reveal_specific_key_linkage_result_ok(Interface100.RevealSpecificKeyLinkageResult{enc_l, enc_p, prover, verifier, cp, pid, kid, pt}) == False{} : Bool}

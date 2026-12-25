@@ -2439,7 +2439,8 @@ static bendbsv_status impl_brc69_linkage(exec_target t, const uint8_t *meta, siz
     uint8_t sub = meta[0];
     size_t want = sub == 0 ? 7 : sub == 1 ? 8 : sub == 2 ? 7 : sub == 3 ? 7 : sub == 4 ? 2
                 : sub == 5 ? 5 : sub == 6 ? 6 : sub == 7 ? 6 : sub == 8 ? 7
-                : sub == 9 ? 4 : sub == 10 ? 2 : 0;
+                : sub == 9 ? 4 : sub == 10 ? 2 : sub == 11 ? 3 : sub == 12 ? 4
+                : sub == 13 ? 1 : sub == 14 ? 1 : 0;
     size_t want_meta = (sub == 0 || sub == 1 || sub == 7 || sub == 8) ? 2 : 1;
     if (!want || count != want || meta_len != want_meta) return BENDBSV_BAD_ARGUMENT;
     field fields[9] = {{meta, meta_len}};

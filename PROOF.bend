@@ -13091,3 +13091,67 @@ def Laws.bsv_brc72_iso_spec_example_valid():
 
 def Laws.bsv_brc72_anyone_pubkey_detected():
   {==}
+
+def Laws.bsv_brc94_prove_self_linkage_rejected(a_sc, r_sc, a_comp, b_comp, b_pk):
+  {==}
+
+def Laws.bsv_brc94_prove_zero_z_rejected(a_comp, s_comp, r_comp, sp_comp, z_sc):
+  {==}
+
+def Laws.bsv_brc94_prove_empty_priv_rejected(cp_sec, nonce_r):
+  {==}
+
+def Laws.bsv_brc94_prove_invalid_nonce_rejected(a_sc, cp_sec):
+  {==}
+
+def Laws.bsv_brc94_verify_eq1_fail_rejected(a_comp, b_comp, s_comp, b_pt, s_pt, sp_pt, z_fe, e_fe, e_bytes):
+  {==}
+
+def Laws.bsv_brc94_verify_eq2_fail_rejected(a_comp, b_comp, s_comp, e_bytes):
+  {==}
+
+def Laws.bsv_brc94_verify_self_linkage_rejected(a_pk, b_pk, s_sec, r_sec, sp_sec, z_bytes):
+  {==}
+
+def Laws.bsv_brc94_verify_empty_proof_rejected(a_sec, b_sec, s_sec):
+  {==}
+
+def Laws.bsv_brc94_transcript_exact_order(a, b, s, sp, r):
+  {==}
+
+def Laws.bsv_brc97_envelope_zero_empty_accepted():
+  {==}
+
+def Laws.bsv_brc97_envelope_empty_rejected():
+  {==}
+
+def Laws.bsv_brc97_envelope_zero_nonempty_rejected(b, rest, hok):
+  Equal.cong(Bool, Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>,
+    ok => KeyLink.parse_proof_envelope.bytes(ok, 0 <> b <> rest),
+    Validated.bytes_ok(0 <> b <> rest), True{}, hok)
+
+def Laws.bsv_brc97_envelope_reserved_types_rejected(tag, payload, hok, hnz):
+  Equal.trans(Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>,
+    KeyLink.parse_proof_envelope(tag <> payload),
+    KeyLink.parse_proof_envelope.tag(U32.is_eq(tag, 0), tag, payload),
+    Fail{KeyLink.UnsupportedProofType{tag}},
+    Equal.cong(Bool, Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>,
+      ok => KeyLink.parse_proof_envelope.bytes(ok, tag <> payload),
+      Validated.bytes_ok(tag <> payload), True{}, hok),
+    Equal.cong(Bool, Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>,
+      is_z => KeyLink.parse_proof_envelope.tag(is_z, tag, payload),
+      U32.is_eq(tag, 0), False{}, hnz))
+
+def Laws.bsv_brc97_counterparty_proof_bad_width_rejected(bs):
+  {==}
+
+def Laws.bsv_brc97_counterparty_proof_bad_r_rejected(r_sec, sp_sec, z_bs):
+  {==}
+
+def Laws.bsv_brc97_counterparty_proof_bad_sp_rejected(r_sec, sp_sec, z_bs):
+  {==}
+
+def Laws.bsv_brc97_interface100_proof_type_gt255_rejected(enc_l, enc_p, prover, verifier, cp, pid, kid, pt, hgt):
+  Equal.cong(Bool, Bool,
+    ok => (ok && Interface100.key_linkage_result_ok(enc_l, enc_p, prover, verifier, cp) && Interface100.wp_ok(pid) && Interface100.key_id_valid(kid)),
+    U32.is_le(pt, 255), False{}, hgt)

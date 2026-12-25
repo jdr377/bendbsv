@@ -319,6 +319,16 @@ def parse_response_scalar.padded(r: Result<&2, &2, KeyLinkError, +List<U32>>) ->
 def parse_response_scalar(+z: +List<U32>) -> Result<&2, &2, KeyLinkError, Scalar.Scalar256>:
   parse_response_scalar.padded(pad_scalar_be_32(z))
 
+def parse_response_scalar_bytes.res(r: Result<&2, &2, KeyLinkError, Scalar.Scalar256>) -> Result<&2, &2, KeyLinkError, +List<U32>>:
+  match r:
+    case Fail{e}:
+      Fail{e}
+    case Done{+s}:
+      Done{Scalar.scalar_to_be_bytes(s)}
+
+def parse_response_scalar_bytes(+z: +List<U32>) -> Result<&2, &2, KeyLinkError, +List<U32>>:
+  parse_response_scalar_bytes.res(parse_response_scalar(z))
+
 def parse_schnorr_proof_bytes.s_prime(ok: Bool, +r_sec: +List<U32>, +s_prime_sec: +List<U32>, +z_bytes: +List<U32>) -> Result<&2, &2, KeyLinkError, SchnorrProof>:
   match ok:
     case False{}:
@@ -375,6 +385,9 @@ def schnorr_transcript(+a_comp: +List<U32>, +b_comp: +List<U32>, +s_comp: +List<
 
 def schnorr_challenge(+a_comp: +List<U32>, +b_comp: +List<U32>, +s_comp: +List<U32>, +s_prime_comp: +List<U32>, +r_comp: +List<U32>) -> Scalar.Scalar256:
   Scalar.digest_to_scalar(Hash.sha256(schnorr_transcript(a_comp, b_comp, s_comp, s_prime_comp, r_comp)))
+
+def schnorr_challenge_bytes(+a_comp: +List<U32>, +b_comp: +List<U32>, +s_comp: +List<U32>, +s_prime_comp: +List<U32>, +r_comp: +List<U32>) -> +List<U32>:
+  Scalar.scalar_to_be_bytes(schnorr_challenge(a_comp, b_comp, s_comp, s_prime_comp, r_comp))
 
 # ------------------------------------------------------------------------------
 # BRC-94 Real-Curve Schnorr Verifier

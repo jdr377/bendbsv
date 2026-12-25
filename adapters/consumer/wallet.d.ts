@@ -944,6 +944,41 @@ export declare const linkage: {
     offset: Uint8Array;
     offsetHex: string;
   }>;
+  schnorrProve(options: {
+    proverPriv: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    nonceR: Uint8Array | string;
+  }): WalletResult<{
+    prover: string;
+    sharedSecret: string;
+    sharedSecretBytes: Uint8Array;
+    r: string;
+    sPrime: string;
+    z: string;
+    proofBytes: Uint8Array;
+  }>;
+  schnorrVerify(options: {
+    prover: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    sharedSecret: Uint8Array | string;
+    proof: Uint8Array | number[] | string;
+  }): WalletResult<{
+    prover: string;
+    counterparty: string;
+    sharedSecret: string;
+    challenge: string;
+    verifiedProof: true;
+  }>;
+  parseSpecificProofEnvelope(envelope: Uint8Array | number[] | string): WalletResult<{
+    proofType: 0;
+    verifiedProof: false;
+  }>;
+  parseCounterpartyProof(proof: Uint8Array | number[] | string): WalletResult<{
+    r: string;
+    sPrime: string;
+    z: string;
+    zRaw: Uint8Array;
+  }>;
 };
 
 /** Full 28-method BRC-100 Wallet Wire binary transceiver backed by Bend OP 54. */

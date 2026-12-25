@@ -3278,7 +3278,7 @@ def key_linkage_result_ok(+encryptedLinkage: +List<U32>, +encryptedLinkageProof:
 def reveal_specific_key_linkage_result_ok(+r: RevealSpecificKeyLinkageResult) -> Bool:
   match r:
     case RevealSpecificKeyLinkageResult{+encryptedLinkage, +encryptedLinkageProof, prover, verifier, counterparty, protocolID, keyID, proofType}:
-      (key_linkage_result_ok(encryptedLinkage, encryptedLinkageProof, prover, verifier, counterparty) && wp_ok(protocolID) && key_id_valid(keyID))
+      (U32.is_le(proofType, 255) && key_linkage_result_ok(encryptedLinkage, encryptedLinkageProof, prover, verifier, counterparty) && wp_ok(protocolID) && key_id_valid(keyID))
 
 def certificate_result_list_ok(+xs: +List<CertificateResult>) -> Bool:
   match xs:

@@ -529,3 +529,31 @@ def brc72_decrypt_and_check_specific(+verifier_priv: +List<U32>, +rec: KeyLink.S
 def brc100_exec_reveal_counterparty_key_linkage_privileged(+args: Interface100.RevealCounterpartyKeyLinkageArgs, reply: Maybe<&2, Interface100.Response>, +st: Actions.WalletState) -> Interface100.EngineOutcome:
   Interface100.exec_reveal_counterparty_key_linkage_privileged(args, reply, st)
 
+# BRC-94 Schnorr Shared-Secret Proofs & BRC-97 Extensible Proof-Type Format (bsv-79e9.3, bsv-79e9.4).
+def brc94_schnorr_transcript(+a_comp: +List<U32>, +b_comp: +List<U32>, +s_comp: +List<U32>, +s_prime_comp: +List<U32>, +r_comp: +List<U32>) -> +List<U32>:
+  KeyLink.schnorr_transcript(a_comp, b_comp, s_comp, s_prime_comp, r_comp)
+
+def brc94_schnorr_challenge_bytes(+a_comp: +List<U32>, +b_comp: +List<U32>, +s_comp: +List<U32>, +s_prime_comp: +List<U32>, +r_comp: +List<U32>) -> +List<U32>:
+  KeyLink.schnorr_challenge_bytes(a_comp, b_comp, s_comp, s_prime_comp, r_comp)
+
+def brc94_schnorr_prove(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +nonce_r: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.RevealedProofBundle>:
+  KeyLink.schnorr_prove(prover_priv, counterparty_sec, nonce_r)
+
+def brc94_schnorr_verify_bytes(+a_sec: +List<U32>, +b_sec: +List<U32>, +s_sec: +List<U32>, +proof_bytes: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.VerifiedCounterpartyLinkage>:
+  KeyLink.verify_counterparty_linkage_bytes(a_sec, b_sec, s_sec, proof_bytes)
+
+def brc97_parse_proof_envelope(+bs: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificProofEnvelope>:
+  KeyLink.parse_proof_envelope(bs)
+
+def brc97_serialize_proof_envelope(tag: U32, payload: +List<U32>) -> +List<U32>:
+  KeyLink.serialize_proof_envelope(tag, payload)
+
+def brc97_parse_counterparty_proof(+bs: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SchnorrProof>:
+  KeyLink.parse_schnorr_proof_bytes(bs)
+
+def brc97_serialize_counterparty_proof(p: KeyLink.SchnorrProof) -> +List<U32>:
+  KeyLink.serialize_schnorr_proof(p)
+
+def brc97_parse_response_scalar_bytes(+z: +List<U32>) -> Result<&2, &2, KeyLink.KeyLinkError, +List<U32>>:
+  KeyLink.parse_response_scalar_bytes(z)
+
