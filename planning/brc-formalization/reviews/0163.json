@@ -1,561 +1,1780 @@
 [
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R001",
-  "requirement": "Scope and trust model: this profile reserves basket 'bsv21' for BRC-161 BSV-21 value outputs and does NOT redefine token economics (deploy/auth/mint/transfer/burn live in BRC-161/162); holders verify their own tips (local history/remittance/BRC-176 BEEF), issuers are trusted for mint policy, and no global supply-cap/world-conservation proof is required.",
-  "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Abstract / Trust model", "lines": [7, 11]},
-  "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21_validate.bend", "symbol": "def validate_basket_metadata(", "lines": [2329, 2340], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Basket layer is strictly downstream of proof: validate_basket_metadata requires an already-ProvenSubject and checks only name/kind/1-sat/size bounds; it performs no supply-cap or world-conservation check, respecting the trust model. CLI exposes the packet verifier (verify_bsv21_packet lane) that holders can use for local tip verification.", "limitations": "No shipped wallet path invokes packet proof on import/list (extension importRequest does no BSV-21 proof), so 'holders verify their tips' is a supplied library capability, not wallet behaviour."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "library.bend", "symbol": "BSV-21 Fungible Token Semantics (BRC-161/162/163)", "lines": [162, 163], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Capability 33 groups BRC-161/162/163 semantics; capability 34 carries the BRC-176 supplied-proof lane holders use for tip verification.", "limitations": "Capability listing is not a holder-verification workflow; no consumer op calls validate_basket_metadata (adapters contain no bsv21 reference)."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "PARTIAL", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Token economics are defined by BRC-161 (JSON) and BRC-162 (1Color); this audit assesses only the basket/remittance profile layered on them."],
-  "host_responsibilities": ["Verify held tips locally (script/history/packet) before presenting balances; treat issuers as trusted for mint policy; do not demand global supply proofs this profile explicitly does not require."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a wallet importing a tip into 'bsv21' via generic basket insertion (no packet proof call exists in shipped wallets) presents the remittance balance without any local verification - Bend supplies the verifier but no shipped holder path invokes it for baskets.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The no-redefinition and no-global-proof scoping holds exactly in Bend (basket gate downstream of ProvenSubject, no supply check), and a real packet verifier is library/CLI reachable. Holder-side verification behaviour in shipped wallets does not exist, so PARTIAL rather than SATISFIED for a DEFINITION.",
-  "confidence": "HIGH",
-  "risk": "Wallets presenting unverified remittance balances as proven value (see R016/R023); conversely demanding global proofs would wrongly reject valid local tips.",
-  "recommended_verification": ["Wire packet/local-history verification into the wallet import/list path for basket 'bsv21' and fixture a tip admitted only after proof."],
-  "related_brcs": [37, 46, 100, 161, 162, 176],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R002",
-  "requirement": "Basket identifier is the UTF-8 string 'bsv21'; per BRC-46 implementations normalize by trimming whitespace and lowercasing, and after normalization conforming profile use MUST use exactly 'bsv21'; the identifier does not use the BRC-99 'p ' prefix and is a standard application basket under BRC-46 permissioning.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Basket identifier", "lines": [26, 30]},
-  "nature": ["FORMALIZABLE", "AMBIGUOUS_SPECIFICATION"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21.bend", "symbol": "def basket_check(", "lines": [651, 652], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "basket_check normalizes via Amounts.normalize_brc46_name (trim runs + ASCII lowercase, amounts.bend 218-219) then requires exact 'bsv21' via basket_check.gate (598-603); 'p bsv21' forms fail the exact match. Unlike BRC-147's '1sat', 'bsv21' is 5 chars so generic BRC-100 edges accept it: interface100 basket_in 5..300 (1353-1354), extension checkApplicationBasket length>=5 + lowercase-alnum regex (brc100.mjs 107), native basket_brc100_valid n>=5 (wallet_actions.c 50-51).", "limitations": "No production wallet caller invokes basket_check/basket_eligible (only LAWS/fixtures/runner); the validate layer diverges: validate_basket_metadata lowercases WITHOUT trimming (string_lower 2315-2320, gate 2334-2336), so ' bsv21 ' passes basket_check but fails the validate gate - a two-layer normalization fork."},
-   {"classification": "BOUNDARY_CHECKED", "path": "LAWS.bend", "symbol": "bsv_plan_cat_bsv21_basket_bsv21_fixture", "lines": [6468, 6473], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Closed fixtures: basket_check(' bsv21 ') == Done{'bsv21'} and basket_check('bsv21x') == Fail{BasketNameMismatch} (6468-6473), with PROOF.bend {==} counterparts (4574-4578, not re-run).", "limitations": "Closed single-input laws (AGENTS 3.5); no quantified normalization law and no fixture for the validate-layer trim fork."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Normalization is BRC-46 (trim + lowercase), so ' BSV21 ' denotes the profile basket at the storage layer."],
-  "host_responsibilities": ["Normalize (trim+lowercase) before comparing basket names at every edge; use exactly 'bsv21' after normalization; never use the 'p ' prefix for this profile."],
-  "counterexample": {"description": "Static contradiction (inspected helper layer): basket ' bsv21 ' is accepted by basket_check (651-652, trim+lowercase) but rejected by validate_basket_metadata (2334-2336, lowercase only, no trim) - the two library gates disagree on the spec's own normalization, hence PARTIAL with static counterexample rather than a clean pass.", "status": "static_contradiction"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Exact-match-after-normalization is correctly implemented in basket_check with closed fixtures, and 'bsv21' (unlike '1sat') passes every generic BRC-100 length gate. PARTIAL because the second library gate forks on trimming and no shipped wallet flow calls either profile gate.",
-  "confidence": "HIGH",
-  "risk": "Interop split: tips admitted by one layer rejected by another on whitespace/case variants of the canonical name.",
-  "recommended_verification": ["Unify normalization (trim+lowercase) in validate_basket_metadata via Amounts.normalize_brc46_name; add cross-layer fixtures ' BSV21 ' ok / 'bsv21x' reject at both gates."],
-  "related_brcs": [46, 99, 100],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R003",
-  "requirement": "Eligibility: an output SHOULD be placed in basket 'bsv21' only when ALL hold - satoshis===1 (1-sat inscription carrier); it is a BSV-21 value output (balance-bearing deploy+mint, mint, or transfer; not authority-only deploy+auth/auth, not burn); and the sender/importer reasonably believes the inscription or prior remittance names a valid token id and amt for that output.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Eligibility", "lines": [34, 38]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21.bend", "symbol": "def basket_eligible(", "lines": [726, 727], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "basket_eligible composes name==bsv21 (normalized), is_value_op (deploy+mint/mint/transfer only, 309-310) and is_one_sat on a checked U64 (654-655, 681-686) - rules 1-2 as one predicate; validate layer mirrors it on decoded kinds including BinaryValue (kind_is_basket_value 2290-2301) gated on a ProvenSubject (2329-2340).", "limitations": "Rule 3 (reasonable belief in valid id/amt) is not encoded: basket_eligible takes opname+sats but no id/amt evidence; validate layer substitutes a full packet proof, which no wallet placement path calls. Neither gate is reached by shipped wallet insertion (next evidence)."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/actions100.bend", "symbol": "def check_brc46_insertion(", "lines": [1129, 1130], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Reachable basket-insertion gate checks only basket byte-length 1..300 and CI length <=1000 (1129-1130, ci_ok 1115-1120); interface100 basket_insertion_ok adds basket_in + CI<=1000 UTF-8 + tag shape (2538-2541). Neither checks satoshis==1, value-op kind, or token id/amt for basket 'bsv21'.", "limitations": "Generic BRC-46 layer by design; the profile gate would belong in a BSV-21-aware wallet layer that does not exist in either repo (no 'bsv21' hits in bendbsv-wallet)."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["'Reasonably believes' is a sender/importer judgement duty; Bend can check satoshis/kind only against supplied decoded evidence."],
-  "host_responsibilities": ["Gate placement on satoshis===1 + value-op decoding + id/amt belief basis (script parse or packet proof) before using basket 'bsv21'; record belief basis for imports."],
-  "counterexample": {"description": "Hypothetical distinguishing case: internalizeAction basket insertion of a 2-satoshi auth output into 'bsv21' succeeds at the reachable layers (actions100 1129-1130 lengths only; extension importRequest 318-329 no sat/kind check) - inspected permissiveness on a host-directed path, hence hypothetical/PARTIAL rather than observed violation.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Rules 1-2 are exactly composed in two library helpers with quantified kind-exclusion laws (R004) and closed fixtures, but rule 3 is unencoded and the reachable wallet insertion path enforces none of the three conditions. SHOULD strength plus the judgement rule cap this at PARTIAL.",
-  "confidence": "HIGH",
-  "risk": "Basket pollution (non-1-sat, authority, or misdescribed outputs in 'bsv21') corrupts balance aggregation (spec Security, basket pollution).",
-  "recommended_verification": ["Compose one profile predicate eligible(basket,satoshis,kind,id/amt evidence) in the wallet layer; fixtures: 1-sat transfer pass, 2-sat/auth/burn/mismatched-amt reject."],
-  "related_brcs": [46, 100, 161, 162],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R004",
-  "requirement": "Wallets MUST NOT place ordinary payment change, 1sat collectables, or authority-only outputs into 'bsv21' merely to attach token-looking tags (authority UTXOs MAY be tracked in a future companion basket, out of scope here); outputs failing eligibility MAY still appear from buggy senders, and receivers SHOULD re-check inscription/remittance fields and MUST NOT present them as spendable token value solely because of basket membership.",
-  "normative_strength": "MUST_NOT",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Eligibility (pollution)", "lines": [40, 42]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21_validate.bend", "symbol": "def kind_is_basket_value(", "lines": [2290, 2301], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Kind gate admits only DeployMint/Mint/Transfer/BinaryValue; quantified laws prove Auth/Burn/DeployAuth proven subjects are BasketIneligible for EVERY BasketMetadata (LAWS.bend 12595-12619, PROOF.bend 9660-9673 {==} counterparts, not re-run).", "limitations": "Gate operates on an already-proven subject supplied by a caller; reachable insertion (R003) never invokes it, and receiver presentation duties (re-check, never badge by membership) have no wallet UI implementation."},
-   {"classification": "BOUNDARY_CHECKED", "path": "LAWS.bend", "symbol": "bsv_plan_bsv21_validate_basket_rejects_auth_kind", "lines": [12595, 12601], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Quantified law: for all op/tid/amt/enc/meta, validate_basket_metadata(Auth subject, meta) == Fail{BasketIneligible} - the authority/burn exclusion is general, not a closed case.", "limitations": "Proves the helper refuses; does not prove any shipped wallet writer applies it or that receivers re-check."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Buggy-sender outputs are anticipated by the spec (MAY appear); receiver duties are presentation duties, not storage refusals."],
-  "host_responsibilities": ["Writers: apply R003 eligibility before using 'bsv21'; receivers/UI: re-check satoshis/inscription/CI fields and never present basket membership alone as spendable token value."],
-  "counterexample": {"description": "Hypothetical distinguishing case: an ordinary change output imported into 'bsv21' with token-looking tags is stored verbatim by reachable insertion paths (no profile gate, R003) and listed like a token tip - no shipped writer does this (no bsv21 writer exists), hence PARTIAL/hypothetical.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The MUST NOT half is genuinely enforced where the profile gate runs - quantified laws exclude authority/burn kinds for all metadata - but that gate is unreachable from shipped placement paths and receiver re-check presentation is unimplemented. PARTIAL bounds both halves honestly.",
-  "confidence": "HIGH",
-  "risk": "Polluted 'bsv21' baskets presented as spendable token balances if a future writer/UI skips eligibility re-checks.",
-  "recommended_verification": ["Profile writer gate (R003) + receiver display test: auth/2-sat 'bsv21' output shown ineligible/unproven, never spendable-by-membership."],
-  "related_brcs": [46, 147, 161],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R005",
-  "requirement": "Wallets holding 1Color (BRC-162) value outputs MAY use the same basket name 'bsv21' and the same tag/customInstructions field map (token id underscore string, decimal amt string); encoding detection is local, the basket contract is shared.",
-  "normative_strength": "MAY",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / 1Color binary encoding", "lines": [44, 46]},
-  "nature": ["INTEROPERABILITY_CHOICE", "FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21_validate.bend", "symbol": "def kind_is_basket_value(", "lines": [2290, 2301], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "BinaryValue{} is basket-value-eligible alongside JSON DeployMint/Mint/Transfer (2298-2299), and DecodedToken carries encoding (JsonBsv21/BinaryOneColor, 70-84) decoded locally with binary precedence - the shared-basket contract is honoured at the Bend layer.", "limitations": "No wallet holds either encoding in 'bsv21' (no bsv21 code in bendbsv-wallet); tag/CI field-map sharing is convention only - BasketMetadata carries no CI content to share (R012)."},
-   {"classification": "TEST_PRESENT_UNCONFIRMED", "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl", "symbol": "bsv21-onecolor-binary-transfer-ok", "lines": [16, 16], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Retained packet fixture proves a 1Color binary deploy->transfer lineage (BRC-162/176 lane) that the basket gate would then admit as BinaryValue; basket fixtures themselves (lines 35-39) exercise only the JSON deploy.", "limitations": "Fixtures not executed in this audit; no end-to-end binary-tip basket placement fixture exists."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["MAY-strength: absence of a 1Color holder is not a breach; the question is whether the shared contract is represented where holders would hook in."],
-  "host_responsibilities": ["If holding 1Color value outputs, file them under 'bsv21' with the same underscore-id/decimal-amt remittance map; detect encoding locally."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a 1Color tip imported into a separate basket or with binary-specific CI keys diverges from the shared map with no in-tree holder to exhibit it - MAY-level interop gap, unconfirmed.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Bend represents both encodings under one basket gate with local decode precedence, satisfying the substantive half. No shipped wallet uses the shared basket for either encoding, so PARTIAL at MAY strength.",
-  "confidence": "MEDIUM",
-  "risk": "JSON and binary tips for one token split across baskets/wallets, breaking aggregated balances.",
-  "recommended_verification": ["Fixture: binary transfer tip admitted to 'bsv21' via validate_basket_metadata with the JSON-identical CI map; wallet holder smoke test."],
-  "related_brcs": [161, 162, 176],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R006",
-  "requirement": "Outpoint/token-id encodings: BRC-100 wire outpoints use dot form txid.vout; BSV-21 token ids use underscore form only txid_vout (on-chain, in CI id, and after the 'bsv21:' tag prefix); writers MUST use underscore form for token-id strings, readers MUST accept and normalize either form before comparison, and other outpoint-shaped values (e.g. CI/tag icon) writers SHOULD use underscore while readers MUST normalize either form.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Outpoint and token id encoding", "lines": [48, 53]},
-  "nature": ["FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21.bend", "symbol": "def token_id(", "lines": [282, 301], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Writer-format half: token_id accepts only <64 lower-hex>_<canonical vout> (separator 95 at position 64, 282-301) and icon_ok likewise underscore-only - dot-form token ids are rejected as malformed ids, matching 'underscore only'.", "limitations": "Rejecting dot form is stricter than the reader MUST: no bsv21 reader normalizes dot->underscore before comparison (validate layer uses binary TokenId records, never strings). interface100 outpoint_in is dot-only (1079-1080, separator 46) for BRC-100 wire fields - correct for wire, but no bridge normalizes token-id strings between the two worlds in any reachable path."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/interface100.bend", "symbol": "def outpoint_in(", "lines": [1079, 1080], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "BRC-100 wire outpoints are dot-form validated (txid_step separator 46 at 1073); token ids never pass through outpoint_in because CI/tags are opaque strings at this layer - writer underscore discipline is therefore unenforced on reachable paths.", "limitations": "The dot/underscore normalizer that exists (ordinal_provenance outpoint_from_string) is scoped to BRC-147 1Sat records and unreachable from library/consumer surfaces."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Equality is on parsed (txid, vout), never raw string compare across forms."],
-  "host_responsibilities": ["Emit underscore token ids in CI id and 'bsv21:<tokenId>' tags; normalize dot or underscore to one record before any comparison; keep BRC-100 wire outpoints dotted."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a sender writing dot-form token id into CI/tag 'bsv21:<txid.vout>' passes every reachable validator (opaque CI/tags, R009/R011) and strict receivers miss the match; conversely a lenient receiver feeding dot form to token_id() is rejected outright - both directions inspected, neither exercised by a shipped writer.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The underscore-only writer format is exactly validated for typed ids and dot-only wire outpoints are correct at the BRC-100 edge. Reader normalization MUST is unimplemented for bsv21 strings and writer discipline is unenforced on opaque reachable paths, hence PARTIAL.",
-  "confidence": "HIGH",
-  "risk": "Missed token-id matches when filtering/deduping across dot-form (apps) and underscore-form (on-chain/CI) sources.",
-  "recommended_verification": ["Shared normalizer (either separator -> TokenId record) wired into wallet tag/CI parsing with dot/underscore equivalence fixtures."],
-  "related_brcs": [36, 100, 161],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R007",
-  "requirement": "Tags vs customInstructions roles and limits: writers SHOULD stay within reference-client limits (tags <=300 UTF-8 bytes each; CI on internalizeAction basket insertion <=1000 UTF-8 bytes); tags are exact-match listOutputs filters, trimmed and lowercased before store/match with case-insensitive equality, while CI JSON string values preserve case; CI carries load-bearing fields apps need without re-parsing script (at least id/amt when known, plus derivation when this wallet locked the tip), tags carry filter values (primarily 'bsv21:<tokenId>').",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Tags vs customInstructions", "lines": [55, 70]},
-  "nature": ["FORMALIZABLE", "INTEROPERABILITY_CHOICE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/extension/brc100.mjs", "symbol": "function validText(", "lines": [83, 85], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "Reachable JS wallet enforces the reference limits on import: tags validText <=300 UTF-8 bytes (83-85, applied 321), CI string <=1000 UTF-8 bytes via TextEncoder (322); Bend interface100 mirrors with UTF-8 byte lengths (ident_in 1..300 at 1134-1135; basket_insertion_ok CI<=1000 at 2541) and native import bounds CI field <=1000 / tags <=300 bytes (wallet_actions.c 145,188).", "limitations": "Case rules fail on reachable paths: no layer lowercases tags before store (extension stores verbatim 329; Bend stores bytes as given) and queries100 output_tag_eq is byte-exact except id: pairs (442-450), so spec case-insensitive tag equality (line 76) does not hold in the Bend query engine. CI case preservation holds trivially (opaque bytes)."},
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21_validate.bend", "symbol": "def tags_within_bounds(", "lines": [2282, 2288], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Validate layer bounds tags 1..300 and CI length <=1000 (2336), but tags_within_bounds counts Bend String characters (string_len) not UTF-8 bytes, and ci_len is a caller-supplied Nat (BasketMetadata 154-160) - a non-ASCII tag can pass char-count while exceeding 300 bytes, and CI length honesty is the caller's duty.", "limitations": "ASCII hex/underscore tags (the profile's primary vocabulary) are char==byte, so the divergence only bites legacy/freeform tags; placement guidance itself has no writer implementation."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Limits are SHOULD-level reference-client guidance; the case rules state BRC-46/100 wallet behaviour the profile inherits."],
-  "host_responsibilities": ["Enforce <=300-byte tags / <=1000-byte CI on write and import; lowercase tags before store/match; keep CI case-preserved; put load-bearing fields in CI and filters in tags."],
-  "counterexample": {"description": "Static contradiction (inspected query layer): listOutputs filtering for tag 'bsv21:<id>' against a stored 'BSV21:<ID>' tag fails in Bend queries100 output_tag_eq (byte-exact except id:, 442-450) although the profile states tag equality is case-insensitive and tags are lowercased before store/match (lines 62,76) - conforming lowercase writers mask it, hence PARTIAL.", "status": "static_contradiction"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Size limits are enforced consistently across Bend, extension and native import edges (UTF-8 aware except the validate layer's char count), and CI opacity preserves case. The lowercased-store/case-insensitive-match half is unimplemented in reachable Bend/wallet layers, hence PARTIAL at SHOULD strength.",
-  "confidence": "HIGH",
-  "risk": "Case-variant tags silently miss filters; multi-byte tags/CI slip byte limits in the validate layer.",
-  "recommended_verification": ["Lowercase tags at store in wallet layers + case-insensitive tag equality (or documented lowercase-safe writer alphabet enforced); UTF-8 byte counting in tags_within_bounds."],
-  "related_brcs": [37, 46, 100],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R008",
-  "requirement": "Reader priority for token id, amount, and display metadata is customInstructions first, then tags (legacy/compat), then locking script/local history.",
-  "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Tags vs customInstructions (Reader priority)", "lines": [72, 72]},
-  "nature": ["INTEROPERABILITY_CHOICE", "HOST_DEPENDENT"],
-  "implementation_status": "UNKNOWN",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/bsv21_validate.bend", "symbol": "type BasketMetadata is Data:", "lines": [154, 160], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "No reader exists to apply the priority: BasketMetadata carries basket/sats/CI-length/tags only (154-160) - CI content, tag parsing, and script fallback are all absent from Bend and wallet trees (targeted searches: no CI parser, no display-metadata resolver).", "limitations": "Generic layers return tags and CI side by side (extension listOutputs 162-167); any priority resolution is left entirely to app/host UI code outside this audit's trees."}
-  ],
-  "surfaces": {"bend": "UNVERIFIED", "library": "UNVERIFIED", "cli": "MISSING", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
-  "assumptions": ["The priority is a reader/writer convention for app display code, not a storage rule."],
-  "host_responsibilities": ["Implement CI -> tags -> script/history resolution in wallet/app readers; never let a legacy tag override present CI."],
-  "counterexample": {"description": "Unknown: no display resolver exists in audited trees to exhibit wrong priority (tag overriding CI) or its absence.", "status": "unknown"},
-  "verdict": "INDETERMINATE",
-  "rationale": "A one-line reader convention over channels that audited code only stores opaquely. With no CI parser or display resolver anywhere, INDETERMINATE is the conservative verdict; substrate halves are credited under R007/R010/R013.",
-  "confidence": "MEDIUM",
-  "risk": "Stale/lowercased tag values (sym/amt mirrors) overriding authoritative CI in future UI code.",
-  "recommended_verification": ["Reader fixtures: CI id/amt/sym win over conflicting tags; tags used only when CI absent; script parse last."],
-  "related_brcs": [37, 46, 161],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R009",
-  "requirement": "Tag vocabulary: 'bsv21:<tokenId>' SHOULD (primary filter, underscore token id); 'bsv21:deploy'/'bsv21:auth' SHOULD when applicable; 'op:<string>' MAY; 'issuer:<pubkeyHex>' MAY when known; 'id:<string>' SHOULD when adopting BRC-164 (wallet-local list key, not the token id); 'amt:'/'sym:'/'dec:'/'icon:' MAY as legacy/compat mirrors (prefer CI for reads). Writers SHOULD use a lowercase-safe alphabet; tag equality is case-insensitive.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Tags (table)", "lines": [74, 88]},
-  "nature": ["INTEROPERABILITY_CHOICE", "FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/queries100.bend", "symbol": "def output_tag_eq(", "lines": [442, 450], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Generic substrate is real: tags stored/filtered via queries100 (tags_match_opt family) and returned by extension listOutputs (brc100.mjs 166); id: tags get case-insensitive equality as the BRC-164 carve-out (442-450). No 'bsv21:' vocabulary validation, underscore enforcement, or lowercase-safe alphabet check exists anywhere.", "limitations": "Vocabulary is SHOULD/MAY writer guidance; shipped writers never stamp bsv21 tags (extension create rejects tracked outputs entirely, R019)."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Tag case-folding is wallet-storage dependent (R007); Bend query equality is byte-exact except id:."],
-  "host_responsibilities": ["Stamp bsv21:<tokenId> (underscore) on conforming transfers/imports and the SHOULD/MAY markers when applicable; keep id: wallet-local per BRC-164."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a conforming-shaped transfer omitting the 'bsv21:<tokenId>' filter tag passes every reachable validator (no vocabulary gate) and later token-filtered listing misses the tip - SHOULD deviation invisible in-tree.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The generic store/query substrate for tags is implemented and reachable including for basket 'bsv21'. The profile vocabulary itself (presence SHOULDs, underscore and alphabet rules) is unimplemented writer guidance, hence PARTIAL at SHOULD strength.",
-  "confidence": "HIGH",
-  "risk": "Missing primary filter tag breaks per-token listing (R018) even where tips are correctly held.",
-  "recommended_verification": ["Profile writer helper emitting the table vocabulary; fixtures per tag row incl. underscore token id and id: adoption case."],
-  "related_brcs": [46, 100, 164],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R010",
-  "requirement": "Unknown tags MUST be preserved when transporting the output (BRC-37); receivers that adopt BRC-164 stamp their own 'id:' on import.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Tags (unknown tags)", "lines": [90, 90]},
-  "nature": ["FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/actions100.bend", "symbol": "def internalize_brc46_checked(", "lines": [1139, 1144], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Preservation is real on storage paths: TrackedOutput carries tags+CI verbatim through basket insertion (1139-1144) and extension import stores tags unchanged (brc100.mjs 329) returning them on list (166); no vocabulary filter drops unknown tags.", "limitations": "Preservation holds on internalize/list; extension createAction rejects tag-bearing tracked outputs entirely (264-265) so end-to-end transport via shipped create never starts, and BRC-164 receiver restamping of id: is not implemented (sender id: preserved verbatim)."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Transport means wallet storage + remittance forwarding, not broadcast bytes (tags never enter the tx)."],
-  "host_responsibilities": ["Copy tags byte-for-byte on import/list/transfer rebuilds; adopting receivers ignore sender id: for identity and stamp their own."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a BRC-164-adopting receiver importing a tip whose sender tags include 'id:victim-key' stores it verbatim (extension 329 preserves tags) where the profile requires stamping its own - conditional on adoption, hence PARTIAL/hypothetical.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Opaque verbatim tag preservation through storage/query is implemented and reachable; the create/transport path cannot carry tags in shipped wallets and id: restamping is absent. PARTIAL splits storage fidelity from end-to-end transport.",
-  "confidence": "HIGH",
-  "risk": "Tag loss or sender id: collisions break third-party filters/list keys if rebuilds ever filter or adopters forget to restamp.",
-  "recommended_verification": ["Round-trip fixture: unknown tag survives internalize->list->transfer-rebuild byte-identically; BRC-164 restamp test on import."],
-  "related_brcs": [37, 46, 100, 164],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R011",
-  "requirement": "When present for basket 'bsv21', customInstructions MUST be a UTF-8 JSON object serialized as a string; CI is a compact remittance object for the tip, not a paste of the full inscription JSON.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Custom instructions", "lines": [94, 94]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/extension/brc100.mjs", "symbol": "function importRequest(", "lines": [318, 329], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "Reachable import edge checks CI is a string <=1000 UTF-8 bytes (322) and stores it opaquely; non-JSON strings and JSON arrays/numbers pass. Bend interface100 likewise caps insertion CI at 1000 UTF-8 bytes without JSON validation (basket_insertion_ok 2538-2541) and actions100 caps byte-list length (ci_ok 1115-1120). No JSON parser/schema gate exists for CI in Bend or wallet trees.", "limitations": "The bsv21_validate layer cannot help: BasketMetadata carries CI length only (154-160), so even the profile-aware gate never sees CI content (runner parse_basket_meta.ci 549-552 converts a length prefix)."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["JSON parsing, if any, happens in JS/host code before Bend; Bend String/byte inputs are assumed scalar-valid by construction."],
-  "host_responsibilities": ["Reject non-object/non-string-field CI for basket 'bsv21' at write/import edges; emit compact remittance objects, not inscription pastes."],
-  "counterexample": {"description": "Static contradiction (inspected reachable edges): CI string 'not json' or '[1,2]' for basket 'bsv21' is accepted by length-only gates (extension 322; interface100 2541) while violating the MUST - inspected permissiveness on the public import path, hence PARTIAL with static counterexample (BRC-37 forward-unchanged tension keeps it from a clean VIOLATED call).", "status": "static_contradiction"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "String+bound enforcement is consistent everywhere reachable, and opaque storage guarantees forward-unchanged (R013). The MUST's JSON-object core is unenforced on every reachable path, hence PARTIAL.",
-  "confidence": "HIGH",
-  "risk": "Malformed CI reaches receivers whose parsers diverge (drop vs keep), breaking remittance interop.",
-  "recommended_verification": ["JSON-object gate at wallet import/create edges for basket 'bsv21' + non-JSON/array/string-field fixtures; carry CI content (not length) into the validate layer."],
-  "related_brcs": [37, 46, 100],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R012",
-  "requirement": "CI field schema: conforming writers SHOULD emit a compact object with id (underscore token id), amt (uint64 decimal string), op, sym (case-preserving), dec (0-18 string), icon (txid_vout pointer), each SHOULD when known/applicable, plus protocolID/keyID/counterparty SHOULD when this wallet derived the locking key; literal/external locks omit derivation fields and still SHOULD carry known id/amt/display fields.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Custom instructions (field table)", "lines": [96, 126]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "conformance/bsv21_validate_runner.bend", "symbol": "def parse_basket_meta.ci(", "lines": [549, 552], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "CI content is dropped by design in the only profile-aware lane: parse_basket_meta.ci converts a 4-byte length prefix to BasketMetadata.custom_instructions_len (549-552) and the basket fixtures cross length only (bsv21-basket-reject-oversized-ci). No CI field parsing, id/amt-vs-script cross-check, dec/sym/icon typing, or derivation-triple handling exists in Bend or wallet code.", "limitations": "Field-level validation that does exist (bsv21.bend operation_check dec 0-18, token_id underscore, amt uint64) applies to the on-chain BRC-161 operation record, not to CI strings; crediting it to CI would be a scope error."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Writers are wallet/host code constructing CI JSON; Bend records arrive pre-parsed (none do for CI today)."],
-  "host_responsibilities": ["Emit the compact field set with tabled types/strengths; include derivation triple only when this wallet locked the tip; omit it for literal locks while still carrying known token fields."],
-  "counterexample": {"description": "Hypothetical distinguishing case: CI '{\\\"id\\\":\\\"<wrong-token>\\\",\\\"amt\\\":\\\"999\\\"}' for bsv21 passes every reachable gate (length-only 'bsv21_validate' lane and wallet import) - inspected absence of any id/amt cross-check against the proven subject, hence PARTIAL/hypothetical.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Bounded/opaque CI transport exists and the analogous on-chain field validators are exact, but the CI schema itself (fields, types, derivation rule, id/amt consistency) is entirely unimplemented - content is dropped to a length. PARTIAL at SHOULD strength.",
-  "confidence": "HIGH",
-  "risk": "Forged/mismatched CI id/amt presented as balances (spec remittance spoofing) with no cross-check anywhere.",
-  "recommended_verification": ["CI parser + schema gate crossing id/amt against the proven/script-decoded subject; fixtures: valid compact object, wrong id, numeric amt, dec 19, missing derivation on wallet lock."],
-  "related_brcs": [37, 43, 161, 162],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R013",
-  "requirement": "Additional CI JSON keys are permitted and readers that do not understand them MUST ignore them; readers MUST still store and forward the entire CI string unchanged (BRC-37), subject to the reference client's size limits.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Custom instructions (additional keys)", "lines": [124, 124]},
-  "nature": ["FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/actions100.bend", "symbol": "def internalize_brc46_checked(", "lines": [1139, 1144], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Forward-unchanged half is real: CI bytes ride TrackedOutput through insertion (1139-1144), extension import/list returns the verbatim string (brc100.mjs 329, 162-163), native import copies the blob field<=1000 (wallet_actions.c 188-192). Unknown keys are trivially 'ignored' because no layer parses CI at all.", "limitations": "Ignore-by-non-parsing is not reader conformance: a future parser must actively skip unknown keys; and create-path transport is blocked in shipped wallets (extension rejects tracked outputs, R019) so forwarding beyond storage/list is unproven."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Forward-unchanged is satisfied by opaque byte/string storage on internalize/list paths."],
-  "host_responsibilities": ["Store and forward CI strings byte-identically; readers skip unknown keys without dropping the string."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a future CI parser rejecting or stripping unknown keys on rebuild would breach this MUST; current opaque layers preserve by construction while offering no reader to qualify, hence PARTIAL.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The storage/forward substrate satisfies the MUST's preservation half on every reachable path. The reader-ignore half has no reader to assess and end-to-end transport via shipped create is blocked, hence PARTIAL.",
-  "confidence": "HIGH",
-  "risk": "Unknown-key CI (e.g. derivation or icon fields from newer writers) stripped by a future rebuilding parser, breaking unlock/display downstream.",
-  "recommended_verification": ["Round-trip fixture: CI with unknown keys survives internalize->list->rebuild byte-identically; parser fixture ignoring unknown keys."],
-  "related_brcs": [37, 46, 100],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R014",
-  "requirement": "Icon media (P2P, no content indexer): BRC-161 icon is an outpoint pointer carried in CI icon (MAY mirror a tag); writers SHOULD include the icon inscription transaction in the transfer/import BEEF whenever known; receivers SHOULD decode icon bytes from local BEEF/locking script (ord envelope) and MAY cache by outpoint; media bytes travel in BEEF (CI stays under the 1000-byte cap); wallets MAY show a deterministic hash-tile identicon when no icon is recoverable; HTTP content APIs are optional recovery only, and display MUST NOT depend on them when BEEF was supplied.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Icon media", "lines": [128, 136]},
-  "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
-  "implementation_status": "UNIMPLEMENTED",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/bsv21.bend", "symbol": "def icon_ok(", "lines": [448, 449], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Only the pointer shape is validated (icon_ok underscore outpoint or _N relative form, 448-449, on the BRC-161 operation record). No BEEF icon-transaction merging, ord-envelope icon decode, outpoint-keyed cache, identicon, or HTTP-recovery policy exists in Bend or wallet trees (targeted searches: no icon handling in bsv21_validate or wallet runtime).", "limitations": "Generic BEEF merging exists for funding (runtime _fundDraft merges input BEEF) but is never icon-aware; nothing carries icon media end-to-end."}
-  ],
-  "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Icon decode needs BEEF/script evidence the host must supply; Bend inscriptions decoding (BRC-160) is a separable lane not wired here."],
-  "host_responsibilities": ["Merge known icon transactions into transfer/import BEEF; decode/cache icon bytes locally keyed by outpoint; identicon fallback only; HTTP strictly as recovery."],
-  "counterexample": {"description": "Hypothetical distinguishing case (spec motivation): a receiver given only a CI icon pointer and no icon transaction in BEEF cannot display media peer-to-peer and must fall back to an indexer or identicon - no audited code does either, hence INDETERMINATE/UNIMPLEMENTED.", "status": "hypothetical"},
-  "verdict": "INDETERMINATE",
-  "rationale": "Pointer shape validation exists on the operation record, but every behavioural duty (BEEF inclusion, local decode/cache, fallbacks) is wholly unimplemented with no shipped icon path to assess. INDETERMINATE preserves the gap without overstating a SHOULD breach.",
-  "confidence": "HIGH",
-  "risk": "Token icons unavailable offline or silently indexer-dependent, contradicting the P2P media design.",
-  "recommended_verification": ["Fixture tip with icon outpoint: sender merges icon tx into BEEF, receiver decodes bytes locally and caches; icon-absent identicon case."],
-  "related_brcs": [62, 95, 160, 161, 176],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R015",
-  "requirement": "Issuer attestation: the deploy SHOULD carry a Sigma signature over the value tip signed with the issuer identity key (prefer BRC-77 recoverable pubkey; BSM acceptable with matching compressed pubkey) when an issuer claim is made; writers MAY set 'issuer:<pubkeyHex>' filter tags; tags/CI are not proof - receivers SHOULD verify Sigma when present, unsigned deploys remain fully valid, Sigma-matched claims MUST be distinguished from remittance-only claims when an issuer is shown, and display SHOULD key by (issuer, tokenId) with sym as nickname only.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Issuer attestation", "lines": [138, 146]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21.bend", "symbol": "def sigma_port_availability(", "lines": [645, 646], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Honest boundary: sigma_port_availability() == Unavailable{} (645-646) with header stating Sigma verification is the crypto backend's duty and never a caller boolean (592-593); closed law pins the port fixture (LAWS.bend 6488-6489). No Sigma/BSM verification, issuer-tag handling, or (issuer, tokenId) display keying exists in Bend or wallet trees.", "limitations": "Protection today is by absence: nothing mints a 'verified issuer' claim from tags/CI (typed claim separation R016), but the normative-when-claimed SHOULD cannot be satisfied by any shipped path because the verifier port is unavailable."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "MISSING", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Unsigned deploys are valid value tips; attestation is an optional claim layer, not admission criteria."],
-  "host_responsibilities": ["Verify Sigma (BRC-77 preferred) before labelling any issuer claim matched; key balances/displays by (issuer, tokenId); never frame unsigned tips as defective."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a deploy carrying an 'issuer:<pubkeyHex>' tag with a forged/absent Sigma signature is indistinguishable from a genuine claim in every audited layer (no verifier exists) - a host UI badging it 'verified issuer' would breach the claim-distinction duty; no such UI exists, hence PARTIAL/hypothetical.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The unavailable-port boundary is correctly fail-closed and nothing in-tree presents remittance-only issuer claims as matched. The SHOULD-level verification and display-keying duties are unimplemented, hence PARTIAL.",
-  "confidence": "HIGH",
-  "risk": "Symbol/issuer spoofing: forged issuer tags marketed as authentic tokens if a future UI badges without Sigma checks.",
-  "recommended_verification": ["Sigma/BSM verifier port behind the typed unavailable boundary; fixtures: matched claim badged, remittance-only claim labelled unproven, unsigned deploy admitted."],
-  "related_brcs": [43, 77, 161],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R016",
-  "requirement": "Claims vs admission: CI token fields and tags are remittance/filter claims; admission for a held tip is local (valid script/history the wallet verifies for that tip); a wallet MUST NOT treat amt/token id as proven solely because they appear in CI/tags from an untrusted sender; issuers are trusted for mint policy; an issuer pubkey in tags is a claim until Sigma (or equivalent on-chain attestation) verifies.",
-  "normative_strength": "MUST_NOT",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Issuer attestation (Claims vs admission)", "lines": [148, 154]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/protocols/bsv21_validate.bend", "symbol": "def validate_basket_metadata(", "lines": [2329, 2340], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Claim/proof separation is structural: basket verification consumes an already-ProvenSubject (script/packet-decoded token id, kind, amount) and returns those proven values - CI length and tags can only fail the gate, never supply id/amt (2329-2340). evaluate_indexer_claim always fails closed for every claim (quantified law LAWS.bend 12492-12494).", "limitations": "Separation holds inside Bend helpers with no caller in shipped wallets; reachable wallet import stores sender CI/tags verbatim with no admission check (R003/R020), so a host UI could still present claims as balances - protection is non-existence of presentation, not a qualified receiver."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Local admission means script parse and/or packet proof for the specific held tip, per R001 trust model."],
-  "host_responsibilities": ["Prefer script parse/local history over sender CI/tags when trust matters; label unproven tips unproven; never derive proven amt/token id from remittance alone."],
-  "counterexample": {"description": "Hypothetical distinguishing case: UI summing CI amt for a sender-imported tip whose CI id/amt disagree with its script (no cross-check exists, R012) presents forged value as proven - the spec's remittance-spoofing case; Bend helpers block it, shipped wallet presentation does not exist to refute it.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Bend enforces claim-never-proof structurally and quantifiably, satisfying the MUST NOT inside the library. No shipped receiver qualifies the wallet-side presentation duty, hence PARTIAL.",
-  "confidence": "HIGH",
-  "risk": "Highest-value fraud vector in the profile: forged CI/tags inflated into displayed balances.",
-  "recommended_verification": ["Receiver qualification: CI/script-mismatched tip shown unproven and excluded from balances; packet-proven tip admitted; indexer-claim fixture retained."],
-  "related_brcs": [37, 161, 176],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R017",
-  "requirement": "Non-plain locks are out of scope for this profile's send path: cosigner-gated instruments (e.g. MNEE) are not standardized here, wallets encountering a non-plain lock on a 'bsv21' tip MUST fail closed with a named refusal (e.g. cosigner_required / unknown_lock) and MUST NOT fall through to bare P2PKH createAction, and remittance MUST NOT invent a generic cosigner send path.",
-  "normative_strength": "MUST",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Non-plain locks", "lines": [156, 162]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs", "symbol": "_spendCandidates(", "lines": [754, 769], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "Accidental fail-closed only: candidates require a registered derivation or the wallet funding script (762-765); for an explicitly requested outpoint with neither, runtime throws 'missing-derivation' (766) - close to refusing, but unnamed (no cosigner_required/unknown_lock), and for auto-selection non-plain tips are silently excluded (767) rather than refused by name. No lock classification (plain vs cosigner/external) exists in Bend bsv21 modules or wallet trees; no MNEE/cosigner code found in either repo.", "limitations": "A non-plain tip whose script coincidentally matches a registered derivation/funding pattern, or a host-directed Bend bridge draft, has no named refusal; the HandCash Cloud MNEE separation (lines 245) is external and unaudited."}
-  ],
-  "surfaces": {"bend": "MISSING", "library": "MISSING", "cli": "MISSING", "c": "MISSING", "js": "MISSING", "native_wallet": "MISSING", "js_wallet": "PARTIAL"},
-  "assumptions": ["Plain owner-controlled tips (inscription + P2PKH-style lock) are the only in-scope send path; lock kind must be decidable from the locking script/derivation registry."],
-  "host_responsibilities": ["Classify tip locks before any send; refuse non-plain locks with a named error; never fall through to bare P2PKH createAction; keep cosigner instruments on their separate paths."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a cosigner-gated tip filed in 'bsv21' spent via a host-directed plain createAction draft (Bend generic create accepts any locking script shape) fails only on-chain, with no named wallet refusal - inspected absence of lock classification, hence PARTIAL/hypothetical.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Shipped runtime selection excludes non-derivable tips and throws for explicitly requested ones, so the fall-through the MUST forbids does not occur on the main path. Named-refusal and lock-classification duties are unimplemented, hence PARTIAL.",
-  "confidence": "MEDIUM",
-  "risk": "Cosigner-gated value bricked or mis-signed via plain paths if a future bsv21 sender lacks lock classification.",
-  "recommended_verification": ["Lock classifier + named refusals (cosigner_required/unknown_lock) with fixtures per lock shape; assert no createAction fall-through."],
-  "related_brcs": [100, 161],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R018",
-  "requirement": "Hold and list: applications list held tips with BRC-100 listOutputs {basket:'bsv21', includeTags:true, includeCustomInstructions:true}; UI SHOULD aggregate by token id summing amounts from CI (id/amt) with tag/script fallbacks per reader priority, filter one token via tag 'bsv21:<tokenId>'; wallets MAY require basket permission (BRC-46/100) before returning outputs.",
-  "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Hold and list", "lines": [164, 176]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/extension/brc100.mjs", "symbol": "async function listOutputs(", "lines": [123, 168], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "The literal example works on shipped public paths because 'bsv21' passes every length gate (R002): extension validates basket/tags/flags (135-142), calls runtime listOutputs, and returns tags + CI when requested (162-167); runtime authorizes before listing (wallet_runtime 2226-2228) and Bend queries100 filters by basket+tags (788-809 area). Permission-before-return is generic approval behaviour.", "limitations": "No token-id aggregation exists: nothing parses CI id/amt, sums per token, applies reader priority (R008), or filters by 'bsv21:<tokenId>' semantics beyond generic exact tag match (byte-exact, R007). Held bsv21 tips can today only enter via generic import (R020) - the profile flow is substrate-complete but profile-blind."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["'Balance <basket>' listings (BRC-112) are out of this example's scope."],
-  "host_responsibilities": ["Aggregate by (issuer,) token id from CI with documented fallbacks; keep basket permission gating; never sum satoshis as token amounts."],
-  "counterexample": {"description": "Hypothetical distinguishing case: an app summing listOutputs satoshis (1 per tip) or tag amt: mirrors instead of CI amt reports meaningless balances - no aggregator exists in-tree to exhibit or prevent it; substrate listing itself succeeds.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Unlike BRC-147, the canonical list example succeeds on Bend, extension, runtime and native edges, with tags/CI returned and permission plumbing present. The profile aggregation/priority layer is absent, hence PARTIAL for this DEFINITION.",
-  "confidence": "HIGH",
-  "risk": "Apps mis-aggregate token balances from satoshi sums or legacy tags.",
-  "recommended_verification": ["Aggregation fixtures: multiple tips one token summed from CI amt; tag-filter listing; CI-absent script fallback."],
-  "related_brcs": [46, 100, 112],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R019",
-  "requirement": "Transfer (send): a conforming transfer SHOULD use BRC-100 createAction spending 1-sat value tips of the token being sent, outputs satoshis:1 in basket 'bsv21' with at least the 'bsv21:<tokenId>' tag and CI load-bearing fields plus derivation when wallet-locked; output amounts MUST NOT exceed input amounts for that token id (excess burns; change SHOULD return as a bsv21 output with updated CI amt/derivation); senders SHOULD supply BRC-176 validity BEEF for spent tips and merge any known icon transaction into it; labels MAY include 'bsv21'; senders MUST NOT invent a different token id for the same tip.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Transfer (send)", "lines": [178, 189]},
-  "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/extension/brc100.mjs", "symbol": "Tracked recipient baskets, instructions and tags are unavailable.", "lines": [261, 276], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "Static blocker on the shipped JS wallet: createAction outputs may carry only lockingScript/satoshis/outputDescription - any basket/tags/customInstructions key throws 'Tracked recipient baskets, instructions and tags are unavailable' (264-265). Runtime mirrors it: newOutputs track only change-basket (tag=[changeBasket], CI null) and optional 'default' recipient (wallet_runtime 965-975). Bend interface100 generically permits basket/tags/CI on create outputs (action_output_checked 2091-2092) and the packet layer enforces token conservation (check_conservation; fixture bsv21-reject-over-transfer) - but no bsv21 builder exists on any surface.", "limitations": "Transfer is SHOULD-strength and a direct Bend-bridge host could hand-build conforming drafts, so the block is PARTIAL not a MUST breach; icon-BEEF merging (R014) and self-keep CI updates have no implementation to assess."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "MISSING", "js_wallet": "MISSING"},
-  "assumptions": ["Conservation is ultimately enforced by BRC-161 token rules on-chain/packet-side; the wallet builder duty is to not construct over-transfer drafts (whose excess burns)."],
-  "host_responsibilities": ["Build sends only from matching-token 1-sat tips; stamp basket/tag/CI/derivation and updated change CI; attach validity + icon BEEF when available; never re-id a tip."],
-  "counterexample": {"description": "Static contradiction (inspected shipped JS wallet): a conforming bsv21 createAction carrying basket:'bsv21', tags:['bsv21:<id>'] and CI is rejected before building (brc100.mjs 264-265), and runtime tracks no recipient basket (965-975) - profile transfers are inexpressible in the shipped JS wallet while the generic Bend layer permits them, hence PARTIAL with static counterexample.", "status": "static_contradiction"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Generic Bend create validation and packet conservation are real, and labels MAY is trivially compatible. The profile send builder does not exist and shipped wallet create paths reject the required output shape, hence PARTIAL at SHOULD strength.",
-  "confidence": "HIGH",
-  "risk": "Token sends impossible from shipped wallets; hand-built drafts risk over-transfer burns or lost change remittance.",
-  "recommended_verification": ["Profile createAction builder (inputs/outputs/conservation/change/icon-BEEF) with fixtures incl. over-transfer refusal and success on extension + native surfaces."],
-  "related_brcs": [37, 100, 161, 176],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R020",
-  "requirement": "Import/receive: to place an existing value tip into 'bsv21', use BRC-100 internalizeAction basket insertion (AtomicBEEF/BEEF tx, labels MAY include 'bsv21', insertionRemittance {basket:'bsv21', tags incl. 'bsv21:<tokenId>', customInstructions JSON string}); import CI MUST stay within the 1000-byte cap, prefer CI for token fields, parse the tip script when verifying admission, and include derivation fields only if this wallet will unlock the tip with a known triple.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Import / receive (internalizeAction)", "lines": [191, 212]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/extension/brc100.mjs", "symbol": "function importRequest(", "lines": [318, 329], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "Substrate works end-to-end for the canonical basket: extension accepts protocol 'basket insertion', enforces CI string <=1000 UTF-8 bytes (322) and tag shape (321), validates basket via checkApplicationBasket which 'bsv21' passes (325, 107), and stores tags/CI verbatim (329); Bend interface100 basket_insertion_ok mirrors CI<=1000 UTF-8 (2541) and actions100 verifies the AtomicBEEF subject before tracking (internalize_one_sat 1146-1155); native import bounds basket/CI<=1000/tags<=300 (wallet_actions.c 187-193).", "limitations": "No profile admission: no satoshi==1, value-kind, token-id/CI consistency, JSON-object, or script-parse admission check on any import path (R003/R011/R012) - derivation-triple handling is likewise absent (CI opaque)."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["AtomicBEEF verification of the tip transaction is the generic BRC-100/95 lane; token admission on top is this profile's addition."],
-  "host_responsibilities": ["Gate imports on eligibility + script/CI consistency before filing in 'bsv21'; keep CI <=1000 bytes; stamp the primary filter tag; add derivation only for wallet-unlockable tips."],
-  "counterexample": {"description": "Hypothetical distinguishing case: importing a 2-sat auth tip labelled bsv21 with well-formed JSON CI succeeds on every reachable import path (no eligibility/admission gate, R003) and lists as a token holding - inspected permissiveness, host-directed, hence PARTIAL.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "The import flow's mechanics (basket insertion, caps, verbatim storage, AtomicBEEF verification) are implemented on Bend, extension, runtime and native paths and 'bsv21' passes all gates. Profile admission/remittance discipline is absent, hence PARTIAL at SHOULD strength.",
-  "confidence": "HIGH",
-  "risk": "Ineligible or misdescribed tips filed as token holdings (basket pollution/spoofing).",
-  "recommended_verification": ["Profile import gate (eligibility + script/CI cross-check) with fixtures: valid transfer tip admitted, auth/2-sat/mismatched-CI rejected, 1001-byte CI rejected."],
-  "related_brcs": [37, 46, 95, 100, 161],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R021",
-  "requirement": "Payment separation (wallet policy guidance): spending or revealing 'bsv21' outputs is not a BRC-29/default-basket payment; conforming wallets SHOULD require distinct user authorization (or a dedicated token/basket grant) before createAction/relinquishOutput spending bsv21 outputs, SHOULD NOT treat a general pay/auto-pay grant as token-spend authorization, SHOULD NOT fund ordinary payment outputs from bsv21 UTXOs, and SHOULD NOT mix bsv21 value into basket '1sat' or BSV balance views.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Payment separation", "lines": [214, 221]},
-  "nature": ["HOST_DEPENDENT", "INTEROPERABILITY_CHOICE"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs", "symbol": "_spendCandidates(", "lines": [754, 769], "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d", "execution_status": "source_inspection_only", "scope": "No basket-typed authorization exists: ordinary spends call _spendCandidates with sourceBasket only when the caller passes basket (915-919); with basket=null every unspent derivation/funding output is a candidate regardless of its basket (760-765), and approval is a generic per-action createPayment grant (893-898) with no bsv21 distinction. Relinquish requires basket+approval generically (2274-2293).", "limitations": "No bsv21 tips can be created by shipped code (R019), so the exposure is conditional on generic-imported tips; '1sat' mixing is likewise only possible via direct host filing - hence hypothetical, at SHOULD strength."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Distinct authorization means the approval surface must identify basket/token spends distinctly from ordinary payments."],
-  "host_responsibilities": ["Exclude 'bsv21' outputs from ordinary payment funding and general pay grants; require token-specific authorization for bsv21 spends/relinquish; keep bsv21 out of 1sat/default balance views."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a generically imported bsv21 tip locked to a registered derivation is auto-selected as ordinary payment funding under a general pay approval (sourceBasket unset, 915-919) - inspected candidate logic, conditional on a tip existing, hence PARTIAL/hypothetical.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Generic per-action approval and basket-scoped candidate filtering exist as hooks, and no shipped writer creates bsv21 value to mis-spend. Basket-typed exclusion/authorization is unimplemented, hence PARTIAL at SHOULD strength.",
-  "confidence": "MEDIUM",
-  "risk": "High-severity wallet-policy failure if shipped naively: token tips silently spent as dust funding for ordinary payments.",
-  "recommended_verification": ["Funding-policy test: ordinary createPayment never selects bsv21-basket outputs; bsv21 spend requires distinct grant; balances exclude bsv21 from BSV views."],
-  "related_brcs": [29, 46, 100, 147],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R022",
-  "requirement": "Compatibility: wallets not implementing this profile MUST still store and forward unknown baskets' customInstructions and tags unchanged (BRC-37); basket '1sat' remains collectables only and BSV-21 value MUST NOT be filed there; deprecated tick-based BSV-20 inventory and fine-grained BRC-99 'p bsv21' permission schemes are out of scope.",
-  "normative_strength": "MUST_NOT",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Specification / Compatibility", "lines": [223, 228]},
-  "nature": ["FORMALIZABLE", "HOST_DEPENDENT"],
-  "implementation_status": "PARTIAL",
-  "evidence": [
-   {"classification": "IMPLEMENTATION_INSPECTED", "path": "pkgs/wallet/actions100.bend", "symbol": "def internalize_brc46_checked(", "lines": [1139, 1144], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Forward-unchanged duty is met by opaque storage for ANY basket incl. unknown 'bsv21': insertion tracks basket/tags/CI verbatim (1139-1144), extension/native import copy fields without profile interpretation (brc100.mjs 329; wallet_actions.c 187-193), queries return them. No code files BSV-21 value into '1sat' (no bsv21 code in wallets); Bend public basket_in rejects '1sat' (<5) while internal paths could store it, but no 1Sat writer targets value tips.", "limitations": "Forwarding beyond storage/list via shipped create is blocked for tracked outputs (R019) - preservation by non-acceptance on that leg; nothing actively prevents a directed host filing a token tip into '1sat' at the internal storage layer."}
-  ],
-  "surfaces": {"bend": "PARTIAL", "library": "PARTIAL", "cli": "MISSING", "c": "PARTIAL", "js": "PARTIAL", "native_wallet": "PARTIAL", "js_wallet": "PARTIAL"},
-  "assumptions": ["Out-of-scope items (BSV-20 tick inventory, BRC-99 p-schemes for bsv21) impose no duties here."],
-  "host_responsibilities": ["Store/forward unknown basket CI/tags byte-identically; never file BSV-21 value under '1sat'; keep collectables and fungible baskets disjoint."],
-  "counterexample": {"description": "Hypothetical distinguishing case: a transfer rebuild in a future profile writer dropping unknown CI/tags, or filing a value tip into '1sat', would breach this MUST NOT; current generic layers preserve/store without such filtering but also without any bsv21/1sat separation enforcement.", "status": "hypothetical"},
-  "verdict": "PARTIALLY_SATISFIED",
-  "rationale": "Opaque forward-unchanged storage - the substantive MUST - holds on all reachable paths for unknown baskets. End-to-end transport via shipped create and active 1sat/bsv21 separation are absent, hence PARTIAL.",
-  "confidence": "HIGH",
-  "risk": "Silent remittance loss at rebuild boundaries or collectable/fungible basket mixing in future writers.",
-  "recommended_verification": ["Unknown-basket round-trip fixtures (store->list->rebuild byte-identical) and separation test: bsv21 tip refused/misfiled into '1sat'."],
-  "related_brcs": [37, 46, 99, 147],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R023",
-  "requirement": "Security considerations: display MUST NOT depend on HTTP content indexers for icon when BEEF was supplied; receivers SHOULD verify tip script/history (CI/tags are forgeable); no global supply-cap proof is required (trusted-issuer/over-mint risk accepted); balances MUST key by token id not sym; basket pollution requires re-checking satoshis/inscription rules; local sends SHOULD conserve sender inputs (over-transfer burns); non-plain locks MUST be refused rather than unlocked via plain P2PKH; oversized CI is rejected and case-sensitive data in tags alone is lost to lowercasing.",
-  "normative_strength": "SHOULD",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Security considerations", "lines": [230, 239]},
-  "nature": ["HOST_DEPENDENT", "FORMALIZABLE"],
-  "implementation_status": "UNKNOWN",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "pkgs/protocols/bsv21_validate.bend", "symbol": "def validate_basket_metadata(", "lines": [2329, 2340], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "Bundled residual duties mostly re-state R002-R021: Bend-side halves exist (kind/sat/bounds gate downstream of proof, indexer claims never proof, conservation packet fixture) but every receiver-side duty (no HTTP-icon dependence, script re-verification, token-id keying, pollution re-check, lock refusal) awaits a wallet receiver/builder that does not exist in audited trees.", "limitations": "Assessed as one bundled requirement to avoid double-counting; individual halves are credited/failed under their primary requirements."}
-  ],
-  "surfaces": {"bend": "UNVERIFIED", "library": "UNVERIFIED", "cli": "MISSING", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
-  "assumptions": ["This section is a risk summary of duties normatively stated earlier; no new mechanism is defined here."],
-  "host_responsibilities": ["Apply the R002-R021 receiver duties: verify tips, key by token id, re-check pollution, conserve on send, refuse non-plain locks, prefer local BEEF media."],
-  "counterexample": {"description": "Unknown as a bundle: spoofed remittance, hop-by-indexer icon display, or sym-keyed balances are all plausible in absent receiver code but none is exhibited by shipped code - sub-cases are tracked hypothetically under R014-R017/R021.", "status": "unknown"},
-  "verdict": "INDETERMINATE",
-  "rationale": "As a bundled residual-risk statement over a non-existent receiver, INDETERMINATE is correct; splitting it would double-count R002-R021. Bend substrate halves are credited there and the wallet-side risks remain open.",
-  "confidence": "MEDIUM",
-  "risk": "Aggregate of R014-R021 risks if a bsv21 wallet ships without the receiver duties.",
-  "recommended_verification": ["Track via R014-R021 verification items; add a wallet security checklist/gate before any bsv21 writer ships."],
-  "related_brcs": [161, 162, 176],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- },
- {
-  "brc": 163,
-  "requirement_id": "BRC-0163-R024",
-  "requirement": "Implementation note: HandCash Desktop (basket 'bsv21' list/import under Collect, plain tips, non-plain locks refuse, icons from local BEEF/mint cache) is the named in-progress reference, and HandCash Cloud's MNEE remains a separate Pay/cosigner path - external deployments stated by the profile, not duties on BendBSV code.",
-  "normative_strength": "DEFINITION",
-  "source": {"path": "ReferenceRepos/BRCs/tokens/0163.md", "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc", "section": "Implementations", "lines": [241, 245]},
-  "nature": ["INTEROPERABILITY_CHOICE"],
-  "implementation_status": "UNKNOWN",
-  "evidence": [
-   {"classification": "INSUFFICIENT_EVIDENCE", "path": "ReferenceRepos/BRCs/tokens/0163.md", "symbol": "HandCash Desktop", "lines": [241, 245], "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381", "execution_status": "source_inspection_only", "scope": "External reference deployments (HandCash Desktop/Cloud) are named with source paths in the pinned text; no such code exists in either audited repo (no bsv21/MNEE hits) and none was audited.", "limitations": "Existence/behaviour of the reference implementations is taken as the document's statement only."}
-  ],
-  "surfaces": {"bend": "UNVERIFIED", "library": "UNVERIFIED", "cli": "MISSING", "c": "UNVERIFIED", "js": "UNVERIFIED", "native_wallet": "UNVERIFIED", "js_wallet": "UNVERIFIED"},
-  "assumptions": ["Reference-implementation notes are informative; conformance is judged against the normative profile sections, not the external deployment."],
-  "host_responsibilities": ["None for BendBSV; wallet adopters may treat the named deployment as interop evidence only."],
-  "counterexample": {"description": "Not applicable: no in-tree behaviour is asserted by this note.", "status": "not_applicable"},
-  "verdict": "JUSTIFIED_DEFERRAL",
-  "rationale": "The implementations section names external, in-progress deployments outside both audited repos. Deferral is justified: it carries no normative duty Bend code could satisfy or violate, and the auditable profile duties are assessed in R001-R023.",
-  "confidence": "HIGH",
-  "risk": "None direct; over-trusting the external reference as conformance evidence would be the misuse to avoid.",
-  "recommended_verification": ["None in-tree; optionally differential-test remittance payloads against the reference deployment's published shapes."],
-  "related_brcs": [161, 162],
-  "beads": ["bsv-j64p", "bsv-j64p.148"]
- }
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R001",
+    "requirement": "Scope and trust model: this profile reserves basket 'bsv21' for BRC-161 BSV-21 value outputs and does NOT redefine token economics (deploy/auth/mint/transfer/burn live in BRC-161/162); holders verify their own tips (local history/remittance/BRC-176 BEEF), issuers are trusted for mint policy, and no global supply-cap/world-conservation proof is required.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Abstract / Trust model",
+      "lines": [
+        7,
+        11
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21_validate.bend",
+        "symbol": "def validate_basket_metadata(",
+        "lines": [
+          2329,
+          2340
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Basket layer is strictly downstream of proof: validate_basket_metadata requires an already-ProvenSubject and checks only name/kind/1-sat/size bounds; it performs no supply-cap or world-conservation check, respecting the trust model. CLI exposes the packet verifier (verify_bsv21_packet lane) that holders can use for local tip verification.",
+        "limitations": "No shipped wallet path invokes packet proof on import/list (extension importRequest does no BSV-21 proof), so 'holders verify their tips' is a supplied library capability, not wallet behaviour."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "library.bend",
+        "symbol": "BSV-21 Fungible Token Semantics (BRC-161/162/163)",
+        "lines": [
+          162,
+          163
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Capability 33 groups BRC-161/162/163 semantics; capability 34 carries the BRC-176 supplied-proof lane holders use for tip verification.",
+        "limitations": "Capability listing is not a holder-verification workflow; no consumer op calls validate_basket_metadata (adapters contain no bsv21 reference)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "PARTIAL",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Token economics are defined by BRC-161 (JSON) and BRC-162 (1Color); this audit assesses only the basket/remittance profile layered on them."
+    ],
+    "host_responsibilities": [
+      "Verify held tips locally (script/history/packet) before presenting balances; treat issuers as trusted for mint policy; do not demand global supply proofs this profile explicitly does not require."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a wallet importing a tip into 'bsv21' via generic basket insertion (no packet proof call exists in shipped wallets) presents the remittance balance without any local verification - Bend supplies the verifier but no shipped holder path invokes it for baskets.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The no-redefinition and no-global-proof scoping holds exactly in Bend (basket gate downstream of ProvenSubject, no supply check), and a real packet verifier is library/CLI reachable. Holder-side verification behaviour in shipped wallets does not exist, so PARTIAL rather than SATISFIED for a DEFINITION.",
+    "confidence": "HIGH",
+    "risk": "Wallets presenting unverified remittance balances as proven value (see R016/R023); conversely demanding global proofs would wrongly reject valid local tips.",
+    "recommended_verification": [
+      "Wire packet/local-history verification into the wallet import/list path for basket 'bsv21' and fixture a tip admitted only after proof."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      100,
+      161,
+      162,
+      176
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R002",
+    "requirement": "Basket identifier is the UTF-8 string 'bsv21'; per BRC-46 implementations normalize by trimming whitespace and lowercasing, and after normalization conforming profile use MUST use exactly 'bsv21'; the identifier does not use the BRC-99 'p ' prefix and is a standard application basket under BRC-46 permissioning.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Basket identifier",
+      "lines": [
+        26,
+        30
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "AMBIGUOUS_SPECIFICATION"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21.bend",
+        "symbol": "def basket_check(",
+        "lines": [
+          651,
+          652
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "basket_check normalizes via Amounts.normalize_brc46_name (trim runs + ASCII lowercase, amounts.bend 218-219) then requires exact 'bsv21' via basket_check.gate (598-603); 'p bsv21' forms fail the exact match. Unlike BRC-147's '1sat', 'bsv21' is 5 chars so generic BRC-100 edges accept it: interface100 basket_in 5..300 (1353-1354), extension checkApplicationBasket length>=5 + lowercase-alnum regex (brc100.mjs 107), native basket_brc100_valid n>=5 (wallet_actions.c 50-51).",
+        "limitations": "No production wallet caller invokes basket_check/basket_eligible (only LAWS/fixtures/runner); the validate layer diverges: validate_basket_metadata lowercases WITHOUT trimming (string_lower 2315-2320, gate 2334-2336), so ' bsv21 ' passes basket_check but fails the validate gate - a two-layer normalization fork."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_cat_bsv21_basket_bsv21_fixture",
+        "lines": [
+          6468,
+          6473
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Closed fixtures: basket_check(' bsv21 ') == Done{'bsv21'} and basket_check('bsv21x') == Fail{BasketNameMismatch} (6468-6473), with PROOF.bend {==} counterparts (4574-4578, not re-run).",
+        "limitations": "Closed single-input laws (AGENTS 3.5); no quantified normalization law and no fixture for the validate-layer trim fork."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Normalization is BRC-46 (trim + lowercase), so ' BSV21 ' denotes the profile basket at the storage layer."
+    ],
+    "host_responsibilities": [
+      "Normalize (trim+lowercase) before comparing basket names at every edge; use exactly 'bsv21' after normalization; never use the 'p ' prefix for this profile."
+    ],
+    "counterexample": {
+      "description": "Static contradiction (inspected helper layer): basket ' bsv21 ' is accepted by basket_check (651-652, trim+lowercase) but rejected by validate_basket_metadata (2334-2336, lowercase only, no trim) - the two library gates disagree on the spec's own normalization, hence PARTIAL with static counterexample rather than a clean pass.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Exact-match-after-normalization is correctly implemented in basket_check with closed fixtures, and 'bsv21' (unlike '1sat') passes every generic BRC-100 length gate. PARTIAL because the second library gate forks on trimming and no shipped wallet flow calls either profile gate.",
+    "confidence": "HIGH",
+    "risk": "Interop split: tips admitted by one layer rejected by another on whitespace/case variants of the canonical name.",
+    "recommended_verification": [
+      "Unify normalization (trim+lowercase) in validate_basket_metadata via Amounts.normalize_brc46_name; add cross-layer fixtures ' BSV21 ' ok / 'bsv21x' reject at both gates."
+    ],
+    "related_brcs": [
+      46,
+      99,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R003",
+    "requirement": "Eligibility: an output SHOULD be placed in basket 'bsv21' only when ALL hold - satoshis===1 (1-sat inscription carrier); it is a BSV-21 value output (balance-bearing deploy+mint, mint, or transfer; not authority-only deploy+auth/auth, not burn); and the sender/importer reasonably believes the inscription or prior remittance names a valid token id and amt for that output.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Eligibility",
+      "lines": [
+        34,
+        38
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21.bend",
+        "symbol": "def basket_eligible(",
+        "lines": [
+          726,
+          727
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "basket_eligible composes name==bsv21 (normalized), is_value_op (deploy+mint/mint/transfer only, 309-310) and is_one_sat on a checked U64 (654-655, 681-686) - rules 1-2 as one predicate; validate layer mirrors it on decoded kinds including BinaryValue (kind_is_basket_value 2290-2301) gated on a ProvenSubject (2329-2340).",
+        "limitations": "Rule 3 (reasonable belief in valid id/amt) is not encoded: basket_eligible takes opname+sats but no id/amt evidence; validate layer substitutes a full packet proof, which no wallet placement path calls. Neither gate is reached by shipped wallet insertion (next evidence)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def check_brc46_insertion(",
+        "lines": [
+          1129,
+          1130
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Reachable basket-insertion gate checks only basket byte-length 1..300 and CI length <=1000 (1129-1130, ci_ok 1115-1120); interface100 basket_insertion_ok adds basket_in + CI<=1000 UTF-8 + tag shape (2538-2541). Neither checks satoshis==1, value-op kind, or token id/amt for basket 'bsv21'.",
+        "limitations": "Generic BRC-46 layer by design; the profile gate would belong in a BSV-21-aware wallet layer that does not exist in either repo (no 'bsv21' hits in bendbsv-wallet)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "'Reasonably believes' is a sender/importer judgement duty; Bend can check satoshis/kind only against supplied decoded evidence."
+    ],
+    "host_responsibilities": [
+      "Gate placement on satoshis===1 + value-op decoding + id/amt belief basis (script parse or packet proof) before using basket 'bsv21'; record belief basis for imports."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: internalizeAction basket insertion of a 2-satoshi auth output into 'bsv21' succeeds at the reachable layers (actions100 1129-1130 lengths only; extension importRequest 318-329 no sat/kind check) - inspected permissiveness on a host-directed path, hence hypothetical/PARTIAL rather than observed violation.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Rules 1-2 are exactly composed in two library helpers with quantified kind-exclusion laws (R004) and closed fixtures, but rule 3 is unencoded and the reachable wallet insertion path enforces none of the three conditions. SHOULD strength plus the judgement rule cap this at PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Basket pollution (non-1-sat, authority, or misdescribed outputs in 'bsv21') corrupts balance aggregation (spec Security, basket pollution).",
+    "recommended_verification": [
+      "Compose one profile predicate eligible(basket,satoshis,kind,id/amt evidence) in the wallet layer; fixtures: 1-sat transfer pass, 2-sat/auth/burn/mismatched-amt reject."
+    ],
+    "related_brcs": [
+      46,
+      100,
+      161,
+      162
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R004",
+    "requirement": "Wallets MUST NOT place ordinary payment change, 1sat collectables, or authority-only outputs into 'bsv21' merely to attach token-looking tags (authority UTXOs MAY be tracked in a future companion basket, out of scope here); outputs failing eligibility MAY still appear from buggy senders, and receivers SHOULD re-check inscription/remittance fields and MUST NOT present them as spendable token value solely because of basket membership.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Eligibility (pollution)",
+      "lines": [
+        40,
+        42
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21_validate.bend",
+        "symbol": "def kind_is_basket_value(",
+        "lines": [
+          2290,
+          2301
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Kind gate admits only DeployMint/Mint/Transfer/BinaryValue; quantified laws prove Auth/Burn/DeployAuth proven subjects are BasketIneligible for EVERY BasketMetadata (LAWS.bend 12595-12619, PROOF.bend 9660-9673 {==} counterparts, not re-run).",
+        "limitations": "Gate operates on an already-proven subject supplied by a caller; reachable insertion (R003) never invokes it, and receiver presentation duties (re-check, never badge by membership) have no wallet UI implementation."
+      },
+      {
+        "classification": "BOUNDARY_CHECKED",
+        "path": "LAWS.bend",
+        "symbol": "bsv_plan_bsv21_validate_basket_rejects_auth_kind",
+        "lines": [
+          12595,
+          12601
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Quantified law: for all op/tid/amt/enc/meta, validate_basket_metadata(Auth subject, meta) == Fail{BasketIneligible} - the authority/burn exclusion is general, not a closed case.",
+        "limitations": "Proves the helper refuses; does not prove any shipped wallet writer applies it or that receivers re-check."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Buggy-sender outputs are anticipated by the spec (MAY appear); receiver duties are presentation duties, not storage refusals."
+    ],
+    "host_responsibilities": [
+      "Writers: apply R003 eligibility before using 'bsv21'; receivers/UI: re-check satoshis/inscription/CI fields and never present basket membership alone as spendable token value."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an ordinary change output imported into 'bsv21' with token-looking tags is stored verbatim by reachable insertion paths (no profile gate, R003) and listed like a token tip - no shipped writer does this (no bsv21 writer exists), hence PARTIAL/hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The MUST NOT half is genuinely enforced where the profile gate runs - quantified laws exclude authority/burn kinds for all metadata - but that gate is unreachable from shipped placement paths and receiver re-check presentation is unimplemented. PARTIAL bounds both halves honestly.",
+    "confidence": "HIGH",
+    "risk": "Polluted 'bsv21' baskets presented as spendable token balances if a future writer/UI skips eligibility re-checks.",
+    "recommended_verification": [
+      "Profile writer gate (R003) + receiver display test: auth/2-sat 'bsv21' output shown ineligible/unproven, never spendable-by-membership."
+    ],
+    "related_brcs": [
+      46,
+      147,
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R005",
+    "requirement": "Wallets holding 1Color (BRC-162) value outputs MAY use the same basket name 'bsv21' and the same tag/customInstructions field map (token id underscore string, decimal amt string); encoding detection is local, the basket contract is shared.",
+    "normative_strength": "MAY",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / 1Color binary encoding",
+      "lines": [
+        44,
+        46
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21_validate.bend",
+        "symbol": "def kind_is_basket_value(",
+        "lines": [
+          2290,
+          2301
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "BinaryValue{} is basket-value-eligible alongside JSON DeployMint/Mint/Transfer (2298-2299), and DecodedToken carries encoding (JsonBsv21/BinaryOneColor, 70-84) decoded locally with binary precedence - the shared-basket contract is honoured at the Bend layer.",
+        "limitations": "No wallet holds either encoding in 'bsv21' (no bsv21 code in bendbsv-wallet); tag/CI field-map sharing is convention only - BasketMetadata carries no CI content to share (R012)."
+      },
+      {
+        "classification": "TEST_PRESENT_UNCONFIRMED",
+        "path": "conformance/fixtures/bsv21-validate/fixtures.jsonl",
+        "symbol": "bsv21-onecolor-binary-transfer-ok",
+        "lines": [
+          16,
+          16
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Retained packet fixture proves a 1Color binary deploy->transfer lineage (BRC-162/176 lane) that the basket gate would then admit as BinaryValue; basket fixtures themselves (lines 35-39) exercise only the JSON deploy.",
+        "limitations": "Fixtures not executed in this audit; no end-to-end binary-tip basket placement fixture exists."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "MAY-strength: absence of a 1Color holder is not a breach; the question is whether the shared contract is represented where holders would hook in."
+    ],
+    "host_responsibilities": [
+      "If holding 1Color value outputs, file them under 'bsv21' with the same underscore-id/decimal-amt remittance map; detect encoding locally."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a 1Color tip imported into a separate basket or with binary-specific CI keys diverges from the shared map with no in-tree holder to exhibit it - MAY-level interop gap, unconfirmed.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend represents both encodings under one basket gate with local decode precedence, satisfying the substantive half. No shipped wallet uses the shared basket for either encoding, so PARTIAL at MAY strength.",
+    "confidence": "MEDIUM",
+    "risk": "JSON and binary tips for one token split across baskets/wallets, breaking aggregated balances.",
+    "recommended_verification": [
+      "Fixture: binary transfer tip admitted to 'bsv21' via validate_basket_metadata with the JSON-identical CI map; wallet holder smoke test."
+    ],
+    "related_brcs": [
+      161,
+      162,
+      176
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R006",
+    "requirement": "Outpoint/token-id encodings: BRC-100 wire outpoints use dot form txid.vout; BSV-21 token ids use underscore form only txid_vout (on-chain, in CI id, and after the 'bsv21:' tag prefix); writers MUST use underscore form for token-id strings, readers MUST accept and normalize either form before comparison, and other outpoint-shaped values (e.g. CI/tag icon) writers SHOULD use underscore while readers MUST normalize either form.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Outpoint and token id encoding",
+      "lines": [
+        48,
+        53
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21.bend",
+        "symbol": "def token_id(",
+        "lines": [
+          282,
+          301
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Writer-format half: token_id accepts only <64 lower-hex>_<canonical vout> (separator 95 at position 64, 282-301) and icon_ok likewise underscore-only - dot-form token ids are rejected as malformed ids, matching 'underscore only'.",
+        "limitations": "Rejecting dot form is stricter than the reader MUST: no bsv21 reader normalizes dot->underscore before comparison (validate layer uses binary TokenId records, never strings). interface100 outpoint_in is dot-only (1079-1080, separator 46) for BRC-100 wire fields - correct for wire, but no bridge normalizes token-id strings between the two worlds in any reachable path."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/interface100.bend",
+        "symbol": "def outpoint_in(",
+        "lines": [
+          1079,
+          1080
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "BRC-100 wire outpoints are dot-form validated (txid_step separator 46 at 1073); token ids never pass through outpoint_in because CI/tags are opaque strings at this layer - writer underscore discipline is therefore unenforced on reachable paths.",
+        "limitations": "The dot/underscore normalizer that exists (ordinal_provenance outpoint_from_string) is scoped to BRC-147 1Sat records and unreachable from library/consumer surfaces."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Equality is on parsed (txid, vout), never raw string compare across forms."
+    ],
+    "host_responsibilities": [
+      "Emit underscore token ids in CI id and 'bsv21:<tokenId>' tags; normalize dot or underscore to one record before any comparison; keep BRC-100 wire outpoints dotted."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a sender writing dot-form token id into CI/tag 'bsv21:<txid.vout>' passes every reachable validator (opaque CI/tags, R009/R011) and strict receivers miss the match; conversely a lenient receiver feeding dot form to token_id() is rejected outright - both directions inspected, neither exercised by a shipped writer.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The underscore-only writer format is exactly validated for typed ids and dot-only wire outpoints are correct at the BRC-100 edge. Reader normalization MUST is unimplemented for bsv21 strings and writer discipline is unenforced on opaque reachable paths, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Missed token-id matches when filtering/deduping across dot-form (apps) and underscore-form (on-chain/CI) sources.",
+    "recommended_verification": [
+      "Shared normalizer (either separator -> TokenId record) wired into wallet tag/CI parsing with dot/underscore equivalence fixtures."
+    ],
+    "related_brcs": [
+      36,
+      100,
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R007",
+    "requirement": "Tags vs customInstructions roles and limits: writers SHOULD stay within reference-client limits (tags <=300 UTF-8 bytes each; CI on internalizeAction basket insertion <=1000 UTF-8 bytes); tags are exact-match listOutputs filters, trimmed and lowercased before store/match with case-insensitive equality, while CI JSON string values preserve case; CI carries load-bearing fields apps need without re-parsing script (at least id/amt when known, plus derivation when this wallet locked the tip), tags carry filter values (primarily 'bsv21:<tokenId>').",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Tags vs customInstructions",
+      "lines": [
+        55,
+        70
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "function validText(",
+        "lines": [
+          83,
+          85
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Reachable JS wallet enforces the reference limits on import: tags validText <=300 UTF-8 bytes (83-85, applied 321), CI string <=1000 UTF-8 bytes via TextEncoder (322); Bend interface100 mirrors with UTF-8 byte lengths (ident_in 1..300 at 1134-1135; basket_insertion_ok CI<=1000 at 2541) and native import bounds CI field <=1000 / tags <=300 bytes (wallet_actions.c 145,188).",
+        "limitations": "Case rules fail on reachable paths: no layer lowercases tags before store (extension stores verbatim 329; Bend stores bytes as given) and queries100 output_tag_eq is byte-exact except id: pairs (442-450), so spec case-insensitive tag equality (line 76) does not hold in the Bend query engine. CI case preservation holds trivially (opaque bytes)."
+      },
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21_validate.bend",
+        "symbol": "def tags_within_bounds(",
+        "lines": [
+          2282,
+          2288
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Validate layer bounds tags 1..300 and CI length <=1000 (2336), but tags_within_bounds counts Bend String characters (string_len) not UTF-8 bytes, and ci_len is a caller-supplied Nat (BasketMetadata 154-160) - a non-ASCII tag can pass char-count while exceeding 300 bytes, and CI length honesty is the caller's duty.",
+        "limitations": "ASCII hex/underscore tags (the profile's primary vocabulary) are char==byte, so the divergence only bites legacy/freeform tags; placement guidance itself has no writer implementation."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Limits are SHOULD-level reference-client guidance; the case rules state BRC-46/100 wallet behaviour the profile inherits."
+    ],
+    "host_responsibilities": [
+      "Enforce <=300-byte tags / <=1000-byte CI on write and import; lowercase tags before store/match; keep CI case-preserved; put load-bearing fields in CI and filters in tags."
+    ],
+    "counterexample": {
+      "description": "Static contradiction (inspected query layer): listOutputs filtering for tag 'bsv21:<id>' against a stored 'BSV21:<ID>' tag fails in Bend queries100 output_tag_eq (byte-exact except id:, 442-450) although the profile states tag equality is case-insensitive and tags are lowercased before store/match (lines 62,76) - conforming lowercase writers mask it, hence PARTIAL.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Size limits are enforced consistently across Bend, extension and native import edges (UTF-8 aware except the validate layer's char count), and CI opacity preserves case. The lowercased-store/case-insensitive-match half is unimplemented in reachable Bend/wallet layers, hence PARTIAL at SHOULD strength.",
+    "confidence": "HIGH",
+    "risk": "Case-variant tags silently miss filters; multi-byte tags/CI slip byte limits in the validate layer.",
+    "recommended_verification": [
+      "Lowercase tags at store in wallet layers + case-insensitive tag equality (or documented lowercase-safe writer alphabet enforced); UTF-8 byte counting in tags_within_bounds."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R008",
+    "requirement": "Reader priority for token id, amount, and display metadata is customInstructions first, then tags (legacy/compat), then locking script/local history.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Tags vs customInstructions (Reader priority)",
+      "lines": [
+        72,
+        72
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/bsv21_validate.bend",
+        "symbol": "type BasketMetadata is Data:",
+        "lines": [
+          154,
+          160
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "No reader exists to apply the priority: BasketMetadata carries basket/sats/CI-length/tags only (154-160) - CI content, tag parsing, and script fallback are all absent from Bend and wallet trees (targeted searches: no CI parser, no display-metadata resolver).",
+        "limitations": "Generic layers return tags and CI side by side (extension listOutputs 162-167); any priority resolution is left entirely to app/host UI code outside this audit's trees."
+      }
+    ],
+    "surfaces": {
+      "bend": "UNVERIFIED",
+      "library": "UNVERIFIED",
+      "cli": "MISSING",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "UNVERIFIED",
+      "js_wallet": "UNVERIFIED"
+    },
+    "assumptions": [
+      "The priority is a reader/writer convention for app display code, not a storage rule."
+    ],
+    "host_responsibilities": [
+      "Implement CI -> tags -> script/history resolution in wallet/app readers; never let a legacy tag override present CI."
+    ],
+    "counterexample": {
+      "description": "Unknown: no display resolver exists in audited trees to exhibit wrong priority (tag overriding CI) or its absence.",
+      "status": "unknown"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "A one-line reader convention over channels that audited code only stores opaquely. With no CI parser or display resolver anywhere, INDETERMINATE is the conservative verdict; substrate halves are credited under R007/R010/R013.",
+    "confidence": "MEDIUM",
+    "risk": "Stale/lowercased tag values (sym/amt mirrors) overriding authoritative CI in future UI code.",
+    "recommended_verification": [
+      "Reader fixtures: CI id/amt/sym win over conflicting tags; tags used only when CI absent; script parse last."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R009",
+    "requirement": "Tag vocabulary: 'bsv21:<tokenId>' SHOULD (primary filter, underscore token id); 'bsv21:deploy'/'bsv21:auth' SHOULD when applicable; 'op:<string>' MAY; 'issuer:<pubkeyHex>' MAY when known; 'id:<string>' SHOULD when adopting BRC-164 (wallet-local list key, not the token id); 'amt:'/'sym:'/'dec:'/'icon:' MAY as legacy/compat mirrors (prefer CI for reads). Writers SHOULD use a lowercase-safe alphabet; tag equality is case-insensitive.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Tags (table)",
+      "lines": [
+        74,
+        88
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/queries100.bend",
+        "symbol": "def output_tag_eq(",
+        "lines": [
+          442,
+          450
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Generic substrate is real: tags stored/filtered via queries100 (tags_match_opt family) and returned by extension listOutputs (brc100.mjs 166); id: tags get case-insensitive equality as the BRC-164 carve-out (442-450). No 'bsv21:' vocabulary validation, underscore enforcement, or lowercase-safe alphabet check exists anywhere.",
+        "limitations": "Vocabulary is SHOULD/MAY writer guidance; shipped writers never stamp bsv21 tags (extension create rejects tracked outputs entirely, R019)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Tag case-folding is wallet-storage dependent (R007); Bend query equality is byte-exact except id:."
+    ],
+    "host_responsibilities": [
+      "Stamp bsv21:<tokenId> (underscore) on conforming transfers/imports and the SHOULD/MAY markers when applicable; keep id: wallet-local per BRC-164."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a conforming-shaped transfer omitting the 'bsv21:<tokenId>' filter tag passes every reachable validator (no vocabulary gate) and later token-filtered listing misses the tip - SHOULD deviation invisible in-tree.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The generic store/query substrate for tags is implemented and reachable including for basket 'bsv21'. The profile vocabulary itself (presence SHOULDs, underscore and alphabet rules) is unimplemented writer guidance, hence PARTIAL at SHOULD strength.",
+    "confidence": "HIGH",
+    "risk": "Missing primary filter tag breaks per-token listing (R018) even where tips are correctly held.",
+    "recommended_verification": [
+      "Profile writer helper emitting the table vocabulary; fixtures per tag row incl. underscore token id and id: adoption case."
+    ],
+    "related_brcs": [
+      46,
+      100,
+      164
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R010",
+    "requirement": "Unknown tags MUST be preserved when transporting the output (BRC-37); receivers that adopt BRC-164 stamp their own 'id:' on import.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Tags (unknown tags)",
+      "lines": [
+        90,
+        90
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def internalize_brc46_checked(",
+        "lines": [
+          1139,
+          1144
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Preservation is real on storage paths: TrackedOutput carries tags+CI verbatim through basket insertion (1139-1144) and extension import stores tags unchanged (brc100.mjs 329) returning them on list (166); no vocabulary filter drops unknown tags.",
+        "limitations": "Preservation holds on internalize/list; extension createAction rejects tag-bearing tracked outputs entirely (264-265) so end-to-end transport via shipped create never starts, and BRC-164 receiver restamping of id: is not implemented (sender id: preserved verbatim)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Transport means wallet storage + remittance forwarding, not broadcast bytes (tags never enter the tx)."
+    ],
+    "host_responsibilities": [
+      "Copy tags byte-for-byte on import/list/transfer rebuilds; adopting receivers ignore sender id: for identity and stamp their own."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a BRC-164-adopting receiver importing a tip whose sender tags include 'id:victim-key' stores it verbatim (extension 329 preserves tags) where the profile requires stamping its own - conditional on adoption, hence PARTIAL/hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Opaque verbatim tag preservation through storage/query is implemented and reachable; the create/transport path cannot carry tags in shipped wallets and id: restamping is absent. PARTIAL splits storage fidelity from end-to-end transport.",
+    "confidence": "HIGH",
+    "risk": "Tag loss or sender id: collisions break third-party filters/list keys if rebuilds ever filter or adopters forget to restamp.",
+    "recommended_verification": [
+      "Round-trip fixture: unknown tag survives internalize->list->transfer-rebuild byte-identically; BRC-164 restamp test on import."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      100,
+      164
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R011",
+    "requirement": "When present for basket 'bsv21', customInstructions MUST be a UTF-8 JSON object serialized as a string; CI is a compact remittance object for the tip, not a paste of the full inscription JSON.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Custom instructions",
+      "lines": [
+        94,
+        94
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "function importRequest(",
+        "lines": [
+          318,
+          329
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Reachable import edge checks CI is a string <=1000 UTF-8 bytes (322) and stores it opaquely; non-JSON strings and JSON arrays/numbers pass. Bend interface100 likewise caps insertion CI at 1000 UTF-8 bytes without JSON validation (basket_insertion_ok 2538-2541) and actions100 caps byte-list length (ci_ok 1115-1120). No JSON parser/schema gate exists for CI in Bend or wallet trees.",
+        "limitations": "The bsv21_validate layer cannot help: BasketMetadata carries CI length only (154-160), so even the profile-aware gate never sees CI content (runner parse_basket_meta.ci 549-552 converts a length prefix)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "JSON parsing, if any, happens in JS/host code before Bend; Bend String/byte inputs are assumed scalar-valid by construction."
+    ],
+    "host_responsibilities": [
+      "Reject non-object/non-string-field CI for basket 'bsv21' at write/import edges; emit compact remittance objects, not inscription pastes."
+    ],
+    "counterexample": {
+      "description": "Static contradiction (inspected reachable edges): CI string 'not json' or '[1,2]' for basket 'bsv21' is accepted by length-only gates (extension 322; interface100 2541) while violating the MUST - inspected permissiveness on the public import path, hence PARTIAL with static counterexample (BRC-37 forward-unchanged tension keeps it from a clean VIOLATED call).",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "String+bound enforcement is consistent everywhere reachable, and opaque storage guarantees forward-unchanged (R013). The MUST's JSON-object core is unenforced on every reachable path, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Malformed CI reaches receivers whose parsers diverge (drop vs keep), breaking remittance interop.",
+    "recommended_verification": [
+      "JSON-object gate at wallet import/create edges for basket 'bsv21' + non-JSON/array/string-field fixtures; carry CI content (not length) into the validate layer."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R012",
+    "requirement": "CI field schema: conforming writers SHOULD emit a compact object with id (underscore token id), amt (uint64 decimal string), op, sym (case-preserving), dec (0-18 string), icon (txid_vout pointer), each SHOULD when known/applicable, plus protocolID/keyID/counterparty SHOULD when this wallet derived the locking key; literal/external locks omit derivation fields and still SHOULD carry known id/amt/display fields.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Custom instructions (field table)",
+      "lines": [
+        96,
+        126
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "conformance/bsv21_validate_runner.bend",
+        "symbol": "def parse_basket_meta.ci(",
+        "lines": [
+          549,
+          552
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "CI content is dropped by design in the only profile-aware lane: parse_basket_meta.ci converts a 4-byte length prefix to BasketMetadata.custom_instructions_len (549-552) and the basket fixtures cross length only (bsv21-basket-reject-oversized-ci). No CI field parsing, id/amt-vs-script cross-check, dec/sym/icon typing, or derivation-triple handling exists in Bend or wallet code.",
+        "limitations": "Field-level validation that does exist (bsv21.bend operation_check dec 0-18, token_id underscore, amt uint64) applies to the on-chain BRC-161 operation record, not to CI strings; crediting it to CI would be a scope error."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Writers are wallet/host code constructing CI JSON; Bend records arrive pre-parsed (none do for CI today)."
+    ],
+    "host_responsibilities": [
+      "Emit the compact field set with tabled types/strengths; include derivation triple only when this wallet locked the tip; omit it for literal locks while still carrying known token fields."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: CI '{\\\"id\\\":\\\"<wrong-token>\\\",\\\"amt\\\":\\\"999\\\"}' for bsv21 passes every reachable gate (length-only 'bsv21_validate' lane and wallet import) - inspected absence of any id/amt cross-check against the proven subject, hence PARTIAL/hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bounded/opaque CI transport exists and the analogous on-chain field validators are exact, but the CI schema itself (fields, types, derivation rule, id/amt consistency) is entirely unimplemented - content is dropped to a length. PARTIAL at SHOULD strength.",
+    "confidence": "HIGH",
+    "risk": "Forged/mismatched CI id/amt presented as balances (spec remittance spoofing) with no cross-check anywhere.",
+    "recommended_verification": [
+      "CI parser + schema gate crossing id/amt against the proven/script-decoded subject; fixtures: valid compact object, wrong id, numeric amt, dec 19, missing derivation on wallet lock."
+    ],
+    "related_brcs": [
+      37,
+      43,
+      161,
+      162
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R013",
+    "requirement": "Additional CI JSON keys are permitted and readers that do not understand them MUST ignore them; readers MUST still store and forward the entire CI string unchanged (BRC-37), subject to the reference client's size limits.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Custom instructions (additional keys)",
+      "lines": [
+        124,
+        124
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def internalize_brc46_checked(",
+        "lines": [
+          1139,
+          1144
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Forward-unchanged half is real: CI bytes ride TrackedOutput through insertion (1139-1144), extension import/list returns the verbatim string (brc100.mjs 329, 162-163), native import copies the blob field<=1000 (wallet_actions.c 188-192). Unknown keys are trivially 'ignored' because no layer parses CI at all.",
+        "limitations": "Ignore-by-non-parsing is not reader conformance: a future parser must actively skip unknown keys; and create-path transport is blocked in shipped wallets (extension rejects tracked outputs, R019) so forwarding beyond storage/list is unproven."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Forward-unchanged is satisfied by opaque byte/string storage on internalize/list paths."
+    ],
+    "host_responsibilities": [
+      "Store and forward CI strings byte-identically; readers skip unknown keys without dropping the string."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a future CI parser rejecting or stripping unknown keys on rebuild would breach this MUST; current opaque layers preserve by construction while offering no reader to qualify, hence PARTIAL.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The storage/forward substrate satisfies the MUST's preservation half on every reachable path. The reader-ignore half has no reader to assess and end-to-end transport via shipped create is blocked, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Unknown-key CI (e.g. derivation or icon fields from newer writers) stripped by a future rebuilding parser, breaking unlock/display downstream.",
+    "recommended_verification": [
+      "Round-trip fixture: CI with unknown keys survives internalize->list->rebuild byte-identically; parser fixture ignoring unknown keys."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      100
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R014",
+    "requirement": "Icon media (P2P, no content indexer): BRC-161 icon is an outpoint pointer carried in CI icon (MAY mirror a tag); writers SHOULD include the icon inscription transaction in the transfer/import BEEF whenever known; receivers SHOULD decode icon bytes from local BEEF/locking script (ord envelope) and MAY cache by outpoint; media bytes travel in BEEF (CI stays under the 1000-byte cap); wallets MAY show a deterministic hash-tile identicon when no icon is recoverable; HTTP content APIs are optional recovery only, and display MUST NOT depend on them when BEEF was supplied.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Icon media",
+      "lines": [
+        128,
+        136
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNIMPLEMENTED",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/bsv21.bend",
+        "symbol": "def icon_ok(",
+        "lines": [
+          448,
+          449
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Only the pointer shape is validated (icon_ok underscore outpoint or _N relative form, 448-449, on the BRC-161 operation record). No BEEF icon-transaction merging, ord-envelope icon decode, outpoint-keyed cache, identicon, or HTTP-recovery policy exists in Bend or wallet trees (targeted searches: no icon handling in bsv21_validate or wallet runtime).",
+        "limitations": "Generic BEEF merging exists for funding (runtime _fundDraft merges input BEEF) but is never icon-aware; nothing carries icon media end-to-end."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Icon decode needs BEEF/script evidence the host must supply; Bend inscriptions decoding (BRC-160) is a separable lane not wired here."
+    ],
+    "host_responsibilities": [
+      "Merge known icon transactions into transfer/import BEEF; decode/cache icon bytes locally keyed by outpoint; identicon fallback only; HTTP strictly as recovery."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case (spec motivation): a receiver given only a CI icon pointer and no icon transaction in BEEF cannot display media peer-to-peer and must fall back to an indexer or identicon - no audited code does either, hence INDETERMINATE/UNIMPLEMENTED.",
+      "status": "hypothetical"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "Pointer shape validation exists on the operation record, but every behavioural duty (BEEF inclusion, local decode/cache, fallbacks) is wholly unimplemented with no shipped icon path to assess. INDETERMINATE preserves the gap without overstating a SHOULD breach.",
+    "confidence": "HIGH",
+    "risk": "Token icons unavailable offline or silently indexer-dependent, contradicting the P2P media design.",
+    "recommended_verification": [
+      "Fixture tip with icon outpoint: sender merges icon tx into BEEF, receiver decodes bytes locally and caches; icon-absent identicon case."
+    ],
+    "related_brcs": [
+      62,
+      95,
+      160,
+      161,
+      176
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R015",
+    "requirement": "Issuer attestation: the deploy SHOULD carry a Sigma signature over the value tip signed with the issuer identity key (prefer BRC-77 recoverable pubkey; BSM acceptable with matching compressed pubkey) when an issuer claim is made; writers MAY set 'issuer:<pubkeyHex>' filter tags; tags/CI are not proof - receivers SHOULD verify Sigma when present, unsigned deploys remain fully valid, Sigma-matched claims MUST be distinguished from remittance-only claims when an issuer is shown, and display SHOULD key by (issuer, tokenId) with sym as nickname only.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Issuer attestation",
+      "lines": [
+        138,
+        146
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21.bend",
+        "symbol": "def sigma_port_availability(",
+        "lines": [
+          645,
+          646
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Honest boundary: sigma_port_availability() == Unavailable{} (645-646) with header stating Sigma verification is the crypto backend's duty and never a caller boolean (592-593); closed law pins the port fixture (LAWS.bend 6488-6489). No Sigma/BSM verification, issuer-tag handling, or (issuer, tokenId) display keying exists in Bend or wallet trees.",
+        "limitations": "Protection today is by absence: nothing mints a 'verified issuer' claim from tags/CI (typed claim separation R016), but the normative-when-claimed SHOULD cannot be satisfied by any shipped path because the verifier port is unavailable."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Unsigned deploys are valid value tips; attestation is an optional claim layer, not admission criteria."
+    ],
+    "host_responsibilities": [
+      "Verify Sigma (BRC-77 preferred) before labelling any issuer claim matched; key balances/displays by (issuer, tokenId); never frame unsigned tips as defective."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a deploy carrying an 'issuer:<pubkeyHex>' tag with a forged/absent Sigma signature is indistinguishable from a genuine claim in every audited layer (no verifier exists) - a host UI badging it 'verified issuer' would breach the claim-distinction duty; no such UI exists, hence PARTIAL/hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The unavailable-port boundary is correctly fail-closed and nothing in-tree presents remittance-only issuer claims as matched. The SHOULD-level verification and display-keying duties are unimplemented, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Symbol/issuer spoofing: forged issuer tags marketed as authentic tokens if a future UI badges without Sigma checks.",
+    "recommended_verification": [
+      "Sigma/BSM verifier port behind the typed unavailable boundary; fixtures: matched claim badged, remittance-only claim labelled unproven, unsigned deploy admitted."
+    ],
+    "related_brcs": [
+      43,
+      77,
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R016",
+    "requirement": "Claims vs admission: CI token fields and tags are remittance/filter claims; admission for a held tip is local (valid script/history the wallet verifies for that tip); a wallet MUST NOT treat amt/token id as proven solely because they appear in CI/tags from an untrusted sender; issuers are trusted for mint policy; an issuer pubkey in tags is a claim until Sigma (or equivalent on-chain attestation) verifies.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Issuer attestation (Claims vs admission)",
+      "lines": [
+        148,
+        154
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/protocols/bsv21_validate.bend",
+        "symbol": "def validate_basket_metadata(",
+        "lines": [
+          2329,
+          2340
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Claim/proof separation is structural: basket verification consumes an already-ProvenSubject (script/packet-decoded token id, kind, amount) and returns those proven values - CI length and tags can only fail the gate, never supply id/amt (2329-2340). evaluate_indexer_claim always fails closed for every claim (quantified law LAWS.bend 12492-12494).",
+        "limitations": "Separation holds inside Bend helpers with no caller in shipped wallets; reachable wallet import stores sender CI/tags verbatim with no admission check (R003/R020), so a host UI could still present claims as balances - protection is non-existence of presentation, not a qualified receiver."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Local admission means script parse and/or packet proof for the specific held tip, per R001 trust model."
+    ],
+    "host_responsibilities": [
+      "Prefer script parse/local history over sender CI/tags when trust matters; label unproven tips unproven; never derive proven amt/token id from remittance alone."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: UI summing CI amt for a sender-imported tip whose CI id/amt disagree with its script (no cross-check exists, R012) presents forged value as proven - the spec's remittance-spoofing case; Bend helpers block it, shipped wallet presentation does not exist to refute it.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Bend enforces claim-never-proof structurally and quantifiably, satisfying the MUST NOT inside the library. No shipped receiver qualifies the wallet-side presentation duty, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Highest-value fraud vector in the profile: forged CI/tags inflated into displayed balances.",
+    "recommended_verification": [
+      "Receiver qualification: CI/script-mismatched tip shown unproven and excluded from balances; packet-proven tip admitted; indexer-claim fixture retained."
+    ],
+    "related_brcs": [
+      37,
+      161,
+      176
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R017",
+    "requirement": "Non-plain locks are out of scope for this profile's send path: cosigner-gated instruments (e.g. MNEE) are not standardized here, wallets encountering a non-plain lock on a 'bsv21' tip MUST fail closed with a named refusal (e.g. cosigner_required / unknown_lock) and MUST NOT fall through to bare P2PKH createAction, and remittance MUST NOT invent a generic cosigner send path.",
+    "normative_strength": "MUST",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Non-plain locks",
+      "lines": [
+        156,
+        162
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "_spendCandidates(",
+        "lines": [
+          754,
+          769
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Accidental fail-closed only: candidates require a registered derivation or the wallet funding script (762-765); for an explicitly requested outpoint with neither, runtime throws 'missing-derivation' (766) - close to refusing, but unnamed (no cosigner_required/unknown_lock), and for auto-selection non-plain tips are silently excluded (767) rather than refused by name. No lock classification (plain vs cosigner/external) exists in Bend bsv21 modules or wallet trees; no MNEE/cosigner code found in either repo.",
+        "limitations": "A non-plain tip whose script coincidentally matches a registered derivation/funding pattern, or a host-directed Bend bridge draft, has no named refusal; the HandCash Cloud MNEE separation (lines 245) is external and unaudited."
+      }
+    ],
+    "surfaces": {
+      "bend": "MISSING",
+      "library": "MISSING",
+      "cli": "MISSING",
+      "c": "MISSING",
+      "js": "MISSING",
+      "native_wallet": "MISSING",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Plain owner-controlled tips (inscription + P2PKH-style lock) are the only in-scope send path; lock kind must be decidable from the locking script/derivation registry."
+    ],
+    "host_responsibilities": [
+      "Classify tip locks before any send; refuse non-plain locks with a named error; never fall through to bare P2PKH createAction; keep cosigner instruments on their separate paths."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a cosigner-gated tip filed in 'bsv21' spent via a host-directed plain createAction draft (Bend generic create accepts any locking script shape) fails only on-chain, with no named wallet refusal - inspected absence of lock classification, hence PARTIAL/hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Shipped runtime selection excludes non-derivable tips and throws for explicitly requested ones, so the fall-through the MUST forbids does not occur on the main path. Named-refusal and lock-classification duties are unimplemented, hence PARTIAL.",
+    "confidence": "MEDIUM",
+    "risk": "Cosigner-gated value bricked or mis-signed via plain paths if a future bsv21 sender lacks lock classification.",
+    "recommended_verification": [
+      "Lock classifier + named refusals (cosigner_required/unknown_lock) with fixtures per lock shape; assert no createAction fall-through."
+    ],
+    "related_brcs": [
+      100,
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R018",
+    "requirement": "Hold and list: applications list held tips with BRC-100 listOutputs {basket:'bsv21', includeTags:true, includeCustomInstructions:true}; UI SHOULD aggregate by token id summing amounts from CI (id/amt) with tag/script fallbacks per reader priority, filter one token via tag 'bsv21:<tokenId>'; wallets MAY require basket permission (BRC-46/100) before returning outputs.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Hold and list",
+      "lines": [
+        164,
+        176
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "async function listOutputs(",
+        "lines": [
+          123,
+          168
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "The literal example works on shipped public paths because 'bsv21' passes every length gate (R002): extension validates basket/tags/flags (135-142), calls runtime listOutputs, and returns tags + CI when requested (162-167); runtime authorizes before listing (wallet_runtime 2226-2228) and Bend queries100 filters by basket+tags (788-809 area). Permission-before-return is generic approval behaviour.",
+        "limitations": "No token-id aggregation exists: nothing parses CI id/amt, sums per token, applies reader priority (R008), or filters by 'bsv21:<tokenId>' semantics beyond generic exact tag match (byte-exact, R007). Held bsv21 tips can today only enter via generic import (R020) - the profile flow is substrate-complete but profile-blind."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "'Balance <basket>' listings (BRC-112) are out of this example's scope."
+    ],
+    "host_responsibilities": [
+      "Aggregate by (issuer,) token id from CI with documented fallbacks; keep basket permission gating; never sum satoshis as token amounts."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: an app summing listOutputs satoshis (1 per tip) or tag amt: mirrors instead of CI amt reports meaningless balances - no aggregator exists in-tree to exhibit or prevent it; substrate listing itself succeeds.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Unlike BRC-147, the canonical list example succeeds on Bend, extension, runtime and native edges, with tags/CI returned and permission plumbing present. The profile aggregation/priority layer is absent, hence PARTIAL for this DEFINITION.",
+    "confidence": "HIGH",
+    "risk": "Apps mis-aggregate token balances from satoshi sums or legacy tags.",
+    "recommended_verification": [
+      "Aggregation fixtures: multiple tips one token summed from CI amt; tag-filter listing; CI-absent script fallback."
+    ],
+    "related_brcs": [
+      46,
+      100,
+      112
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R019",
+    "requirement": "Transfer (send): a conforming transfer SHOULD use BRC-100 createAction spending 1-sat value tips of the token being sent, outputs satoshis:1 in basket 'bsv21' with at least the 'bsv21:<tokenId>' tag and CI load-bearing fields plus derivation when wallet-locked; output amounts MUST NOT exceed input amounts for that token id (excess burns; change SHOULD return as a bsv21 output with updated CI amt/derivation); senders SHOULD supply BRC-176 validity BEEF for spent tips and merge any known icon transaction into it; labels MAY include 'bsv21'; senders MUST NOT invent a different token id for the same tip.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Transfer (send)",
+      "lines": [
+        178,
+        189
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "if (basket !== undefined) checkApplicationBasket",
+        "lines": [
+          285,
+          305
+        ],
+        "revision": "081744267de4da2be7594e075868b4f45379f5c9",
+        "execution_status": "source_inspection_only",
+        "scope": "brc100.mjs createAction now supports application basket/tags/customInstructions validated via checkApplicationBasket (5..300 ASCII, so short 4-char 1sat still rejected by BRC-100 basket rule; no BSV-21 builder yet).",
+        "limitations": "Transfer is SHOULD-strength and a direct Bend-bridge host could hand-build conforming drafts, so the block is PARTIAL not a MUST breach; icon-BEEF merging (R014) and self-keep CI updates have no implementation to assess."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "MISSING",
+      "js_wallet": "MISSING"
+    },
+    "assumptions": [
+      "Conservation is ultimately enforced by BRC-161 token rules on-chain/packet-side; the wallet builder duty is to not construct over-transfer drafts (whose excess burns)."
+    ],
+    "host_responsibilities": [
+      "Build sends only from matching-token 1-sat tips; stamp basket/tag/CI/derivation and updated change CI; attach validity + icon BEEF when available; never re-id a tip."
+    ],
+    "counterexample": {
+      "description": "Static contradiction (inspected shipped JS wallet): a conforming bsv21 createAction carrying basket:'bsv21', tags:['bsv21:<id>'] and CI is rejected before building (brc100.mjs 264-265), and runtime tracks no recipient basket (965-975) - profile transfers are inexpressible in the shipped JS wallet while the generic Bend layer permits them, hence PARTIAL with static counterexample.",
+      "status": "static_contradiction"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Generic Bend create validation and packet conservation are real, and labels MAY is trivially compatible. The profile send builder does not exist and shipped wallet create paths reject the required output shape, hence PARTIAL at SHOULD strength.",
+    "confidence": "HIGH",
+    "risk": "Token sends impossible from shipped wallets; hand-built drafts risk over-transfer burns or lost change remittance.",
+    "recommended_verification": [
+      "Profile createAction builder (inputs/outputs/conservation/change/icon-BEEF) with fixtures incl. over-transfer refusal and success on extension + native surfaces."
+    ],
+    "related_brcs": [
+      37,
+      100,
+      161,
+      176
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R020",
+    "requirement": "Import/receive: to place an existing value tip into 'bsv21', use BRC-100 internalizeAction basket insertion (AtomicBEEF/BEEF tx, labels MAY include 'bsv21', insertionRemittance {basket:'bsv21', tags incl. 'bsv21:<tokenId>', customInstructions JSON string}); import CI MUST stay within the 1000-byte cap, prefer CI for token fields, parse the tip script when verifying admission, and include derivation fields only if this wallet will unlock the tip with a known triple.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Import / receive (internalizeAction)",
+      "lines": [
+        191,
+        212
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/extension/brc100.mjs",
+        "symbol": "function importRequest(",
+        "lines": [
+          318,
+          329
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "Substrate works end-to-end for the canonical basket: extension accepts protocol 'basket insertion', enforces CI string <=1000 UTF-8 bytes (322) and tag shape (321), validates basket via checkApplicationBasket which 'bsv21' passes (325, 107), and stores tags/CI verbatim (329); Bend interface100 basket_insertion_ok mirrors CI<=1000 UTF-8 (2541) and actions100 verifies the AtomicBEEF subject before tracking (internalize_one_sat 1146-1155); native import bounds basket/CI<=1000/tags<=300 (wallet_actions.c 187-193).",
+        "limitations": "No profile admission: no satoshi==1, value-kind, token-id/CI consistency, JSON-object, or script-parse admission check on any import path (R003/R011/R012) - derivation-triple handling is likewise absent (CI opaque)."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "AtomicBEEF verification of the tip transaction is the generic BRC-100/95 lane; token admission on top is this profile's addition."
+    ],
+    "host_responsibilities": [
+      "Gate imports on eligibility + script/CI consistency before filing in 'bsv21'; keep CI <=1000 bytes; stamp the primary filter tag; add derivation only for wallet-unlockable tips."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: importing a 2-sat auth tip labelled bsv21 with well-formed JSON CI succeeds on every reachable import path (no eligibility/admission gate, R003) and lists as a token holding - inspected permissiveness, host-directed, hence PARTIAL.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "The import flow's mechanics (basket insertion, caps, verbatim storage, AtomicBEEF verification) are implemented on Bend, extension, runtime and native paths and 'bsv21' passes all gates. Profile admission/remittance discipline is absent, hence PARTIAL at SHOULD strength.",
+    "confidence": "HIGH",
+    "risk": "Ineligible or misdescribed tips filed as token holdings (basket pollution/spoofing).",
+    "recommended_verification": [
+      "Profile import gate (eligibility + script/CI cross-check) with fixtures: valid transfer tip admitted, auth/2-sat/mismatched-CI rejected, 1001-byte CI rejected."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      95,
+      100,
+      161
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R021",
+    "requirement": "Payment separation (wallet policy guidance): spending or revealing 'bsv21' outputs is not a BRC-29/default-basket payment; conforming wallets SHOULD require distinct user authorization (or a dedicated token/basket grant) before createAction/relinquishOutput spending bsv21 outputs, SHOULD NOT treat a general pay/auto-pay grant as token-spend authorization, SHOULD NOT fund ordinary payment outputs from bsv21 UTXOs, and SHOULD NOT mix bsv21 value into basket '1sat' or BSV balance views.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Payment separation",
+      "lines": [
+        214,
+        221
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
+        "symbol": "_spendCandidates(",
+        "lines": [
+          754,
+          769
+        ],
+        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "execution_status": "source_inspection_only",
+        "scope": "No basket-typed authorization exists: ordinary spends call _spendCandidates with sourceBasket only when the caller passes basket (915-919); with basket=null every unspent derivation/funding output is a candidate regardless of its basket (760-765), and approval is a generic per-action createPayment grant (893-898) with no bsv21 distinction. Relinquish requires basket+approval generically (2274-2293).",
+        "limitations": "No bsv21 tips can be created by shipped code (R019), so the exposure is conditional on generic-imported tips; '1sat' mixing is likewise only possible via direct host filing - hence hypothetical, at SHOULD strength."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Distinct authorization means the approval surface must identify basket/token spends distinctly from ordinary payments."
+    ],
+    "host_responsibilities": [
+      "Exclude 'bsv21' outputs from ordinary payment funding and general pay grants; require token-specific authorization for bsv21 spends/relinquish; keep bsv21 out of 1sat/default balance views."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a generically imported bsv21 tip locked to a registered derivation is auto-selected as ordinary payment funding under a general pay approval (sourceBasket unset, 915-919) - inspected candidate logic, conditional on a tip existing, hence PARTIAL/hypothetical.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Generic per-action approval and basket-scoped candidate filtering exist as hooks, and no shipped writer creates bsv21 value to mis-spend. Basket-typed exclusion/authorization is unimplemented, hence PARTIAL at SHOULD strength.",
+    "confidence": "MEDIUM",
+    "risk": "High-severity wallet-policy failure if shipped naively: token tips silently spent as dust funding for ordinary payments.",
+    "recommended_verification": [
+      "Funding-policy test: ordinary createPayment never selects bsv21-basket outputs; bsv21 spend requires distinct grant; balances exclude bsv21 from BSV views."
+    ],
+    "related_brcs": [
+      29,
+      46,
+      100,
+      147
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R022",
+    "requirement": "Compatibility: wallets not implementing this profile MUST still store and forward unknown baskets' customInstructions and tags unchanged (BRC-37); basket '1sat' remains collectables only and BSV-21 value MUST NOT be filed there; deprecated tick-based BSV-20 inventory and fine-grained BRC-99 'p bsv21' permission schemes are out of scope.",
+    "normative_strength": "MUST_NOT",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Specification / Compatibility",
+      "lines": [
+        223,
+        228
+      ]
+    },
+    "nature": [
+      "FORMALIZABLE",
+      "HOST_DEPENDENT"
+    ],
+    "implementation_status": "PARTIAL",
+    "evidence": [
+      {
+        "classification": "IMPLEMENTATION_INSPECTED",
+        "path": "pkgs/wallet/actions100.bend",
+        "symbol": "def internalize_brc46_checked(",
+        "lines": [
+          1139,
+          1144
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Forward-unchanged duty is met by opaque storage for ANY basket incl. unknown 'bsv21': insertion tracks basket/tags/CI verbatim (1139-1144), extension/native import copy fields without profile interpretation (brc100.mjs 329; wallet_actions.c 187-193), queries return them. No code files BSV-21 value into '1sat' (no bsv21 code in wallets); Bend public basket_in rejects '1sat' (<5) while internal paths could store it, but no 1Sat writer targets value tips.",
+        "limitations": "Forwarding beyond storage/list via shipped create is blocked for tracked outputs (R019) - preservation by non-acceptance on that leg; nothing actively prevents a directed host filing a token tip into '1sat' at the internal storage layer."
+      }
+    ],
+    "surfaces": {
+      "bend": "PARTIAL",
+      "library": "PARTIAL",
+      "cli": "MISSING",
+      "c": "PARTIAL",
+      "js": "PARTIAL",
+      "native_wallet": "PARTIAL",
+      "js_wallet": "PARTIAL"
+    },
+    "assumptions": [
+      "Out-of-scope items (BSV-20 tick inventory, BRC-99 p-schemes for bsv21) impose no duties here."
+    ],
+    "host_responsibilities": [
+      "Store/forward unknown basket CI/tags byte-identically; never file BSV-21 value under '1sat'; keep collectables and fungible baskets disjoint."
+    ],
+    "counterexample": {
+      "description": "Hypothetical distinguishing case: a transfer rebuild in a future profile writer dropping unknown CI/tags, or filing a value tip into '1sat', would breach this MUST NOT; current generic layers preserve/store without such filtering but also without any bsv21/1sat separation enforcement.",
+      "status": "hypothetical"
+    },
+    "verdict": "PARTIALLY_SATISFIED",
+    "rationale": "Opaque forward-unchanged storage - the substantive MUST - holds on all reachable paths for unknown baskets. End-to-end transport via shipped create and active 1sat/bsv21 separation are absent, hence PARTIAL.",
+    "confidence": "HIGH",
+    "risk": "Silent remittance loss at rebuild boundaries or collectable/fungible basket mixing in future writers.",
+    "recommended_verification": [
+      "Unknown-basket round-trip fixtures (store->list->rebuild byte-identical) and separation test: bsv21 tip refused/misfiled into '1sat'."
+    ],
+    "related_brcs": [
+      37,
+      46,
+      99,
+      147
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R023",
+    "requirement": "Security considerations: display MUST NOT depend on HTTP content indexers for icon when BEEF was supplied; receivers SHOULD verify tip script/history (CI/tags are forgeable); no global supply-cap proof is required (trusted-issuer/over-mint risk accepted); balances MUST key by token id not sym; basket pollution requires re-checking satoshis/inscription rules; local sends SHOULD conserve sender inputs (over-transfer burns); non-plain locks MUST be refused rather than unlocked via plain P2PKH; oversized CI is rejected and case-sensitive data in tags alone is lost to lowercasing.",
+    "normative_strength": "SHOULD",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Security considerations",
+      "lines": [
+        230,
+        239
+      ]
+    },
+    "nature": [
+      "HOST_DEPENDENT",
+      "FORMALIZABLE"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "pkgs/protocols/bsv21_validate.bend",
+        "symbol": "def validate_basket_metadata(",
+        "lines": [
+          2329,
+          2340
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "Bundled residual duties mostly re-state R002-R021: Bend-side halves exist (kind/sat/bounds gate downstream of proof, indexer claims never proof, conservation packet fixture) but every receiver-side duty (no HTTP-icon dependence, script re-verification, token-id keying, pollution re-check, lock refusal) awaits a wallet receiver/builder that does not exist in audited trees.",
+        "limitations": "Assessed as one bundled requirement to avoid double-counting; individual halves are credited/failed under their primary requirements."
+      }
+    ],
+    "surfaces": {
+      "bend": "UNVERIFIED",
+      "library": "UNVERIFIED",
+      "cli": "MISSING",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "UNVERIFIED",
+      "js_wallet": "UNVERIFIED"
+    },
+    "assumptions": [
+      "This section is a risk summary of duties normatively stated earlier; no new mechanism is defined here."
+    ],
+    "host_responsibilities": [
+      "Apply the R002-R021 receiver duties: verify tips, key by token id, re-check pollution, conserve on send, refuse non-plain locks, prefer local BEEF media."
+    ],
+    "counterexample": {
+      "description": "Unknown as a bundle: spoofed remittance, hop-by-indexer icon display, or sym-keyed balances are all plausible in absent receiver code but none is exhibited by shipped code - sub-cases are tracked hypothetically under R014-R017/R021.",
+      "status": "unknown"
+    },
+    "verdict": "INDETERMINATE",
+    "rationale": "As a bundled residual-risk statement over a non-existent receiver, INDETERMINATE is correct; splitting it would double-count R002-R021. Bend substrate halves are credited there and the wallet-side risks remain open.",
+    "confidence": "MEDIUM",
+    "risk": "Aggregate of R014-R021 risks if a bsv21 wallet ships without the receiver duties.",
+    "recommended_verification": [
+      "Track via R014-R021 verification items; add a wallet security checklist/gate before any bsv21 writer ships."
+    ],
+    "related_brcs": [
+      161,
+      162,
+      176
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  },
+  {
+    "brc": 163,
+    "requirement_id": "BRC-0163-R024",
+    "requirement": "Implementation note: HandCash Desktop (basket 'bsv21' list/import under Collect, plain tips, non-plain locks refuse, icons from local BEEF/mint cache) is the named in-progress reference, and HandCash Cloud's MNEE remains a separate Pay/cosigner path - external deployments stated by the profile, not duties on BendBSV code.",
+    "normative_strength": "DEFINITION",
+    "source": {
+      "path": "ReferenceRepos/BRCs/tokens/0163.md",
+      "sha256": "a7c98a08828ef8a9369a044c4269abf09b2d736feff0206f4ed2cae0ec22b4cc",
+      "section": "Implementations",
+      "lines": [
+        241,
+        245
+      ]
+    },
+    "nature": [
+      "INTEROPERABILITY_CHOICE"
+    ],
+    "implementation_status": "UNKNOWN",
+    "evidence": [
+      {
+        "classification": "INSUFFICIENT_EVIDENCE",
+        "path": "ReferenceRepos/BRCs/tokens/0163.md",
+        "symbol": "HandCash Desktop",
+        "lines": [
+          241,
+          245
+        ],
+        "revision": "c468b20d129bd033cfc3e950dc738302c5d3b381",
+        "execution_status": "source_inspection_only",
+        "scope": "External reference deployments (HandCash Desktop/Cloud) are named with source paths in the pinned text; no such code exists in either audited repo (no bsv21/MNEE hits) and none was audited.",
+        "limitations": "Existence/behaviour of the reference implementations is taken as the document's statement only."
+      }
+    ],
+    "surfaces": {
+      "bend": "UNVERIFIED",
+      "library": "UNVERIFIED",
+      "cli": "MISSING",
+      "c": "UNVERIFIED",
+      "js": "UNVERIFIED",
+      "native_wallet": "UNVERIFIED",
+      "js_wallet": "UNVERIFIED"
+    },
+    "assumptions": [
+      "Reference-implementation notes are informative; conformance is judged against the normative profile sections, not the external deployment."
+    ],
+    "host_responsibilities": [
+      "None for BendBSV; wallet adopters may treat the named deployment as interop evidence only."
+    ],
+    "counterexample": {
+      "description": "Not applicable: no in-tree behaviour is asserted by this note.",
+      "status": "not_applicable"
+    },
+    "verdict": "JUSTIFIED_DEFERRAL",
+    "rationale": "The implementations section names external, in-progress deployments outside both audited repos. Deferral is justified: it carries no normative duty Bend code could satisfy or violate, and the auditable profile duties are assessed in R001-R023.",
+    "confidence": "HIGH",
+    "risk": "None direct; over-trusting the external reference as conformance evidence would be the misuse to avoid.",
+    "recommended_verification": [
+      "None in-tree; optionally differential-test remittance payloads against the reference deployment's published shapes."
+    ],
+    "related_brcs": [
+      161,
+      162
+    ],
+    "beads": [
+      "bsv-j64p",
+      "bsv-j64p.148"
+    ]
+  }
 ]

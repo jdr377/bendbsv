@@ -95,7 +95,11 @@ enum {
     OP_BRC104 = 74,
     /* BRC-116 / BRC-73 wallet permissions, PACT, DSAP & manifest routing (bsv-av1e.65):
        sub-op 0 = evaluate over 64-bit UNIX epoch time. */
-    OP_BRC116 = 75
+    OP_BRC116 = 75,
+    /* BRC-69 / BRC-72 / BRC-94 / BRC-97 key linkage provers & verifiers (bsv-av1e.66):
+       sub-ops 0..4 (revealSpecific, decryptSpecific, revealCounterparty,
+       decryptCounterparty, deriveChildPublicFromOffset). */
+    OP_BRC69_LINKAGE = 76
 };
 
 enum {
@@ -168,7 +172,8 @@ static inline int valid_wallet_op(uint8_t op) {
         || op == OP_BRC2
         || op == OP_BRC103
         || op == OP_BRC104
-        || op == OP_BRC116;
+        || op == OP_BRC116
+        || op == OP_BRC69_LINKAGE;
 }
 
 static inline int domain_status(uint8_t op, uint8_t code) {
@@ -236,7 +241,7 @@ static inline int domain_status(uint8_t op, uint8_t code) {
             || code == BENDBSV_INVALID_FORMAT;
     if (op == OP_BRC43)
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
-    if (op == OP_BRC3 || op == OP_BRC2)
+    if (op == OP_BRC3 || op == OP_BRC2 || op == OP_BRC69_LINKAGE)
         return code == BENDBSV_CRYPTO_INVALID || code == BENDBSV_AUTH_FAILED
             || code == BENDBSV_INVALID_FORMAT || code == BENDBSV_PERMISSION_DENIED;
     if (op == OP_BRC103 || op == OP_BRC104)

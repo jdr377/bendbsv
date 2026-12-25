@@ -791,3 +791,120 @@ export declare const brc116: {
     spentLedger: Array<{ originator: string; satoshis: bigint }>;
   };
 };
+
+/** BRC-69 / BRC-72 / BRC-94 / BRC-97 pure-Bend key linkage provers & verifiers (OP 76). */
+export declare const linkage: {
+  revealSpecific(options: {
+    proverPriv: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    securityLevel: 0 | 1 | 2;
+    protocolName: string;
+    keyId: string;
+    ivLinkage: Uint8Array | string;
+    ivProof: Uint8Array | string;
+  }): WalletResult<{
+    prover: string;
+    verifier: string;
+    counterparty: string;
+    protocolID: [0 | 1 | 2, string];
+    keyID: string;
+    encryptedLinkage: Uint8Array;
+    encryptedLinkageProof: Uint8Array;
+    proofType: number;
+  }>;
+  decryptSpecific(options: {
+    verifierPriv: Uint8Array | string;
+    prover: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    securityLevel: 0 | 1 | 2;
+    protocolName: string;
+    keyId: string;
+    encryptedLinkage: Uint8Array | number[];
+    encryptedLinkageProof: Uint8Array | number[];
+  }): WalletResult<{
+    prover: string;
+    counterparty: string;
+    offset: Uint8Array;
+    proofType: number;
+    invoice: string;
+  }>;
+  revealCounterparty(options: {
+    proverPriv: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    revelationTime: string;
+    nonceR: Uint8Array | string;
+    ivLinkage: Uint8Array | string;
+    ivProof: Uint8Array | string;
+  }): WalletResult<{
+    prover: string;
+    verifier: string;
+    counterparty: string;
+    revelationTime: string;
+    encryptedLinkage: Uint8Array;
+    encryptedLinkageProof: Uint8Array;
+  }>;
+  decryptCounterparty(options: {
+    verifierPriv: Uint8Array | string;
+    prover: Uint8Array | string;
+    counterparty: Uint8Array | string;
+    verifier: Uint8Array | string;
+    revelationTime: string;
+    encryptedLinkage: Uint8Array | number[];
+    encryptedLinkageProof: Uint8Array | number[];
+  }): WalletResult<{
+    prover: string;
+    counterparty: string;
+    sharedSecret: string;
+    challenge: string;
+  }>;
+  deriveChildPublicFromOffset(options: {
+    offset: Uint8Array | string;
+    targetPub: Uint8Array | string;
+  }): WalletResult<{
+    publicKey: string;
+    publicKeyBytes: Uint8Array;
+  }>;
+};
+
+/** Full 28-method BRC-100 Wallet Wire binary transceiver backed by Bend OP 54. */
+export declare const brc100Wire: {
+  METHODS: readonly (string | null)[];
+  encodeRequest(methodOrCode: string | number, args?: Record<string, unknown>, originator?: string): WalletResult<{
+    callCode: number;
+    originator: string;
+    frame: Uint8Array;
+  }>;
+  decodeRequest(frame: Uint8Array): WalletResult<{
+    callCode: number;
+    method: string;
+    originator: string;
+    args: Record<string, unknown>;
+    extSpendable: boolean;
+    isBalance: boolean;
+  }>;
+  encodeResponse(methodOrCode: string | number, result?: Record<string, unknown>, opts?: {
+    extSpendable?: boolean;
+    isBalance?: boolean;
+    error?: { code?: number; message?: string; description?: string; stack?: string };
+  }): WalletResult<{
+    errorCode: number;
+    frame: Uint8Array;
+  }>;
+  decodeResponse(methodOrCode: string | number, frame: Uint8Array, opts?: {
+    extSpendable?: boolean;
+    isBalance?: boolean;
+  }): WalletResult<{
+    errorCode: number;
+    result?: Record<string, unknown>;
+    error?: { isError: true; status: 'error'; code: number; message: string; description: string; stack?: string };
+  }>;
+  encodeErrorResponse(callCode: number, code: number, message: string, stack?: string): WalletResult<{
+    errorCode: number;
+    frame: Uint8Array;
+  }>;
+  dispatchWireFrame(frame: Uint8Array, walletImpl: Record<string, (...args: unknown[]) => unknown>): Promise<Uint8Array>;
+  createWireClient(transmit: (frame: Uint8Array) => Promise<Uint8Array> | Uint8Array, defaultOriginator?: string): Record<string, (args?: Record<string, unknown>, originator?: string) => Promise<Record<string, unknown>>>;
+};

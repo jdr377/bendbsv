@@ -960,6 +960,214 @@ def decrypt_and_check_specific_revelation(+verifier_priv: +List<U32>, +rec: Spec
   check_spec_rev.verifier_priv(pub_of_priv(verifier_priv), verifier_priv, rec)
 
 # ------------------------------------------------------------------------------
+# End-to-End BRC-69 + BRC-72 + BRC-97 Specific Revelation Prover (Method 2)
+# Enforces BRC-69 no-self-linkage and BRC-44 payment/admin namespace refusal.
+# ------------------------------------------------------------------------------
+
+def rev_spec.proof(rproof: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_comp: +List<U32>, +ver_comp: +List<U32>, +cp_comp: +List<U32>,
+    +level: Brc43.SecurityLevel, +norm: String, +key_id: String,
+    +enc_linkage: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match rproof:
+    case Fail{e}:
+      Fail{e}
+    case Done{+enc_proof}:
+      Done{SpecificRevelation{prover_comp, ver_comp, cp_comp, level, norm, key_id, enc_linkage, enc_proof}}
+
+def rev_spec.enc_link(rlink: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_priv: +List<U32>, +prover_comp: +List<U32>, +ver_comp: +List<U32>, +cp_comp: +List<U32>,
+    +level: Brc43.SecurityLevel, +norm: String, +key_id: String,
+    +outer_inv: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match rlink:
+    case Fail{e}:
+      Fail{e}
+    case Done{+enc_linkage}:
+      rev_spec.proof(
+        brc2_encrypt(prover_priv, ver_comp, outer_inv, iv_proof, serialize_proof_envelope(0, Nil{})),
+        prover_comp, ver_comp, cp_comp, level, norm, key_id, enc_linkage)
+
+def rev_spec.outer(router: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_priv: +List<U32>, +prover_comp: +List<U32>, +ver_comp: +List<U32>, +cp_comp: +List<U32>,
+    +level: Brc43.SecurityLevel, +norm: String, +key_id: String,
+    +offset: +List<U32>, +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match router:
+    case Fail{e}:
+      Fail{e}
+    case Done{+outer_inv}:
+      rev_spec.enc_link(
+        brc2_encrypt(prover_priv, ver_comp, outer_inv, iv_linkage, offset),
+        prover_priv, prover_comp, ver_comp, cp_comp, level, norm, key_id, outer_inv, iv_proof)
+
+def rev_spec.shared(rs: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_priv: +List<U32>, +prover_comp: +List<U32>, +ver_comp: +List<U32>, +cp_comp: +List<U32>,
+    +level: Brc43.SecurityLevel, +norm: String, +key_id: String,
+    +inner_bytes: +List<U32>, +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match rs:
+    case Fail{e}:
+      Fail{e}
+    case Done{+shared_comp}:
+      +offset = Hmac.hmac_sha256(shared_comp, inner_bytes)
+      +proto_str = String.concat(["specific linkage revelation ", level_str(level), " ", norm])
+      rev_spec.outer(
+        invoice_from_brc43(make_invoice43_local(Brc43.Level2{}, proto_str, key_id)),
+        prover_priv, prover_comp, ver_comp, cp_comp, level, norm, key_id, offset, iv_linkage, iv_proof)
+
+def rev_spec.brc44(is_pay: Bool,
+    +prover_priv: +List<U32>, +a_sc: Scalar.Scalar256, +prover_comp: +List<U32>,
+    +ver_comp: +List<U32>, +cp_comp: +List<U32>, +b_pk: Sec.SecPubKey,
+    +level: Brc43.SecurityLevel, +norm: String, +key_id: String,
+    +inner_bytes: +List<U32>, +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match is_pay:
+    case True{}:
+      Fail{BadContext{}}
+    case False{}:
+      +sp = point_to_compressed(SecpLimb.affine_normalize(SecpLimb.ScalarMulBits(scalar_to_fe256(a_sc), to_jac(b_pk))))
+      rev_spec.shared(sp, prover_priv, prover_comp, ver_comp, cp_comp, level, norm, key_id, inner_bytes, iv_linkage, iv_proof)
+
+def rev_spec.inner(rinner: Result<&2, &2, KeyLinkError, Brc43.Invoice43>,
+    +prover_priv: +List<U32>, +a_sc: Scalar.Scalar256, +prover_comp: +List<U32>,
+    +ver_comp: +List<U32>, +cp_comp: +List<U32>, +b_pk: Sec.SecPubKey,
+    +level: Brc43.SecurityLevel, +key_id: String,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match rinner:
+    case Fail{e}:
+      Fail{e}
+    case Done{Brc43.Invoice43{lv, Brc43.ProtocolName{+norm, +pn_bs}, kid}}:
+      +inner_bytes = Brc43.invoice43_bytes(Brc43.Invoice43{lv, Brc43.ProtocolName{norm, pn_bs}, kid})
+      rev_spec.brc44(Brc43.is_brc29_payment_protocol_name(Brc43.ProtocolName{norm, pn_bs}), prover_priv, a_sc, prover_comp, ver_comp, cp_comp, b_pk, level, norm, key_id, inner_bytes, iv_linkage, iv_proof)
+
+def rev_spec.ver(rv: Result<&2, &2, Sec.SecError, Sec.SecPubKey>,
+    +prover_priv: +List<U32>, +a_sc: Scalar.Scalar256, +prover_comp: +List<U32>,
+    +cp_comp: +List<U32>, +b_pk: Sec.SecPubKey,
+    +level: Brc43.SecurityLevel, +protocol: String, +key_id: String,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match rv:
+    case Fail{_}:
+      Fail{BadVerifierKey{}}
+    case Done{+v_pk}:
+      rev_spec.inner(make_invoice43_local(level, protocol, key_id), prover_priv, a_sc, prover_comp, encode_pk(v_pk), cp_comp, b_pk, level, key_id, iv_linkage, iv_proof)
+
+def rev_spec.self(is_self: Bool,
+    +prover_priv: +List<U32>, +a_sc: Scalar.Scalar256, +prover_comp: +List<U32>,
+    +cp_comp: +List<U32>, +b_pk: Sec.SecPubKey, +verifier_sec: +List<U32>,
+    +level: Brc43.SecurityLevel, +protocol: String, +key_id: String,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match is_self:
+    case True{}:
+      Fail{SelfLinkage{}}
+    case False{}:
+      rev_spec.ver(Sec.decode_sec_pubkey(verifier_sec), prover_priv, a_sc, prover_comp, cp_comp, b_pk, level, protocol, key_id, iv_linkage, iv_proof)
+
+def rev_spec.cp(rc: Result<&2, &2, Sec.SecError, Sec.SecPubKey>,
+    +prover_priv: +List<U32>, +a_sc: Scalar.Scalar256, +prover_comp: +List<U32>,
+    +verifier_sec: +List<U32>, +level: Brc43.SecurityLevel, +protocol: String, +key_id: String,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match rc:
+    case Fail{_}:
+      Fail{BadCounterpartyKey{}}
+    case Done{+b_pk}:
+      +cp_comp = encode_pk(b_pk)
+      rev_spec.self(bytes_eq(prover_comp, cp_comp), prover_priv, a_sc, prover_comp, cp_comp, b_pk, verifier_sec, level, protocol, key_id, iv_linkage, iv_proof)
+
+def rev_spec.prover_pub(rp: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_priv: +List<U32>, +a_sc: Scalar.Scalar256,
+    +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>,
+    +level: Brc43.SecurityLevel, +protocol: String, +key_id: String,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match rp:
+    case Fail{e}:
+      Fail{e}
+    case Done{+prover_comp}:
+      rev_spec.cp(Sec.decode_sec_pubkey(counterparty_sec), prover_priv, a_sc, prover_comp, verifier_sec, level, protocol, key_id, iv_linkage, iv_proof)
+
+def rev_spec.priv(ma: Maybe<Scalar.Scalar256>,
+    +prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>,
+    +level: Brc43.SecurityLevel, +protocol: String, +key_id: String,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  match ma:
+    case None{}:
+      Fail{BadPrivateKey{}}
+    case Some{+a_sc}:
+      +ap = point_to_compressed(SecpLimb.affine_normalize(SecpLimb.ScalarMulBits(scalar_to_fe256(a_sc), SecpLimb.generator())))
+      rev_spec.prover_pub(ap, prover_priv, a_sc, counterparty_sec, verifier_sec, level, protocol, key_id, iv_linkage, iv_proof)
+
+def reveal_specific_key_linkage(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>,
+    +level: Brc43.SecurityLevel, +protocol: String, +key_id: String,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, SpecificRevelation>:
+  rev_spec.priv(Scalar.secret_from_bytes(prover_priv), prover_priv, counterparty_sec, verifier_sec, level, protocol, key_id, iv_linkage, iv_proof)
+
+# ------------------------------------------------------------------------------
+# End-to-End BRC-69 + BRC-72 + BRC-94 Counterparty Revelation Prover (Method 1)
+# Caller enforces BRC-44 root-linkage payment-namespace policy before invoking.
+# ------------------------------------------------------------------------------
+
+def rev_cp.proof(rproof: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_comp: +List<U32>, +ver_comp: +List<U32>, +cp_comp: +List<U32>,
+    +revelation_time: String, +enc_linkage: +List<U32>) -> Result<&2, &2, KeyLinkError, CounterpartyRevelation>:
+  match rproof:
+    case Fail{e}:
+      Fail{e}
+    case Done{+enc_proof}:
+      Done{CounterpartyRevelation{prover_comp, ver_comp, cp_comp, revelation_time, enc_linkage, enc_proof}}
+
+def rev_cp.enc_link(rlink: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_priv: +List<U32>, +prover_comp: +List<U32>, +ver_comp: +List<U32>, +cp_comp: +List<U32>,
+    +revelation_time: String, +outer_inv: +List<U32>, +proof_bytes: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, CounterpartyRevelation>:
+  match rlink:
+    case Fail{e}:
+      Fail{e}
+    case Done{+enc_linkage}:
+      rev_cp.proof(
+        brc2_encrypt(prover_priv, ver_comp, outer_inv, iv_proof, proof_bytes),
+        prover_comp, ver_comp, cp_comp, revelation_time, enc_linkage)
+
+def rev_cp.inv(rinv: Result<&2, &2, KeyLinkError, +List<U32>>,
+    +prover_priv: +List<U32>, +prover_comp: +List<U32>, +ver_comp: +List<U32>, +cp_comp: +List<U32>,
+    +revelation_time: String, +shared_comp: +List<U32>, +proof_bytes: +List<U32>,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, CounterpartyRevelation>:
+  match rinv:
+    case Fail{e}:
+      Fail{e}
+    case Done{+outer_inv}:
+      rev_cp.enc_link(
+        brc2_encrypt(prover_priv, ver_comp, outer_inv, iv_linkage, shared_comp),
+        prover_priv, prover_comp, ver_comp, cp_comp, revelation_time, outer_inv, proof_bytes, iv_proof)
+
+def rev_cp.ver(rv: Result<&2, &2, Sec.SecError, Sec.SecPubKey>,
+    +prover_priv: +List<U32>, +prover_comp: +List<U32>, +cp_comp: +List<U32>,
+    +revelation_time: String, +shared_comp: +List<U32>, +proof_bytes: +List<U32>,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, CounterpartyRevelation>:
+  match rv:
+    case Fail{_}:
+      Fail{BadVerifierKey{}}
+    case Done{+v_pk}:
+      rev_cp.inv(counterparty_revelation_invoice(revelation_time), prover_priv, prover_comp, encode_pk(v_pk), cp_comp, revelation_time, shared_comp, proof_bytes, iv_linkage, iv_proof)
+
+def rev_cp.cp(rc: Result<&2, &2, Sec.SecError, Sec.SecPubKey>,
+    +prover_priv: +List<U32>, +prover_comp: +List<U32>, +verifier_sec: +List<U32>,
+    +revelation_time: String, +shared_comp: +List<U32>, +proof_bytes: +List<U32>,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, CounterpartyRevelation>:
+  match rc:
+    case Fail{_}:
+      Fail{BadCounterpartyKey{}}
+    case Done{+b_pk}:
+      rev_cp.ver(Sec.decode_sec_pubkey(verifier_sec), prover_priv, prover_comp, encode_pk(b_pk), revelation_time, shared_comp, proof_bytes, iv_linkage, iv_proof)
+
+def rev_cp.proved(rb: Result<&2, &2, KeyLinkError, RevealedProofBundle>,
+    +prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>,
+    +revelation_time: String, +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, CounterpartyRevelation>:
+  match rb:
+    case Fail{e}:
+      Fail{e}
+    case Done{RevealedProofBundle{prover_comp, shared_comp, proof}}:
+      rev_cp.cp(Sec.decode_sec_pubkey(counterparty_sec), prover_priv, prover_comp, verifier_sec, revelation_time, shared_comp, serialize_schnorr_proof(proof), iv_linkage, iv_proof)
+
+def reveal_counterparty_key_linkage(+prover_priv: +List<U32>, +counterparty_sec: +List<U32>, +verifier_sec: +List<U32>,
+    +revelation_time: String, +nonce_r: +List<U32>,
+    +iv_linkage: +List<U32>, +iv_proof: +List<U32>) -> Result<&2, &2, KeyLinkError, CounterpartyRevelation>:
+  rev_cp.proved(schnorr_prove(prover_priv, counterparty_sec, nonce_r), prover_priv, counterparty_sec, verifier_sec, revelation_time, iv_linkage, iv_proof)
+
+# ------------------------------------------------------------------------------
 # Error String Helper (for conformance drivers and diagnostics)
 # ------------------------------------------------------------------------------
 

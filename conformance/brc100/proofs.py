@@ -128,7 +128,22 @@ def main(tree):
         "bsv_brc100_wire100_unknown_call_code_zero_rejected",
     )
 
-    print("BRC100_PROOFS_OK mutations=4", flush=True)
+    # 5. Bypass BRC-44 payment-namespace refusal in KeyLink.rev_spec.brc44 -> caught by bsv_brc100_linkage_specific_brc44_pay_denied.
+    challenge(
+        tree,
+        "pkgs/crypto/key_linkage.bend",
+        b"  match is_pay:\n"
+        b"    case True{}:\n"
+        b"      Fail{BadContext{}}\n"
+        b"    case False{}:",
+        b"  match is_pay:\n"
+        b"    case True{}:\n"
+        b"      Fail{SelfLinkage{}}\n"
+        b"    case False{}:",
+        "bsv_brc100_linkage_specific_brc44_pay_denied",
+    )
+
+    print("BRC100_PROOFS_OK mutations=5", flush=True)
 
 
 if __name__ == "__main__":

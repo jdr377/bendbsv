@@ -12974,3 +12974,15 @@ def Laws.bsv_brc100_wire100_unknown_call_code_zero_rejected(ext, bal, bs):
 
 def Laws.bsv_brc100_wire100_unknown_call_code_29_rejected(ext, bal, bs):
   {==}
+
+def Laws.bsv_brc100_linkage_specific_brc44_pay_denied(priv, a_sc, prover_comp, ver_comp, cp_comp, b_pk, level, norm, key_id, inner_bs, iv_l, iv_p):
+  {==}
+
+def Laws.bsv_brc100_linkage_specific_self_rejected(priv, a_sc, prover_comp, cp_comp, b_pk, ver_sec, level, proto, key_id, iv_l, iv_p):
+  {==}
+
+def Laws.bsv_brc100_linkage_specific_bad_priv_rejected(cp_sec, ver_sec, level, proto, key_id, iv_l, iv_p):
+  {==}
+
+def Laws.bsv_brc100_linkage_counterparty_bad_priv_rejected(cp_sec, ver_sec, rtime, nonce_r, iv_l, iv_p):
+  {==}

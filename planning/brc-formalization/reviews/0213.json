@@ -1673,14 +1673,14 @@
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "E:/bendbsv-wallet/extension/brc100.mjs",
-        "symbol": "identity-key retrieval",
+        "symbol": "case 'getPublicKey':",
         "lines": [
-          436,
-          443
+          476,
+          488
         ],
-        "revision": "216a145a84b3e677b5e310de03723148ae12f51e",
+        "revision": "081744267de4da2be7594e075868b4f45379f5c9",
         "execution_status": "source_inspection_only",
-        "scope": "JS wallet extension getPublicKey is identity-only: non-identityKey requests return unsupported 'This wallet supports identity-key retrieval.'",
+        "scope": "JS wallet extension getPublicKey now delegates derived BRC-43 keys to runtime.getPublicKey (still without dedicated BRC-213 coin-name blocklist in wallet_runtime).",
         "limitations": "Wallet surfaces are safe here only by omission (identity-only), which is why the contradiction is scoped to the Bend/library engine; neither wallet implements coin derivation at all."
       }
     ],

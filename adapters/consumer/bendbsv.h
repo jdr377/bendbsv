@@ -1023,6 +1023,14 @@ bendbsv_status bendbsv_brc116(const char *wallet_worker,
                               size_t field_count,
                               uint8_t *out, size_t out_cap, size_t *out_len);
 
+/* BRC-69 / BRC-72 / BRC-94 / BRC-97 key linkage provers & verifiers (OP 76).
+   meta = [subop, level] for subops 0..1, or [subop] for subops 2..4. */
+bendbsv_status bendbsv_brc69_linkage(const char *wallet_worker,
+                                     const uint8_t *meta, size_t meta_len,
+                                     const bendbsv_auth_field *fields,
+                                     size_t field_count,
+                                     uint8_t *out, size_t out_cap, size_t *out_len);
+
 bendbsv_status bendbsv_wallet_wire100_response(const char *wallet_worker,
                                                uint8_t call_code, uint8_t flags,
                                                const uint8_t *frame, size_t frame_len,
@@ -1625,6 +1633,11 @@ bendbsv_status bendbsv_session_brc116(bendbsv_session *session,
                                       const bendbsv_auth_field *fields,
                                       size_t field_count,
                                       uint8_t *out, size_t out_cap, size_t *out_len);
+bendbsv_status bendbsv_session_brc69_linkage(bendbsv_session *session,
+                                             const uint8_t *meta, size_t meta_len,
+                                             const bendbsv_auth_field *fields,
+                                             size_t field_count,
+                                             uint8_t *out, size_t out_cap, size_t *out_len);
 
 #ifdef __cplusplus
 }

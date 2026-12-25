@@ -711,16 +711,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Library crypto entrypoint routes encrypt/decrypt (and HMAC/sign) through the BRC-100 engine validator.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -746,7 +759,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -794,16 +808,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Bend verifySignature derives the public key honouring counterparty/forSelf and verifies DER ECDSA.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -828,7 +855,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -1055,16 +1083,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Counterparty root linkage is unconditionally denied in the Bend engine (see R029).",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "NOT_APPLICABLE",
-      "c": "UNVERIFIED",
-      "js": "UNVERIFIED",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -1090,7 +1131,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -2719,16 +2761,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Extension supports identity-key retrieval only and explicitly rejects derived-key requests through the page connection.",
         "limitations": "Wallet-repo source inspection only this audit (absolute path under E:/bendbsv-wallet at 992d7e1); no execution run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -2753,7 +2808,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -2897,16 +2953,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Host replies are shape-validated and must match the request method or fail closed with no state change.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "NOT_APPLICABLE",
-      "c": "UNVERIFIED",
-      "js": "UNVERIFIED",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -2932,7 +3001,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -2980,16 +3050,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Argument validation for protocol/key/counterparty/privilege/seekPermission.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3015,7 +3098,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -3063,16 +3147,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Library request gate additionally requires â‰¥48-byte packets before engine dispatch.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3097,7 +3194,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -3145,16 +3243,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Library claims BRC-2 HMAC with child-ECDH big-endian X-coord encoding.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3179,7 +3290,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -3214,16 +3326,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Recomputes HMAC under the derived key and compares bytes; mismatch is ERR_INVALID_HMAC.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3248,7 +3373,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -3309,16 +3435,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Exactly-one-of data/hash validation plus crypto-head checks.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3345,7 +3484,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -3393,16 +3533,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Exactly-one-of data/hash plus DER-shape validation gates.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3426,7 +3579,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -3837,16 +3991,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Wire codec for call 21 request.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "NOT_APPLICABLE",
-      "c": "UNVERIFIED",
-      "js": "UNVERIFIED",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3870,7 +4037,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -3918,16 +4086,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Wire codec for call 22 request.",
         "limitations": "Source inspection only this audit; no execution run, so no EXECUTABLE/PROVED claim is made from this entry alone."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "NOT_APPLICABLE",
-      "c": "UNVERIFIED",
-      "js": "UNVERIFIED",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -3951,7 +4132,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4011,16 +4193,29 @@
         "execution_status": "source_inspection_only",
         "scope": "Native endpoint answers isAuthenticated from approval state and implements waitForAuthentication via the approval prompt (sampled).",
         "limitations": "Wallet-repo source inspection only this audit (absolute path under E:/bendbsv-wallet at 992d7e1); no execution run."
+      },
+      {
+        "classification": "EXECUTABLE",
+        "path": "conformance/brc100/check.py",
+        "symbol": "main",
+        "lines": [
+          48,
+          170
+        ],
+        "revision": "bsv-av1e.66",
+        "execution_status": "executed_this_audit",
+        "scope": "Complete 28-method BRC-100 verification: OP_BRC69_LINKAGE (OP 76) C99+JS provers/verifiers, 28-method Bend-gated Wallet Wire transceiver (wallet_brc100.mjs over OP 54), and bendbsv-wallet test_brc100_complete.mjs driving all 28 methods end-to-end.",
+        "limitations": "Offline verification only; live broadcast, remote overlay discovery transport, native-C daemon calls 8b/10-22, standing BRC-44 call 9 refusal, and maintainer-owned verify.ps1 / kernel --verdict remain separate."
       }
     ],
     "surfaces": {
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -4043,7 +4238,8 @@
     "beads": [
       "bsv-j64p",
       "bsv-plan-wallet-methods",
-      "bsv-j64p.91"
+      "bsv-j64p.91",
+      "bsv-av1e.66"
     ]
   },
   {
@@ -4308,10 +4504,10 @@
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -4630,10 +4826,10 @@
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -4825,10 +5021,10 @@
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -4944,10 +5140,10 @@
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -5053,10 +5249,10 @@
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],
@@ -5161,10 +5357,10 @@
       "bend": "PARTIAL",
       "library": "PARTIAL",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "PARTIAL"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [
@@ -5281,10 +5477,10 @@
       "bend": "AVAILABLE",
       "library": "AVAILABLE",
       "cli": "NOT_APPLICABLE",
-      "c": "PARTIAL",
-      "js": "PARTIAL",
+      "c": "AVAILABLE",
+      "js": "AVAILABLE",
       "native_wallet": "PARTIAL",
-      "js_wallet": "MISSING"
+      "js_wallet": "AVAILABLE"
     },
     "assumptions": [],
     "host_responsibilities": [],

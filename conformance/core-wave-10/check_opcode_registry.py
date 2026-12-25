@@ -39,6 +39,7 @@ IMPLEMENTED = {
     73: "OP_BRC103",
     74: "OP_BRC104",
     75: "OP_BRC116",
+    76: "OP_BRC69_LINKAGE",
 }
 RESERVED = {31: "OP_HTTP402", 66: "OP_PAY_IDENT", 67: "OP_CHIRP_URI", 68: "OP_WALLET_DOCUMENT"}
 NEW_SYMBOLS = [
@@ -51,6 +52,7 @@ NEW_SYMBOLS = [
     "bendbsv_brc103",
     "bendbsv_brc104",
     "bendbsv_brc116",
+    "bendbsv_brc69_linkage",
 ]
 
 
@@ -142,11 +144,12 @@ def check(texts):
     # 170 bendbsv_status declarations in bendbsv.h. +6 wallet ops (+12),
     # +5 BRC-74 BUMP consumer ops (+10, bsv-av1e.52), +2 BRC-3 wallet ops (+4, bsv-av1e.57),
     # +4 BRC-2 wallet ops (+8, bsv-av1e.58), +1 BRC-103 wallet op (+2, bsv-av1e.62),
-    # and +1 BRC-104 wallet op (+2, bsv-av1e.63), +1 BRC-116 wallet op (+2, bsv-av1e.65).
-    if caps["exports"]["c_symbol_count"] != 178:
-        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 178 (138 baseline + 12 wallet + 10 BUMP + 4 BRC3 + 8 BRC2 + 2 BRC103 + 2 BRC104 + 2 BRC116)")
-    if len(declared) != 214:
-        fails.append(f"bendbsv.h declarations {len(declared)} != 214 (186 prior + 10 BUMP + 4 BRC3 + 8 BRC2 + 2 BRC103 + 2 BRC104 + 2 BRC116)")
+    # and +1 BRC-104 wallet op (+2, bsv-av1e.63), +1 BRC-116 wallet op (+2, bsv-av1e.65),
+    # +1 BRC-69 linkage wallet op (+2, bsv-av1e.66).
+    if caps["exports"]["c_symbol_count"] != 180:
+        fails.append(f"c_symbol_count {caps['exports']['c_symbol_count']} != 180 (138 baseline + 12 wallet + 10 BUMP + 4 BRC3 + 8 BRC2 + 2 BRC103 + 2 BRC104 + 2 BRC116 + 2 BRC69)")
+    if len(declared) != 216:
+        fails.append(f"bendbsv.h declarations {len(declared)} != 216 (186 prior + 10 BUMP + 4 BRC3 + 8 BRC2 + 2 BRC103 + 2 BRC104 + 2 BRC116 + 2 BRC69)")
     for sym in syms:
         if sym not in declared:
             fails.append(f"capabilities symbol not declared in bendbsv.h {sym}")

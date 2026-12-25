@@ -51,6 +51,16 @@ assert.ok(wallet.encodeInternalizeSpecs([{{ outputIndex: 0, protocol: 'wallet-pa
 assert.ok(wallet.encodeInternalizeSpecs([{{ outputIndex: 0, protocol: 'basket-insertion', basket: 'receipts' }}]).length > 0);
 assert.throws(() => wallet.encodeInternalizeSpecs([{{ outputIndex: 0, protocol: 'unknown-protocol', basket: 'receipts' }}]), TypeError);
 console.log('BYPASS_CAUGHT brc100-internalize-unknown-protocol');
+
+// 4. OP_BRC69_LINKAGE BRC-44 payment-namespace refusal
+const privA = new Uint8Array(32); privA[31] = 17;
+const iv = new Uint8Array(32).fill(0x11);
+const rPay = wallet.linkage.revealSpecific({{
+  proverPriv: privA, counterparty: dummyKey, verifier: dummyKey,
+  securityLevel: 2, protocolName: '3241645161d8', keyId: '1', ivLinkage: iv, ivProof: iv,
+}});
+assert.notEqual(rPay.status, 'ok');
+console.log('BYPASS_CAUGHT brc100-linkage-brc44-payment-namespace');
 """
     proc = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True)
     print(proc.stdout.strip(), flush=True)
@@ -105,7 +115,21 @@ def main():
         wire_summary = [ln for ln in w100.stdout.splitlines() if ln.strip()][-1]
         print(f"WIRE100_C_JS_OK {wire_summary}", flush=True)
 
-        # 4. Unmodified bendbsv-wallet offline client (0100-client.mjs) + run_all.mjs + test_brc100_outputs.mjs
+        # 3b. Compiled C99 OP_BRC69_LINKAGE (OP 76) consumer check (session + oneshot + BRC-44 + Schnorr ZKP)
+        c_bin = tmp / "consumer_linkage"
+        cworker = build / "c" / "libexec" / "bendbsv-worker"
+        subprocess.run(
+            ["clang", "-std=c99", "-O2", "-I", str(build / "c" / "include"),
+             str(ROOT / "conformance" / "brc100" / "consumer_linkage.c"),
+             str(build / "c" / "lib" / "libbendbsv.a"), "-lpthread", "-o", str(c_bin)],
+            check=True,
+        )
+        c_link = subprocess.run([str(c_bin), str(cworker), str(worker)], capture_output=True, text=True, check=True)
+        if "C_BRC69_LINKAGE_OK " not in c_link.stdout:
+            raise SystemExit("consumer_linkage.c failed:\n" + c_link.stdout + c_link.stderr)
+        print(c_link.stdout.strip(), flush=True)
+
+        # 4. Unmodified bendbsv-wallet offline client (0100-client.mjs) + run_all.mjs + test_brc100_outputs.mjs + test_brc100_complete.mjs (28/28 methods)
         wallet_rev = "absent"
         if WALLET_REPO.exists():
             wallet_rev = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=WALLET_REPO, text=True).strip()
@@ -123,21 +147,24 @@ def main():
             if "PASS" not in client_run.stdout and "ok" not in client_run.stdout.lower():
                 raise SystemExit("0100-client.mjs unexpected output:\n" + client_run.stdout)
 
-            # 4b. Unmodified wallet run_all.mjs + test_brc100_outputs.mjs
+            # 4b. Unmodified wallet run_all.mjs + test_brc100_outputs.mjs + test_brc100_complete.mjs (all 28 methods over binary wire!)
             run_all = subprocess.run(["node", "test/run_all.mjs"], cwd=wcopy, capture_output=True, text=True)
             if run_all.returncode:
                 raise SystemExit(f"run_all.mjs failed ({run_all.returncode}):\n{run_all.stdout[-1200:]}\n{run_all.stderr[-1200:]}")
             out_run = subprocess.run(["node", "test/test_brc100_outputs.mjs"], cwd=wcopy, capture_output=True, text=True)
             if out_run.returncode:
                 raise SystemExit(f"test_brc100_outputs.mjs failed ({out_run.returncode}):\n{out_run.stdout[-1200:]}\n{out_run.stderr[-1200:]}")
-            print(f"WALLET_BRC100_OK rev={wallet_rev} client=ok run_all=ok outputs=ok", flush=True)
+            all28_run = subprocess.run(["node", "test/test_brc100_complete.mjs"], cwd=wcopy, capture_output=True, text=True)
+            if all28_run.returncode or "BRC100_COMPLETE_28_METHODS_OK " not in all28_run.stdout:
+                raise SystemExit(f"test_brc100_complete.mjs failed ({all28_run.returncode}):\n{all28_run.stdout[-1200:]}\n{all28_run.stderr[-1200:]}")
+            print(f"WALLET_BRC100_OK rev={wallet_rev} client=ok run_all=ok outputs=ok complete_28=ok", flush=True)
 
         # 5. Bend-bypass controls
         run_bypass_controls(js_wallet)
 
         print(
             f"BRC100_OK rev={rev} build_rev={build_rev} methods=28 interface100={i100_n} "
-            f"wire100_c_js=125 wallet={wallet_rev} bypass=3",
+            f"wire100_c_js=125 c_linkage_op76=ok wallet={wallet_rev} bypass=4",
             flush=True,
         )
 

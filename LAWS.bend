@@ -18987,3 +18987,55 @@ law bsv_brc100_wire100_unknown_call_code_29_rejected:
   for bal: Bool
   for +bs: +List<U32>
   {Wire100.canonical_roundtrip_response(29, ext, bal, bs) == Fail{Wire100Base.WireUnknownCallCode{}} : Result<&2, &2, Wire100Base.WireError, Wire100.CanonicalResponseOut>}
+
+law bsv_brc100_linkage_specific_brc44_pay_denied:
+  # BRC-100 call 10 / BRC-44 (0044.md:28-33). Specific key linkage prover rejects the BRC-29 payment namespace unconditionally regardless of keys, IVs, or keyID.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +prover_comp: +List<U32>
+  for +ver_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +level: Brc43Contract.SecurityLevel
+  for +norm: String
+  for +key_id: String
+  for +inner_bs: +List<U32>
+  for +iv_l: +List<U32>
+  for +iv_p: +List<U32>
+  {KeyLink.rev_spec.brc44(True{}, priv, a_sc, prover_comp, ver_comp, cp_comp, b_pk, level, norm, key_id, inner_bs, iv_l, iv_p) == Fail{KeyLink.BadContext{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificRevelation>}
+
+law bsv_brc100_linkage_specific_self_rejected:
+  # BRC-100 call 10 / BRC-69 (0069.md:23). Specific key linkage prover rejects self-linkage unconditionally.
+  for +priv: +List<U32>
+  for +a_sc: Scalar.Scalar256
+  for +prover_comp: +List<U32>
+  for +cp_comp: +List<U32>
+  for +b_pk: SecKey.SecPubKey
+  for +ver_sec: +List<U32>
+  for +level: Brc43Contract.SecurityLevel
+  for +proto: String
+  for +key_id: String
+  for +iv_l: +List<U32>
+  for +iv_p: +List<U32>
+  {KeyLink.rev_spec.self(True{}, priv, a_sc, prover_comp, cp_comp, b_pk, ver_sec, level, proto, key_id, iv_l, iv_p) == Fail{KeyLink.SelfLinkage{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificRevelation>}
+
+law bsv_brc100_linkage_specific_bad_priv_rejected:
+  # BRC-100 call 10 / BRC-69. Specific key linkage prover rejects an invalid/empty prover private key unconditionally.
+  for +cp_sec: +List<U32>
+  for +ver_sec: +List<U32>
+  for +level: Brc43Contract.SecurityLevel
+  for +proto: String
+  for +key_id: String
+  for +iv_l: +List<U32>
+  for +iv_p: +List<U32>
+  {KeyLink.reveal_specific_key_linkage(Nil{}, cp_sec, ver_sec, level, proto, key_id, iv_l, iv_p) == Fail{KeyLink.BadPrivateKey{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.SpecificRevelation>}
+
+law bsv_brc100_linkage_counterparty_bad_priv_rejected:
+  # BRC-100 call 9 / BRC-69 / BRC-94. Counterparty key linkage prover rejects an invalid/empty prover private key unconditionally.
+  for +cp_sec: +List<U32>
+  for +ver_sec: +List<U32>
+  for +rtime: String
+  for +nonce_r: +List<U32>
+  for +iv_l: +List<U32>
+  for +iv_p: +List<U32>
+  {KeyLink.reveal_counterparty_key_linkage(Nil{}, cp_sec, ver_sec, rtime, nonce_r, iv_l, iv_p) == Fail{KeyLink.BadPrivateKey{}} : Result<&2, &2, KeyLink.KeyLinkError, KeyLink.CounterpartyRevelation>}

@@ -2359,6 +2359,31 @@ bendbsv_status bendbsv_brc116(const char *worker, uint8_t operation,
     return impl_brc116(t, operation, input, count, out, out_cap, out_len);
 }
 
+static bendbsv_status impl_brc69_linkage(exec_target t, const uint8_t *meta, size_t meta_len,
+                                         const bendbsv_auth_field *input, size_t count,
+                                         uint8_t *out, size_t out_cap, size_t *out_len) {
+    if (!valid_target(t) || !meta || meta_len < 1 || meta_len > 2 || !input || (!out && out_cap))
+        return BENDBSV_BAD_ARGUMENT;
+    uint8_t sub = meta[0];
+    size_t want = sub == 0 ? 7 : sub == 1 ? 8 : sub == 2 ? 7 : sub == 3 ? 7 : sub == 4 ? 2 : 0;
+    size_t want_meta = (sub == 0 || sub == 1) ? 2 : 1;
+    if (!want || count != want || meta_len != want_meta) return BENDBSV_BAD_ARGUMENT;
+    field fields[9] = {{meta, meta_len}};
+    for (size_t i = 0; i < count; ++i) {
+        if (!input[i].data && input[i].len) return BENDBSV_BAD_ARGUMENT;
+        if (input[i].len > BENDBSV_MAX_DATA_BYTES) return BENDBSV_RESOURCE_LIMIT;
+        fields[i + 1] = (field){input[i].data, input[i].len};
+    }
+    return execute_raw(t, OP_BRC69_LINKAGE, fields, count + 1, (size_t)-1, out, out_cap, out_len);
+}
+
+bendbsv_status bendbsv_brc69_linkage(const char *worker, const uint8_t *meta, size_t meta_len,
+                                     const bendbsv_auth_field *input, size_t count,
+                                     uint8_t *out, size_t out_cap, size_t *out_len) {
+    const exec_target t = {NULL, worker};
+    return impl_brc69_linkage(t, meta, meta_len, input, count, out, out_cap, out_len);
+}
+
 static bendbsv_status impl_wallet_internalize_action(exec_target t,
                                                      const uint8_t *state_wst1, size_t state_len,
                                                      const uint8_t *atomic_beef, size_t atomic_len,
@@ -3199,3 +3224,5 @@ bendbsv_status bendbsv_session_brc104(bendbsv_session *s, uint8_t op, const bend
 { return impl_brc104(sess_t(s), op, fields, count, out, cap, len); }
 bendbsv_status bendbsv_session_brc116(bendbsv_session *s, uint8_t op, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
 { return impl_brc116(sess_t(s), op, fields, count, out, cap, len); }
+bendbsv_status bendbsv_session_brc69_linkage(bendbsv_session *s, const uint8_t *meta, size_t meta_len, const bendbsv_auth_field *fields, size_t count, uint8_t *out, size_t cap, size_t *len)
+{ return impl_brc69_linkage(sess_t(s), meta, meta_len, fields, count, out, cap, len); }

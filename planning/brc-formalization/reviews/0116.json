@@ -3014,8 +3014,8 @@
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "async _requireApproval(request)",
         "lines": [],
-        "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
-        "binding_sha256": "8c1b6aa96e9748cc96cef270d69b8f909dc06c778bf60290cf2643b949d9d2e8",
+        "revision": "081744267de4da2be7594e075868b4f45379f5c9",
+        "binding_sha256": "b6d05c9d0458a3c89165b22182853b2c922bd47331cb4e441f8844100d649cc4",
         "execution_status": "source_inspection_only",
         "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
         "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."
@@ -3528,8 +3528,8 @@
         "path": "../bendbsv-wallet/src/runtime/wallet_runtime.mjs",
         "symbol": "async _requireApproval(request)",
         "lines": [],
-        "revision": "afea1884c39faeb26668c869fdeba2a533a82d06",
-        "binding_sha256": "8c1b6aa96e9748cc96cef270d69b8f909dc06c778bf60290cf2643b949d9d2e8",
+        "revision": "081744267de4da2be7594e075868b4f45379f5c9",
+        "binding_sha256": "b6d05c9d0458a3c89165b22182853b2c922bd47331cb4e441f8844100d649cc4",
         "execution_status": "source_inspection_only",
         "scope": "Missing policy defaults to denied. Exceptions and non-authorized replies at this gate raise permission-denied.",
         "limitations": "Source inspection only. The binding detects edits to this anchor, not transitive correctness."

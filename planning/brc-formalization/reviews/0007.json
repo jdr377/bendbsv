@@ -444,14 +444,14 @@
       {
         "classification": "IMPLEMENTATION_INSPECTED",
         "path": "E:/bendbsv-wallet/extension/brc100.mjs",
-        "symbol": "args.identityKey !== true",
+        "symbol": "case 'getPublicKey':",
         "lines": [
-          436,
-          443
+          476,
+          488
         ],
-        "revision": "992d7e1db0b48985844d14eb288834b26bf0f10d",
+        "revision": "081744267de4da2be7594e075868b4f45379f5c9",
         "execution_status": "source_inspection_only",
-        "scope": "brc100.mjs getPublicKey requires identityKey===true and rejects keys outside {identityKey,seekPermission}, returning the identity public key - exactly the example shape.",
+        "scope": "brc100.mjs getPublicKey supports identityKey===true and BRC-43 derived keys while rejecting wantPrivate and BRC-44 admin* protocols.",
         "limitations": "Only identity-key retrieval is supported (non-identity requests unsupported, 437-438); that backend scope is BRC-100's, noted here because the example is identity-only."
       },
       {

@@ -22,6 +22,7 @@ import ./pkgs/crypto/ecdsa_limb.bend as Ecdsa
 import ./pkgs/crypto/brc42_limb.bend as Brc42
 import ./pkgs/crypto/brc42_contract.bend as Bkds
 import ./pkgs/crypto/brc43_contract.bend as Brc43
+import ./pkgs/crypto/key_linkage.bend as KeyLink
 import ./pkgs/script/opcodes.bend as Op
 import ./pkgs/script/stack.bend as Stack
 import ./pkgs/script/stack_ops.bend as StackOps
